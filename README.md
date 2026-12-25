@@ -5,7 +5,7 @@
 
 ## 起動する
 
-Docker と Docker Compose（v2.24 以降）が要る。
+Docker と Docker Compose が要る。Docker 29.4 と Docker Compose 5.1 で動作を確かめている。
 
 ```bash
 git clone https://github.com/kuroweb/curio.git
