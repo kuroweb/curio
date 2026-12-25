@@ -1,4 +1,4 @@
-# 全ワーカーで1行だけを上書きする。ジョブが重なって動いても行は増えない。
+# ジョブが重なって動いても行が増えないよう、全ワーカーで同じ1行を上書きする。
 class WorkerHeartbeat < ApplicationRecord
   SINGLETON_ID = 1
 
