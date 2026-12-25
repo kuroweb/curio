@@ -13,6 +13,21 @@
 - 日時の列はタイムゾーン付きにする（`t.datetime` でそうなる）
 - 使わない抽象化や空のモジュールを先に作らない
 
+## コーディング規約
+
+| 触るコード | 読む規約（[docs/coding-conventions.md](docs/coding-conventions.md)） |
+| --- | --- |
+| `volumes/`、`containers/` のすべて | [共通](docs/coding-conventions.md#共通) |
+| `volumes/backend/` | [backend](docs/coding-conventions.md#backend) |
+| `volumes/frontend/` | [frontend](docs/coding-conventions.md#frontend) |
+| `volumes/backend/db/migrate/` | [DB](docs/coding-conventions.md#db) |
+| `volumes/api-schema/` | [API](docs/coding-conventions.md#api) |
+
+- コードを書く・直す前に、上の表で当たる節を必ず読む。規約は既存コードや自分の好みより優先し、規約に合わない既存コードを真似しない
+- 規約で決まっていないことや、規約と食い違う依頼は、自分で判断せずに確認する
+- 依存の導入と更新、起動、lint、テストはコンテナで行う。ホストで `bundle` や `npm` を実行せず、依存を入れない
+- PR を出す前に、変更を規約と突き合わせる
+
 ## 変更したら確かめること
 
 README の「よく使うコマンド」にある lint、型検査、テスト、生成を実行する。CI も同じコマンドで確かめる。
