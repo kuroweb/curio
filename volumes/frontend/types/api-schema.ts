@@ -11,7 +11,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 稼働状況を返す。DB に接続できないときも、同じ形の本文を 503 で返す */
+    /** @description 503 は DB に接続できないとき */
     get: operations['StatusOperations_show']
     put?: never
     post?: never
@@ -30,7 +30,6 @@ export interface components {
      * @enum {string}
      */
     'Status.DatabaseState': 'ok' | 'unavailable'
-    /** @description 稼働状況 */
     'Status.Status': {
       database: components['schemas']['Status.DatabaseState']
       /**
