@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -164,8 +164,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000002) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
-  create_table "worker_heartbeats", force: :cascade do |t|
-    t.datetime "processed_at", null: false
+  create_table "worker_heartbeats", comment: "worker の稼働の記録。全ワーカーで1行だけを持つ", force: :cascade do |t|
+    t.datetime "processed_at", null: false, comment: "いずれかの worker が最後に定期タスクを処理した時刻"
   end
 
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
