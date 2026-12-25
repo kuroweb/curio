@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
-import type { Status } from '@/features/status/api/status'
+import type { Status } from '@/features/status/api/types'
 import { StatusPanel } from '@/features/status/components/StatusPanel'
 
 function stubStatus(body: Status, status = 200) {

@@ -1,6 +1,4 @@
-import type { components } from '@/types/api-schema'
-
-export type Status = components['schemas']['Status.Status']
+import type { Status } from './types'
 
 export async function fetchStatus(signal: AbortSignal): Promise<Status> {
   const response = await fetch('/api/status', { cache: 'no-store', signal })

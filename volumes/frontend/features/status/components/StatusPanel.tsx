@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 
-import { fetchStatus, type Status } from '../api/status'
+import { fetchStatus } from '../api/status'
+
+import type { Status } from '../api/types'
 
 const REFRESH_INTERVAL_MS = 10_000
 
