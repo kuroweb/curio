@@ -1,0 +1,11 @@
+#!/bin/sh
+# 未適用のマイグレーションがあれば起動しない。
+# マイグレーション自身（bin/rails db:...）だけは確認を飛ばす。それ以外のコマンドは必ず確認する。
+set -eu
+
+case "$*" in
+  "bin/rails db:"*) ;;
+  *) bin/rails db:abort_if_pending_migrations ;;
+esac
+
+exec "$@"

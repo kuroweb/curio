@@ -1,0 +1,34 @@
+FROM ruby:4.0.10-slim-trixie AS base
+
+WORKDIR /app
+ENV RAILS_ENV=production \
+  BUNDLE_DEPLOYMENT=1 \
+  BUNDLE_PATH=/usr/local/bundle \
+  BUNDLE_WITHOUT=development:test
+
+FROM base AS build
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends build-essential libyaml-dev \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY Gemfile Gemfile.lock ./
+RUN bundle install --jobs 4 \
+  && rm -rf "$BUNDLE_PATH"/ruby/*/cache
+
+COPY . .
+RUN bundle exec bootsnap precompile -j 1 --gemfile app/ lib/ config/
+
+FROM base
+
+COPY --from=build /usr/local/bundle /usr/local/bundle
+COPY --from=build /app /app
+
+# コードは root 所有のままにし、実行中に書き込む場所だけを渡す。
+RUN mkdir -p log tmp && chown -R 1000:1000 log tmp
+USER 1000:1000
+
+ENTRYPOINT ["bin/docker-entrypoint"]
+EXPOSE 3000
+# worker は同じイメージを bin/jobs で起動する。
+CMD ["bundle", "exec", "puma"]

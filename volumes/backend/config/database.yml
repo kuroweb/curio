@@ -1,0 +1,24 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  connect_timeout: 5
+
+# DATABASE_URL は test でも development の DB を指してしまうので、開発用には使わない。
+local: &local
+  <<: *default
+  host: <%= ENV["DB_HOST"] %>
+  username: <%= ENV["DB_USER"] %>
+  password: <%= ENV["DB_PASSWORD"] %>
+
+development:
+  <<: *local
+  database: curio_development
+
+test:
+  <<: *local
+  database: curio_test
+
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>
