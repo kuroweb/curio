@@ -1,0 +1,65 @@
+version: 2
+
+updates:
+  - package-ecosystem: bundler
+    directory: /volumes/backend
+    schedule:
+      interval: weekly
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /volumes/frontend
+    schedule:
+      interval: weekly
+    ignore:
+      # typescript-eslint が TypeScript 7 に対応するまで 6 系に留める。
+      - dependency-name: typescript
+        versions: ["7.x"]
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /volumes/api-schema
+    schedule:
+      interval: weekly
+    groups:
+      api-schema-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /containers/api-schema
+      - /containers/backend
+      - /containers/frontend
+    schedule:
+      interval: weekly
+    ignore:
+      # Node.js の偶数版（LTS）と Ruby のメジャー版は、時期を選んで手で上げる。
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      docker-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # メジャー版を上げるにはデータの移行が要る。
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+      # 奇数のマイナー版は開発版なので、安定版の系列は手で上げる。
+      - dependency-name: nginx
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
