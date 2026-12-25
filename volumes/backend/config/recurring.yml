@@ -1,0 +1,8 @@
+heartbeat:
+  class: HeartbeatJob
+  schedule: every minute
+
+# 完了したジョブの記録は、消す処理を登録しないと残り続ける。既定の保持期間（1日）を過ぎたものを消す。
+clear_finished_jobs:
+  command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+  schedule: every hour at minute 12

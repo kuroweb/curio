@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker compose build api
+      - name: Lint
+        run: docker compose run --rm --no-deps api sh -c 'bin/rubocop && bin/brakeman -q --no-pager'
+      # 空の DB に最初からマイグレーションを適用し、schema.rb と食い違わないことを確かめる。
+      - name: Check schema.rb
+        run: |
+          docker compose run --rm migrate bin/rails db:create db:migrate
+          git diff --exit-code -- volumes/backend/db/schema.rb
+      - name: Test
+        run: docker compose run --rm -e CI=true -e RAILS_ENV=test api sh -c 'bin/rails db:test:prepare && bundle exec rspec'
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker compose build frontend
+      - name: Lint, typecheck and test
+        run: docker compose run --rm --no-deps frontend sh -c 'npm run lint && npm run typecheck && npm test'
+
+  generated_files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generate
+        run: |
+          docker compose build api-schema frontend
+          docker compose run --rm api-schema sh -c 'npm run format:check && npm run build'
+          docker compose run --rm --no-deps frontend npm run generate:api-types
+      - name: Check diff
+        run: |
+          git add -N volumes/api-schema/generated volumes/frontend/types
+          git diff --exit-code -- volumes/api-schema/generated volumes/frontend/types
+
+  production_image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -f containers/${{ matrix.app }}/Dockerfile.production volumes/${{ matrix.app }}

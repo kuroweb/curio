@@ -1,0 +1,10 @@
+.bundle
+.env*
+.git*
+.rspec
+.rubocop.yml
+log/*
+spec
+tmp/*
+vendor/bundle
+!**/.keep
