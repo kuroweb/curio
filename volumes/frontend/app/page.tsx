@@ -1,4 +1,4 @@
-import { StatusPanel } from '@/features/status/StatusPanel'
+import { StatusPanel } from '@/features/status/components/StatusPanel'
 
 export default function Page() {
   return (

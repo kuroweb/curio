@@ -1,9 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
-import { StatusPanel } from '@/features/status/StatusPanel'
-
-import type { Status } from '@/features/status/fetchStatus'
+import type { Status } from '@/features/status/api/status'
+import { StatusPanel } from '@/features/status/components/StatusPanel'
 
 function stubStatus(body: Status, status = 200) {
   vi.stubGlobal(
@@ -12,7 +11,7 @@ function stubStatus(body: Status, status = 200) {
   )
 }
 
-test('worker が最後に処理した時刻を表示する', async () => {
+test('worker が最後に処理した時刻を表示すること', async () => {
   const processedAt = '2026-01-02T03:04:05.000Z'
   stubStatus({ database: 'ok', worker_last_processed_at: processedAt })
 
@@ -22,7 +21,7 @@ test('worker が最後に処理した時刻を表示する', async () => {
   expect(screen.getByText(new Date(processedAt).toLocaleString('ja-JP'))).toBeInTheDocument()
 })
 
-test('worker がまだ処理していないことを表示する', async () => {
+test('worker がまだ処理していないことを表示すること', async () => {
   stubStatus({ database: 'ok', worker_last_processed_at: null })
 
   render(<StatusPanel />)
@@ -30,7 +29,7 @@ test('worker がまだ処理していないことを表示する', async () => {
   expect(await screen.findByText('まだ処理していません')).toBeInTheDocument()
 })
 
-test('503 のときは DB に接続できないことを表示する', async () => {
+test('503 のときは DB に接続できないことを表示すること', async () => {
   stubStatus({ database: 'unavailable', worker_last_processed_at: null }, 503)
 
   render(<StatusPanel />)
@@ -39,7 +38,7 @@ test('503 のときは DB に接続できないことを表示する', async () 
   expect(screen.getByText('確認できません')).toBeInTheDocument()
 })
 
-test('API がエラーを返したら接続できないことを表示する', async () => {
+test('API がエラーを返したら接続できないことを表示すること', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => new Response('Bad Gateway', { status: 502 })),
