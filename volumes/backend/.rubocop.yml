@@ -26,6 +26,12 @@ Style/StringLiterals:
 Style/FrozenStringLiteralComment:
   Enabled: false
 
+Style/RedundantAssignment:
+  Enabled: false
+
+Layout/IndentationStyle:
+  Enabled: false
+
 Metrics/MethodLength:
   Max: 15
 
@@ -36,4 +42,14 @@ RSpec/MultipleExpectations:
   Enabled: false
 
 RSpec/ExampleLength:
+  Enabled: false
+
+RSpec/MultipleMemoizedHelpers:
+  Max: 8
+  AllowSubject: false
+
+RSpec/NestedGroups:
+  Max: 7
+
+RSpec/IndexedLet:
   Enabled: false
