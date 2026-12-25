@@ -1,0 +1,47 @@
+openapi: 3.0.0
+info:
+  title: curio API
+  version: 0.1.0
+tags: []
+paths:
+  /api/status:
+    get:
+      operationId: StatusOperations_show
+      description: 稼働状況を返す。DB に接続できないときも、同じ形の本文を 503 で返す
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status.Status'
+        '503':
+          description: Service unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status.Status'
+components:
+  schemas:
+    Status.DatabaseState:
+      type: string
+      enum:
+        - ok
+        - unavailable
+      description: DB に接続できるか
+    Status.Status:
+      type: object
+      required:
+        - database
+        - worker_last_processed_at
+      properties:
+        database:
+          $ref: '#/components/schemas/Status.DatabaseState'
+        worker_last_processed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: worker が最後に定期タスクを処理した時刻。まだ処理していないときと、DB に接続できないときは null
+      description: 稼働状況
+      additionalProperties: false

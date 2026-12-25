@@ -1,0 +1,16 @@
+{
+  "name": "api-schema",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsp compile . --warn-as-error",
+    "format": "tsp format \"**/*.tsp\"",
+    "format:check": "tsp format --check \"**/*.tsp\""
+  },
+  "devDependencies": {
+    "@typespec/compiler": "1.19.0",
+    "@typespec/http": "1.19.0",
+    "@typespec/openapi": "1.19.0",
+    "@typespec/openapi3": "1.19.0"
+  }
+}
