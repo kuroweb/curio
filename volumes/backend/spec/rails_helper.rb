@@ -4,6 +4,7 @@ abort("本番環境ではテストを実行できません") if Rails.env.produc
 require "rspec/rails"
 require "webmock/rspec"
 require_relative "support/committee"
+require_relative "support/fake_proxy"
 require_relative "support/feed_helper"
 
 ActiveRecord::Migration.maintain_test_schema!

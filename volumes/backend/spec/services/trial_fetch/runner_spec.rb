@@ -1,7 +1,10 @@
 RSpec.describe TrialFetch::Runner do
   let(:trial_fetch) { TrialFetch.create!(url: "https://example.com/feed.xml") }
 
-  before { stub_resolver }
+  before do
+    stub_resolver
+    stub_proxies
+  end
 
   it "件数と先頭20件の題名を残し、情報源と記事は保存しないこと" do
     stub_request(:get, trial_fetch.url).to_return(body: rss(*(1..21).map { |i| rss_item(i) }))
