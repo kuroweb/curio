@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000010) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,7 +29,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
     t.datetime "first_seen_at", null: false, comment: "curio が初めて見た日時"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.virtual "posted_at", type: :datetime, null: false, comment: "新着順の並びに使う日時。公開日時が不明か、初めて見た日時より後なら、初めて見た日時", as: "LEAST(published_at, first_seen_at)", stored: true
+    t.datetime "read_at", comment: "既読にした日時。reactions の最後の記録と揃える。NULL は未読"
     t.index ["normalized_url"], name: "index_articles_on_normalized_url", unique: true
+    t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id"
+    t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id_unread", where: "(read_at IS NULL)"
+  end
+
+  create_table "daily_picks", comment: "その日に読む分として選んだ記事", force: :cascade do |t|
+    t.date "picked_on", null: false, comment: "日本時間の日付"
+    t.integer "position", null: false, comment: "その日の中での順番。1から始まる"
+    t.bigint "article_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["article_id"], name: "index_daily_picks_on_article_id"
+    t.index ["picked_on", "article_id"], name: "index_daily_picks_on_picked_on_and_article_id", unique: true
+    t.index ["picked_on", "position"], name: "index_daily_picks_on_picked_on_and_position", unique: true
   end
 
   create_table "entries", comment: "情報源への記事の掲載。同じ記事が複数の情報源に載ることがある", force: :cascade do |t|
@@ -43,6 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["article_id"], name: "index_entries_on_article_id"
+    t.index ["source_id", "article_id"], name: "index_entries_on_source_id_and_article_id"
     t.index ["source_id", "identifier"], name: "index_entries_on_source_id_and_identifier", unique: true
   end
 
@@ -69,6 +84,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
     t.datetime "updated_at", null: false
     t.index ["fetched_at"], name: "index_fetch_results_on_fetched_at"
     t.index ["source_id", "content_digest"], name: "index_fetch_results_on_source_id_and_content_digest", unique: true
+  end
+
+  create_table "reactions", comment: "記事への反応の1回ごとの記録。上書きせずに追記する", force: :cascade do |t|
+    t.bigint "article_id", null: false
+    t.string "kind", null: false, comment: "opened は元のページを開いた、read は開かずに既読にした、unread は未読に戻した"
+    t.datetime "created_at", null: false
+    t.index ["article_id"], name: "index_reactions_on_article_id"
   end
 
   create_table "sites", comment: "接続の間隔を守る相手サイト。同じホストの情報源が共有する", force: :cascade do |t|
@@ -271,10 +293,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
   end
 
   add_foreign_key "article_contents", "articles"
+  add_foreign_key "daily_picks", "articles"
   add_foreign_key "entries", "articles"
   add_foreign_key "entries", "sources"
   add_foreign_key "fetch_histories", "sources"
   add_foreign_key "fetch_results", "sources"
+  add_foreign_key "reactions", "articles"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

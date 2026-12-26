@@ -1,0 +1,46 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { errorMessage } from './format'
+
+export function usePolledData<T>(load: (signal: AbortSignal) => Promise<T>, intervalMs: number) {
+  const [data, setData] = useState<T | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const controllerRef = useRef<AbortController | null>(null)
+
+  const refresh = useCallback(async () => {
+    controllerRef.current?.abort()
+    const controller = new AbortController()
+    controllerRef.current = controller
+    try {
+      const next = await load(controller.signal)
+      if (controller.signal.aborted) return
+      setData(next)
+      setError(null)
+    } catch (error) {
+      if (!controller.signal.aborted) setError(errorMessage(error))
+    }
+  }, [load])
+
+  // 操作の前に始めた読み込みが、操作の結果を古い内容で上書きするのを防ぐ。
+  const update = useCallback((change: (current: T) => T) => {
+    controllerRef.current?.abort()
+    setData((current) => (current === null ? current : change(current)))
+  }, [])
+
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+
+    void refresh()
+    const timer = setInterval(refreshIfVisible, intervalMs)
+    document.addEventListener('visibilitychange', refreshIfVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfVisible)
+      controllerRef.current?.abort()
+    }
+  }, [refresh, intervalMs])
+
+  return { data, error, refresh, update }
+}

@@ -1,0 +1,125 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
+import { describe, expect, it, vi } from 'vitest'
+
+import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
+
+import { apiError, article } from '../articles'
+
+import type { OnUrlUpdateFunction } from 'nuqs/adapters/testing'
+
+const SOURCES = [
+  { id: 1, name: 'Ruby' },
+  { id: 2, name: 'Rails' },
+]
+
+function stubApi(...pages: (object | Response)[]) {
+  const articleUrls: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (input) => {
+      const url = String(input)
+      if (url === '/api/v1/source/sources') return Response.json({ sources: SOURCES })
+      articleUrls.push(url)
+      const page = pages.shift() ?? { articles: [], next_cursor: null }
+      return page instanceof Response ? page : Response.json(page)
+    }),
+  )
+  return articleUrls
+}
+
+function renderBrowser(searchParams = '', onUrlUpdate?: OnUrlUpdateFunction) {
+  render(<ArticleBrowser />, {
+    wrapper: withNuqsTestingAdapter({ searchParams, onUrlUpdate, hasMemory: true }),
+  })
+}
+
+describe('ArticleBrowser', () => {
+  it('URL の絞り込みで記事を読み込むこと', async () => {
+    const urls = stubApi({ articles: [article(1)], next_cursor: null })
+
+    renderBrowser('?source=2&unread=true')
+
+    expect(await screen.findByRole('link', { name: /記事1/ })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('情報源')).toHaveDisplayValue('Rails'))
+    expect(screen.getByRole('checkbox', { name: '未読だけ' })).toBeChecked()
+    expect(urls).toEqual(['/api/v1/article/articles?source_id=2&unread=true'])
+  })
+
+  it('絞り込みを変えると、URL に残して読み込み直すこと', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    const urls = stubApi(
+      { articles: [article(1)], next_cursor: null },
+      { articles: [article(2)], next_cursor: null },
+    )
+    renderBrowser('', onUrlUpdate)
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('情報源'),
+      await screen.findByRole('option', { name: 'Rails' }),
+    )
+
+    expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /記事1/ })).not.toBeInTheDocument()
+    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?source=2')
+    expect(urls.at(-1)).toBe('/api/v1/article/articles?source_id=2&unread=false')
+  })
+
+  it('続きを読み込み、足した記事の先頭へ移り、最後まで来たら知らせること', async () => {
+    const urls = stubApi(
+      { articles: [article(1), article(2)], next_cursor: 'a_2' },
+      { articles: [article(2), article(3)], next_cursor: null },
+    )
+    renderBrowser()
+
+    await userEvent.click(await screen.findByRole('button', { name: '続きを読み込む' }))
+
+    expect(await screen.findByText('すべて表示しました')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getAllByRole('listitem')[2]).toHaveFocus()
+    expect(urls.at(-1)).toBe('/api/v1/article/articles?unread=false&cursor=a_2')
+  })
+
+  it('続きの読み込みに失敗したら、読み込んだ記事を残し、もう一度試せること', async () => {
+    stubApi({ articles: [article(1)], next_cursor: 'a_1' }, apiError('失敗'), {
+      articles: [article(2)],
+      next_cursor: null,
+    })
+    renderBrowser()
+
+    await userEvent.click(await screen.findByRole('button', { name: '続きを読み込む' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('続きを読み込めません')
+    expect(screen.getByRole('link', { name: /記事1/ })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: '続きを読み込む' }))
+    expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+  })
+
+  it('未読だけを見ている間に既読にしても、一覧から消さないこと', async () => {
+    stubApi({ articles: [article(1)], next_cursor: null }, {})
+    renderBrowser('?unread=true')
+
+    await userEvent.click(await screen.findByRole('button', { name: '既読にする: 記事1' }))
+
+    expect(screen.getByRole('button', { name: '未読に戻す: 記事1' })).toBeInTheDocument()
+  })
+
+  it('絞り込んで0件なら、絞り込みを外せること', async () => {
+    stubApi({ articles: [], next_cursor: null }, { articles: [article(1)], next_cursor: null })
+    renderBrowser('?unread=true')
+
+    expect(await screen.findByText('未読の記事はありません')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '絞り込みを外す' }))
+
+    expect(await screen.findByRole('link', { name: /記事1/ })).toBeInTheDocument()
+  })
+
+  it('読み込めなければ、そのことを表示すること', async () => {
+    stubApi(apiError('失敗'))
+
+    renderBrowser()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('記事を読み込めません')
+  })
+})

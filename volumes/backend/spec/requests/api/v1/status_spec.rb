@@ -31,7 +31,7 @@ RSpec.describe "GET /api/v1/status", type: :request do
 
     expect(response).to have_http_status(:service_unavailable)
     expect(response.parsed_body).to eq(
-      "error" => { "code" => 503, "message" => "Internal Server Error.", "details" => [] }
+      "error" => { "code" => 503, "message" => "サーバーでエラーが起きました", "details" => [] }
     )
   end
 end

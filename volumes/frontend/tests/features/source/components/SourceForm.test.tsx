@@ -1,12 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { HTTPAccessFallbackBoundary } from 'next/dist/client/components/http-access-fallback/error-boundary'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SourceEditor } from '@/features/source/components/SourceEditor'
 import { SourceForm } from '@/features/source/components/SourceForm'
 
 const push = vi.hoisted(() => vi.fn())
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useRouter: () => ({ push }),
+}))
 
 const URL = 'https://example.com/feed'
 
@@ -140,10 +144,22 @@ describe('SourceEditor', () => {
   })
 
   it('読み込めなければ、そのことを表示すること', async () => {
-    stubFetch(Response.json({ error: { code: 404, message: '見つかりません' } }, { status: 404 }))
+    stubFetch(Response.json({ error: { code: 503, message: '失敗' } }, { status: 503 }))
 
     render(<SourceEditor id={7} />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('見つかりません')
+    expect(await screen.findByRole('alert')).toHaveTextContent('情報源を読み込めません: 失敗')
+  })
+
+  it('なくなった情報源は、存在しないページとして扱うこと', async () => {
+    stubFetch(Response.json({ error: { code: 404, message: '見つかりません' } }, { status: 404 }))
+
+    render(
+      <HTTPAccessFallbackBoundary notFound={<p>ページが見つかりません</p>}>
+        <SourceEditor id={7} />
+      </HTTPAccessFallbackBoundary>,
+    )
+
+    expect(await screen.findByText('ページが見つかりません')).toBeInTheDocument()
   })
 })

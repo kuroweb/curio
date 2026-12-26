@@ -40,4 +40,25 @@ RSpec.describe Source::Crawling::SyncJob do
     expect { described_class.perform_now(source.id) }.to raise_error("想定外")
     expect(source.reload).to have_attributes(failure_count: 1, last_error: "想定外のエラーで取得できませんでした", fetch_queued_at: nil)
   end
+
+  it "取得している間に情報源が消されたら、何も残さずに終えること" do
+    stub_request(:get, source.url).to_return do
+      Source::Remover.call(Source.find(source.id))
+      { body: rss(rss_item(1)) }
+    end
+
+    expect { described_class.perform_now(source.id) }.not_to raise_error
+    expect([Source, Article, FetchResult, FetchHistory].map(&:count)).to all(eq(0))
+  end
+
+  it "順番を待つ間に情報源が消されたら、登録し直さないこと" do
+    Site.create!(host: "example.com", next_available_at: 10.seconds.from_now)
+    allow(Site::Reservation).to receive(:acquire).and_wrap_original do |acquire, host|
+      Source::Remover.call(Source.find(source.id))
+      acquire.call(host)
+    end
+
+    expect { described_class.perform_now(source.id) }.not_to raise_error
+    expect(SolidQueue::Job.count).to eq(0)
+  end
 end

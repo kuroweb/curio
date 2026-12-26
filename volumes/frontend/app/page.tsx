@@ -1,10 +1,9 @@
-import { StatusPanel } from '@/features/status/components/StatusPanel'
+import { TodayPanel } from '@/features/article/components/TodayPanel'
+
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { title: { absolute: '今日 | curio' } }
 
 export default function Page() {
-  return (
-    <main>
-      <h1>curio</h1>
-      <StatusPanel />
-    </main>
-  )
+  return <TodayPanel />
 }

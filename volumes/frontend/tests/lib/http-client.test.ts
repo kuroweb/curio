@@ -37,6 +37,29 @@ describe('http', () => {
     })
   })
 
+  it('クエリパラメータのキーを snake_case に変え、値のないものを除いて送ること', async () => {
+    const fetchMock = stubFetch('{}')
+
+    await http('/api/v1/articles', {
+      query: { sourceId: 1, unread: false, cursor: undefined, name: 'a b' },
+    })
+
+    expect(fetchMock.mock.lastCall?.[0]).toBe('/api/v1/articles?source_id=1&unread=false&name=a+b')
+  })
+
+  it('本文のない 204 を、成功として返すこと', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 204 })),
+    )
+
+    expect(await http('/api/v1/articles/1', { method: 'DELETE' })).toEqual({
+      data: null,
+      error: null,
+      status: 204,
+    })
+  })
+
   it('応答の中のオブジェクトと配列のキーを、再帰的に camelCase に変えること', async () => {
     stubFetch('[{"article_id":1,"source_items":[{"first_seen_at":"2026-01-01"}]}]')
 
@@ -62,7 +85,7 @@ describe('http', () => {
 
     expect(await http('/api/v1/articles')).toEqual({
       data: null,
-      error: { code: 502, message: 'Request failed.', details: [] },
+      error: { code: 502, message: 'サーバーから正しい応答がありません', details: [] },
       status: 502,
     })
   })
@@ -94,7 +117,7 @@ describe('http', () => {
 
     expect(await http('/api/v1/articles')).toEqual({
       data: null,
-      error: { code: 500, message: 'Failed to fetch', details: [] },
+      error: { code: 500, message: 'サーバーに接続できません', details: [] },
       status: 500,
     })
   })

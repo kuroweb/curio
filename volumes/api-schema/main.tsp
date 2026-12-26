@@ -1,5 +1,7 @@
 import "@typespec/http";
 import "@typespec/openapi";
+import "./article.tsp";
+import "./feedback.tsp";
 import "./source.tsp";
 import "./status.tsp";
 

@@ -32,4 +32,11 @@ RSpec.describe Source::Crawling::Enqueuer do
 
     expect { described_class.call(source) }.to raise_error(ArgumentError, "休止中の情報源は取得できません")
   end
+
+  it "振り分けの途中で情報源が消されたら、何もしないこと" do
+    Source.find(source.id).destroy!
+
+    expect { described_class.call_if_due(source) }.not_to raise_error
+    expect(SolidQueue::Job.count).to eq(0)
+  end
 end

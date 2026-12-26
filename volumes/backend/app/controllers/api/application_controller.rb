@@ -21,7 +21,7 @@ module Api
 
     def internal_server_error(exception)
       logger.error("Internal Server Error. exception: #{exception.full_message}")
-      render json: build_error_json(503, "Internal Server Error.", []), status: :service_unavailable
+      render json: build_error_json(503, "サーバーでエラーが起きました", []), status: :service_unavailable
     end
 
     def build_error_json(code, message, details)

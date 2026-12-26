@@ -9,6 +9,15 @@ module FeedHelper
     Source.create!({ name: "情報源", url: "https://example.com/feed.xml", next_fetch_at: Time.current }.merge(attributes))
   end
 
+  def create_article(*sources, **attributes)
+    Article.create!({ title: "記事", first_seen_at: Time.current }.merge(attributes)).tap do |article|
+      sources.each do |source|
+        source.entries.create!(article:, identifier: "id:#{article.id}", url: "https://example.com/#{article.id}",
+                               title: article.title, first_seen_at: article.first_seen_at)
+      end
+    end
+  end
+
   # 相手サイトへの最短間隔を待たずに、続けて取得できるようにする。
   def open_sites
     Site.update_all(next_available_at: 1.second.ago, leased_until: nil) # rubocop:disable Rails/SkipsModelValidations

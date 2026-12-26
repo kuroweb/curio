@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { errorMessage } from '@/lib/format'
+
 import { createTrialFetch, fetchTrialFetch } from '../api/trialFetches'
-import { errorMessage } from '../lib/format'
 
 import type { TrialFetch } from '../api/types'
 
