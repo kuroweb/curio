@@ -20,6 +20,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/articles/{article_id}/thumbnail': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき */
+    get: operations['ThumbnailOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/daily_pick': {
     parameters: {
       query?: never
@@ -183,6 +200,10 @@ export interface components {
       title: string
       /** @description 元のページの URL。null は URL のない記事 */
       url: string | null
+      /** @description 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない */
+      excerpt: string | null
+      /** @description サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている */
+      thumbnail_url: string | null
       /**
        * Format: date-time
        * @description 相手サイトが示した公開日時。間違っていることもある。null は不明
@@ -259,6 +280,11 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @default true */
       enabled: boolean
+      /**
+       * @description RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+       * @default true
+       */
+      read_article_pages: boolean
     }
     'Source.CreateTrialFetchRequest': {
       url: components['schemas']['Source.FeedUrl']
@@ -289,6 +315,8 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @description false は休止中 */
       enabled: boolean
+      /** @description RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      read_article_pages: boolean
       /** @description 登録済みの取得が終わっていないか */
       fetching: boolean
       /**
@@ -357,6 +385,8 @@ export interface components {
        */
       fetch_interval_minutes?: number | null
       enabled?: boolean
+      /** @description RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      read_article_pages?: boolean
     }
     /**
      * @description DB に接続できるか
@@ -407,6 +437,37 @@ export interface operations {
       }
       /** @description The server could not understand the request due to invalid syntax. */
       400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ThumbnailOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'image/webp': string
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
         headers: {
           [name: string]: unknown
         }

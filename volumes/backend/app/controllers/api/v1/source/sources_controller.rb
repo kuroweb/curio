@@ -3,7 +3,7 @@ module Api
     module Source
       class SourcesController < Api::ApplicationController
         ATTRIBUTES = %w[
-          id name url fetch_interval_minutes enabled next_fetch_at last_succeeded_at
+          id name url fetch_interval_minutes enabled read_article_pages next_fetch_at last_succeeded_at
           item_count new_item_count all_items_new failure_count last_error
         ].freeze
 
@@ -40,7 +40,7 @@ module Api
         private
 
         def source_params
-          params.permit(:name, :url, :fetch_interval_minutes, :enabled)
+          params.permit(:name, :url, :fetch_interval_minutes, :enabled, :read_article_pages)
         end
 
         def source_json(source)

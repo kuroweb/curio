@@ -20,6 +20,22 @@
 | 200 | The request has succeeded. | **application/json**: [Article.ArticleList](#articlearticlelist-schema)<br> |
 | 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/articles/{article_id}/thumbnail
+幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| article_id | path |  | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | The request has succeeded. | **image/webp**: binary<br> |
+| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/daily_pick
 #### Responses
 
@@ -216,6 +232,8 @@
 | id | long |  | Yes |
 | title | string |  | Yes |
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
+| excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
+| thumbnail_url | string or null | サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
 | read | boolean |  | Yes |
@@ -288,6 +306,7 @@ opened は元のページを開いた、read は開かずに既読にした、un
 | url | [Source.FeedUrl](#sourcefeedurl-schema) |  | Yes |
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean, <br>**Default:** true |  | No |
+| read_article_pages | boolean, <br>**Default:** true | RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
 
 #### Source.CreateTrialFetchRequest Schema
 
@@ -319,6 +338,7 @@ http か https の URL。ユーザー名とパスワードは含められない�
 | url | string |  | Yes |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | Yes |
 | enabled | boolean | false は休止中 | Yes |
+| read_article_pages | boolean | RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | Yes |
 | fetching | boolean | 登録済みの取得が終わっていないか | Yes |
 | next_fetch_at | dateTime | 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る | Yes |
 | last_succeeded_at | dateTime or null | いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない | Yes |
@@ -365,6 +385,7 @@ http か https の URL。ユーザー名とパスワードは含められない�
 | url | [Source.FeedUrl](#sourcefeedurl-schema) |  | No |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean |  | No |
+| read_article_pages | boolean | RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
 
 #### Status.DatabaseState Schema
 

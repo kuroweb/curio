@@ -21,6 +21,12 @@ model Article {
   @doc("元のページの URL。null は URL のない記事")
   url: string | null;
 
+  @doc("冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない")
+  excerpt: string | null;
+
+  @doc("サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている")
+  thumbnail_url: string | null;
+
   @doc("相手サイトが示した公開日時。間違っていることもある。null は不明")
   published_at: offsetDateTime | null;
 
@@ -68,6 +74,19 @@ interface ArticleOperations {
     @query
     cursor?: string,
   ): ArticleList | Common.BadRequest;
+}
+
+@tag("Article")
+@route("/api/v1/article/articles/{article_id}/thumbnail")
+interface ThumbnailOperations {
+  @doc("幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき")
+  @get
+  show(@path article_id: int64):
+    | {
+        @header contentType: "image/webp";
+        @body body: bytes;
+      }
+    | Common.NotFound;
 }
 
 @tag("Article")

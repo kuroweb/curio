@@ -58,12 +58,13 @@ RSpec.describe "/api/v1/source/sources", type: :request do
   describe "PATCH" do
     it "送った項目だけを変えること" do
       source = create_source(fetch_interval_minutes: 60)
+      attributes = { enabled: false, fetch_interval_minutes: nil, read_article_pages: false }
 
-      patch "/api/v1/source/sources/#{source.id}", params: { enabled: false, fetch_interval_minutes: nil }, headers:,
-                                                   as: :json
+      patch "/api/v1/source/sources/#{source.id}", params: attributes, headers:, as: :json
 
       assert_schema_conform(200)
-      expect(source.reload).to have_attributes(name: "情報源", enabled: false, fetch_interval_minutes: nil)
+      expect(source.reload).to have_attributes(name: "情報源", enabled: false, fetch_interval_minutes: nil,
+                                               read_article_pages: false)
     end
 
     it "不正な入力には 400 を返すこと" do

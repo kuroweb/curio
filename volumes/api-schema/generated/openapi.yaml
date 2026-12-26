@@ -50,6 +50,33 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
+  /api/v1/article/articles/{article_id}/thumbnail:
+    get:
+      operationId: ThumbnailOperations_show
+      description: 幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
   /api/v1/article/daily_pick:
     get:
       operationId: DailyPickOperations_show
@@ -366,6 +393,8 @@ components:
         - id
         - title
         - url
+        - excerpt
+        - thumbnail_url
         - published_at
         - posted_at
         - read
@@ -380,6 +409,14 @@ components:
           type: string
           nullable: true
           description: 元のページの URL。null は URL のない記事
+        excerpt:
+          type: string
+          nullable: true
+          description: 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない
+        thumbnail_url:
+          type: string
+          nullable: true
+          description: サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている
         published_at:
           type: string
           format: date-time
@@ -526,6 +563,10 @@ components:
         enabled:
           type: boolean
           default: true
+        read_article_pages:
+          type: boolean
+          description: RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+          default: true
       additionalProperties: false
     Source.CreateTrialFetchRequest:
       type: object
@@ -563,6 +604,7 @@ components:
         - url
         - fetch_interval_minutes
         - enabled
+        - read_article_pages
         - fetching
         - next_fetch_at
         - last_succeeded_at
@@ -587,6 +629,9 @@ components:
         enabled:
           type: boolean
           description: false は休止中
+        read_article_pages:
+          type: boolean
+          description: RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
         fetching:
           type: boolean
           description: 登録済みの取得が終わっていないか
@@ -689,6 +734,9 @@ components:
           description: 取得間隔（分）。null は投稿頻度から自動で決める
         enabled:
           type: boolean
+        read_article_pages:
+          type: boolean
+          description: RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
       description: 省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する
       additionalProperties: false
     Status.DatabaseState:

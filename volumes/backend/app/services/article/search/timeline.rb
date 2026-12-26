@@ -18,7 +18,7 @@ class Article
       end
 
       def call
-        articles = scope.newest_first.preload(entries: :source).limit(PAGE_SIZE + 1).to_a
+        articles = scope.newest_first.preload(:preview, :thumbnail, entries: :source).limit(PAGE_SIZE + 1).to_a
         next_cursor = build_cursor(articles[PAGE_SIZE - 1]) if articles.size > PAGE_SIZE
         Page.new(articles: articles.first(PAGE_SIZE), next_cursor:)
       end

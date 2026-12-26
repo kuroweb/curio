@@ -6,7 +6,9 @@ Rails.application.routes.draw do
       resource :status, only: :show, controller: "status"
 
       namespace :article do
-        resources :articles, only: :index
+        resources :articles, only: :index do
+          resource :thumbnail, only: :show
+        end
         resource :daily_pick, only: :show, controller: "daily_pick"
       end
 

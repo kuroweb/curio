@@ -29,6 +29,9 @@ model Source {
   @doc("false は休止中")
   enabled: boolean;
 
+  @doc("RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  read_article_pages: boolean;
+
   @doc("登録済みの取得が終わっていないか")
   fetching: boolean;
 
@@ -80,6 +83,9 @@ model CreateSourceRequest {
   fetch_interval_minutes?: int32 | null = null;
 
   enabled?: boolean = true;
+
+  @doc("RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  read_article_pages?: boolean = true;
 }
 
 @doc("省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する")
@@ -94,6 +100,9 @@ model UpdateSourceRequest {
   fetch_interval_minutes?: int32 | null;
 
   enabled?: boolean;
+
+  @doc("RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  read_article_pages?: boolean;
 }
 
 @doc("登録前の試し取得。情報源と記事は保存しない")
