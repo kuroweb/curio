@@ -19,8 +19,9 @@ class Source
 
     private
 
+    # ほかの情報源にも載った記事までロックしないと、両方の情報源を同時に消したときに、掲載のない記事が残る。
     def lock_articles
-      Article.only_in_source(@source.id).in_lock_order.lock.pluck(:id)
+      Article.in_source(@source.id).in_lock_order.lock.pluck(:id)
     end
 
     def delete_articles(ids)
