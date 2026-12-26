@@ -233,7 +233,7 @@
 | title | string |  | Yes |
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
-| thumbnail_url | string or null | サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている | Yes |
+| thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
 | read | boolean |  | Yes |

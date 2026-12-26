@@ -416,7 +416,7 @@ components:
         thumbnail_url:
           type: string
           nullable: true
-          description: サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている
+          description: サムネイルのパス。null は画像がない
         published_at:
           type: string
           format: date-time

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -6,6 +6,9 @@ import { TodayPanel } from '@/features/article/components/TodayPanel'
 import { formatDate } from '@/lib/format'
 
 import { apiError, article } from '../articles'
+
+const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
+const TILE = { selector: '[aria-hidden=true] *' }
 
 interface Stub {
   articles?: ReturnType<typeof article>[]
@@ -40,25 +43,45 @@ describe('TodayPanel', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '1')
     const item = within(screen.getAllByRole('listitem')[0])
     expect(item.getByRole('link', { name: /記事1/ })).toHaveAttribute('target', '_blank')
-    expect(item.getByText('Ruby')).toBeInTheDocument()
+    expect(item.getByText('Ruby', { ignore: TILE.selector })).toBeInTheDocument()
     expect(item.getByText(formatDate('2026-01-02T00:00:00.000Z'))).toHaveAttribute(
       'datetime',
       '2026-01-02T00:00:00.000Z',
     )
   })
 
-  it('冒頭の文章と画像を表示し、ない記事では場所を空けないこと', async () => {
-    const thumbnailUrl = '/api/v1/article/articles/1/thumbnail'
-    stubApi({
-      articles: [article(1, { excerpt: '冒頭の文章', thumbnail_url: thumbnailUrl }), article(2)],
-    })
+  it('冒頭の文章と画像を表示すること', async () => {
+    stubApi({ articles: [article(1, { excerpt: '冒頭の文章', thumbnail_url: THUMBNAIL_URL })] })
 
     render(<TodayPanel />)
 
     expect(await screen.findByText('冒頭の文章')).toBeInTheDocument()
-    const [withImage, withoutImage] = screen.getAllByRole('listitem')
-    expect(within(withImage).getByRole('presentation')).toHaveAttribute('src', thumbnailUrl)
-    expect(within(withoutImage).queryByRole('presentation')).not.toBeInTheDocument()
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', THUMBNAIL_URL)
+    expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
+  })
+
+  it('画像のない記事では、最初の情報源の名前を枠に出し、読み上げないこと', async () => {
+    const sources = [
+      { id: 2, name: 'Rails' },
+      { id: 1, name: 'Ruby' },
+    ]
+    stubApi({ articles: [article(1, { sources })] })
+
+    render(<TodayPanel />)
+
+    expect(await screen.findByText('Rails', TILE)).toBeInTheDocument()
+    expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+  })
+
+  it('画像を読み込めなければ、情報源の名前の枠に替えること', async () => {
+    stubApi({ articles: [article(1, { thumbnail_url: THUMBNAIL_URL })] })
+    render(<TodayPanel />)
+
+    fireEvent.error(await screen.findByRole('presentation'))
+
+    expect(screen.getByText('Ruby', TILE)).toBeInTheDocument()
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
   })
 
   it('元のページを開くと既読にし、最後の1件なら読み終わりを表示すること', async () => {
