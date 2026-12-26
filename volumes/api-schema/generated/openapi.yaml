@@ -4,6 +4,87 @@ info:
   version: 0.1.0
 tags: []
 paths:
+  /api/v1/article/articles:
+    get:
+      operationId: ArticleOperations_index
+      parameters:
+        - name: source_id
+          in: query
+          required: false
+          description: この情報源に載った記事に絞る
+          schema:
+            type: integer
+            format: int64
+          explode: false
+        - name: unread
+          in: query
+          required: false
+          description: true は未読に絞る
+          schema:
+            type: boolean
+            default: false
+          explode: false
+        - name: cursor
+          in: query
+          required: false
+          description: 前の応答の next_cursor。省略すると先頭から返す
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ArticleList'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+  /api/v1/article/daily_pick:
+    get:
+      operationId: DailyPickOperations_show
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.DailyPick'
+  /api/v1/feedback/reactions:
+    post:
+      operationId: ReactionOperations_create
+      description: 記録を1件足す。opened と read で既読に、unread で未読になる
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback.Reaction'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Feedback.CreateReactionRequest'
   /api/v1/source/sources:
     get:
       operationId: SourceOperations_index
@@ -206,6 +287,87 @@ paths:
                 $ref: '#/components/schemas/Status.Status'
 components:
   schemas:
+    Article.Article:
+      type: object
+      required:
+        - id
+        - title
+        - url
+        - published_at
+        - posted_at
+        - read
+        - sources
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        url:
+          type: string
+          nullable: true
+          description: 元のページの URL。null は URL のない記事
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 相手サイトが示した公開日時。間違っていることもある。null は不明
+        posted_at:
+          type: string
+          format: date-time
+          description: 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
+        read:
+          type: boolean
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleSource'
+          description: この記事を載せた情報源。先に載せた順
+      additionalProperties: false
+    Article.ArticleList:
+      type: object
+      required:
+        - articles
+        - next_cursor
+      properties:
+        articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Article'
+          description: posted_at の新しい順。50件まで
+        next_cursor:
+          type: string
+          nullable: true
+          description: 続きを読むときに cursor に渡す値。null は続きがない
+      additionalProperties: false
+    Article.ArticleSource:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+      additionalProperties: false
+    Article.DailyPick:
+      type: object
+      required:
+        - date
+        - articles
+      properties:
+        date:
+          type: string
+          format: date
+          description: 日本時間の今日の日付
+        articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Article'
+          description: 今日読む分として選んだ順。20件まで。読んだ記事も含む
+      additionalProperties: false
     Common.Error:
       type: object
       required:
@@ -231,6 +393,45 @@ components:
           type: array
           items: {}
       additionalProperties: false
+    Feedback.CreateReactionRequest:
+      type: object
+      required:
+        - article_id
+        - kind
+      properties:
+        article_id:
+          type: integer
+          format: int64
+        kind:
+          $ref: '#/components/schemas/Feedback.ReactionKind'
+      additionalProperties: false
+    Feedback.Reaction:
+      type: object
+      required:
+        - id
+        - article_id
+        - kind
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        article_id:
+          type: integer
+          format: int64
+        kind:
+          $ref: '#/components/schemas/Feedback.ReactionKind'
+        created_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+    Feedback.ReactionKind:
+      type: string
+      enum:
+        - opened
+        - read
+        - unread
+      description: opened は元のページを開いた、read は開かずに既読にした、unread は未読に戻した
     Source.CreateSourceRequest:
       type: object
       required:

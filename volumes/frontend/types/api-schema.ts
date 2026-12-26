@@ -4,6 +4,55 @@
  */
 
 export interface paths {
+  '/api/v1/article/articles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['ArticleOperations_index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/daily_pick': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['DailyPickOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/feedback/reactions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description 記録を1件足す。opened と read で既読に、unread で未読になる */
+    post: operations['ReactionOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/source/sources': {
     parameters: {
       query?: never
@@ -110,6 +159,46 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    'Article.Article': {
+      /** Format: int64 */
+      id: number
+      title: string
+      /** @description 元のページの URL。null は URL のない記事 */
+      url: string | null
+      /**
+       * Format: date-time
+       * @description 相手サイトが示した公開日時。間違っていることもある。null は不明
+       */
+      published_at: string | null
+      /**
+       * Format: date-time
+       * @description 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
+       */
+      posted_at: string
+      read: boolean
+      /** @description この記事を載せた情報源。先に載せた順 */
+      sources: components['schemas']['Article.ArticleSource'][]
+    }
+    'Article.ArticleList': {
+      /** @description posted_at の新しい順。50件まで */
+      articles: components['schemas']['Article.Article'][]
+      /** @description 続きを読むときに cursor に渡す値。null は続きがない */
+      next_cursor: string | null
+    }
+    'Article.ArticleSource': {
+      /** Format: int64 */
+      id: number
+      name: string
+    }
+    'Article.DailyPick': {
+      /**
+       * Format: date
+       * @description 日本時間の今日の日付
+       */
+      date: string
+      /** @description 今日読む分として選んだ順。20件まで。読んだ記事も含む */
+      articles: components['schemas']['Article.Article'][]
+    }
     'Common.Error': {
       error: components['schemas']['Common.ErrorDetail']
     }
@@ -122,6 +211,25 @@ export interface components {
       message: string
       details: unknown[]
     }
+    'Feedback.CreateReactionRequest': {
+      /** Format: int64 */
+      article_id: number
+      kind: components['schemas']['Feedback.ReactionKind']
+    }
+    'Feedback.Reaction': {
+      /** Format: int64 */
+      id: number
+      /** Format: int64 */
+      article_id: number
+      kind: components['schemas']['Feedback.ReactionKind']
+      /** Format: date-time */
+      created_at: string
+    }
+    /**
+     * @description opened は元のページを開いた、read は開かずに既読にした、unread は未読に戻した
+     * @enum {string}
+     */
+    'Feedback.ReactionKind': 'opened' | 'read' | 'unread'
     'Source.CreateSourceRequest': {
       name: components['schemas']['Source.SourceName']
       url: components['schemas']['Source.FeedUrl']
@@ -242,6 +350,104 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  ArticleOperations_index: {
+    parameters: {
+      query?: {
+        /** @description この情報源に載った記事に絞る */
+        source_id?: number
+        /** @description true は未読に絞る */
+        unread?: boolean
+        /** @description 前の応答の next_cursor。省略すると先頭から返す */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ArticleList']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  DailyPickOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.DailyPick']
+        }
+      }
+    }
+  }
+  ReactionOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Feedback.CreateReactionRequest']
+      }
+    }
+    responses: {
+      /** @description The request has succeeded and a new resource has been created as a result. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Feedback.Reaction']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
   SourceOperations_index: {
     parameters: {
       query?: never

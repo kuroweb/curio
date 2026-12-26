@@ -6,6 +6,10 @@ enqueue_source_sync:
   class: Source::Crawling::EnqueueSyncJob
   schedule: every minute
 
+fill_daily_picks:
+  class: Article::DailyPick::FillJob
+  schedule: every minute
+
 clean_fetch_results:
   class: FetchResult::CleanJob
   schedule: every day at 3:27am
