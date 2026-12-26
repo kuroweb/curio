@@ -20,6 +20,23 @@ describe('http', () => {
     })
   })
 
+  it('要求の本文のキーを snake_case に変えて送ること', async () => {
+    const fetchMock = stubFetch('{}')
+
+    await http('/api/v1/articles', {
+      method: 'POST',
+      body: { fetchIntervalMinutes: null, name: 'a' },
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/articles', {
+      cache: 'no-store',
+      signal: undefined,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"fetch_interval_minutes":null,"name":"a"}',
+    })
+  })
+
   it('応答の中のオブジェクトと配列のキーを、再帰的に camelCase に変えること', async () => {
     stubFetch('[{"article_id":1,"source_items":[{"first_seen_at":"2026-01-01"}]}]')
 

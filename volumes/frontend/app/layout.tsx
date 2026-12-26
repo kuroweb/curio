@@ -2,6 +2,8 @@ import './globals.css'
 
 import type { ReactNode } from 'react'
 
+import { Header } from '@/components/layouts/Header'
+
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -11,7 +13,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang='ja'>
-      <body>{children}</body>
+      <body>
+        <Header />
+        {children}
+      </body>
     </html>
   )
 }

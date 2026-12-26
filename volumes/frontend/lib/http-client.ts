@@ -10,16 +10,26 @@ export type ApiResponse<T> =
   { data: T; error: null; status: number } | { data: null; error: ErrorData; status: number }
 
 export interface HttpRequestConfig {
+  method?: 'GET' | 'POST' | 'PATCH'
+  body?: Record<string, unknown>
   signal?: AbortSignal
   dataStatuses?: number[]
 }
 
 export async function http<T>(
   path: string,
-  { signal, dataStatuses = [] }: HttpRequestConfig = {},
+  { method, body: requestBody, signal, dataStatuses = [] }: HttpRequestConfig = {},
 ): Promise<ApiResponse<T>> {
   try {
-    const response = await fetch(path, { cache: 'no-store', signal })
+    const response = await fetch(path, {
+      cache: 'no-store',
+      signal,
+      ...(method && { method }),
+      ...(requestBody && {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(snakecaseKeys(requestBody)),
+      }),
+    })
     const body = parseBody(await response.text())
     const { status } = response
 
@@ -57,6 +67,15 @@ function toErrorData(status: number, body: unknown): ErrorData {
 function camelcase(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(camelcase)
   return isObject(value) ? camelcaseKeys(value, { deep: true }) : value
+}
+
+function snakecaseKeys(value: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
+      item,
+    ]),
+  )
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
