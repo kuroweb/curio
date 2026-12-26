@@ -10,21 +10,31 @@ export type ApiResponse<T> =
   { data: T; error: null; status: number } | { data: null; error: ErrorData; status: number }
 
 export interface HttpRequestConfig {
-  method?: 'GET' | 'POST' | 'PATCH'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  query?: Record<string, string | number | boolean | null | undefined>
   body?: Record<string, unknown>
   signal?: AbortSignal
+  keepalive?: boolean
   dataStatuses?: number[]
 }
 
 export async function http<T>(
   path: string,
-  { method, body: requestBody, signal, dataStatuses = [] }: HttpRequestConfig = {},
+  {
+    method,
+    query,
+    body: requestBody,
+    signal,
+    keepalive,
+    dataStatuses = [],
+  }: HttpRequestConfig = {},
 ): Promise<ApiResponse<T>> {
   try {
-    const response = await fetch(path, {
+    const response = await fetch(withQuery(path, query), {
       cache: 'no-store',
       signal,
       ...(method && { method }),
+      ...(keepalive && { keepalive }),
       ...(requestBody && {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(snakecaseKeys(requestBody)),
@@ -38,10 +48,16 @@ export async function http<T>(
       return { data: camelcase(body) as T, error: null, status }
     }
     return { data: null, error: toErrorData(status, body), status }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Request failed.'
+  } catch {
+    const message = 'サーバーに接続できません'
     return { data: null, error: { code: 500, message, details: [] }, status: 500 }
   }
+}
+
+function withQuery(path: string, query: HttpRequestConfig['query'] = {}): string {
+  const entries = Object.entries(snakecaseKeys(query)).filter(([, value]) => value != null)
+  if (entries.length === 0) return path
+  return `${path}?${new URLSearchParams(entries.map(([key, value]) => [key, String(value)]))}`
 }
 
 function parseBody(text: string): unknown {
@@ -59,7 +75,7 @@ function toErrorData(status: number, body: unknown): ErrorData {
 
   return {
     code: error?.code ?? status,
-    message: error?.message ?? 'Request failed.',
+    message: error?.message ?? 'サーバーから正しい応答がありません',
     details: error?.details ?? [],
   }
 }
