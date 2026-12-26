@@ -1,0 +1,7 @@
+import type { ApiSchema } from '@/lib/api-schema'
+
+export type Source = ApiSchema<'Source.Source'>
+export type SourceList = ApiSchema<'Source.SourceList'>
+export type CreateSourceRequest = ApiSchema<'Source.CreateSourceRequest'>
+export type UpdateSourceRequest = ApiSchema<'Source.UpdateSourceRequest'>
+export type TrialFetch = ApiSchema<'Source.TrialFetch'>

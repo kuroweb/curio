@@ -45,7 +45,7 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 
 - HTTP は `lib/http-client.ts` の `http` で呼ぶ。ブラウザから、同じホストの `/api` を呼ぶ。
 - 要求と応答の型は、`features/<機能>/api/types.ts` で、OpenAPI から生成した型に `lib/api-schema.ts` の `ApiSchema<'<namespace>.<モデル>'>` で名前を付ける。`http` が応答のキーを snake_case から camelCase に変えるので、`ApiSchema` は OpenAPI の型のキーを camelCase にする。
-- 要求の本文とクエリパラメータは camelCase で渡し、`http` で snake_case に変える。クエリパラメータの型は `ApiQuery<'<operationId>'>` で付ける。この変換と `ApiQuery` は、最初に要る API と一緒に足す。
+- 要求の本文とクエリパラメータは camelCase で渡し、`http` で snake_case に変える。クエリパラメータの型は `ApiQuery<'<operationId>'>` で付ける。`ApiQuery` は、最初に要る API と一緒に足す。
 - component と hook からは `features/<機能>/api/` の関数と型だけを使い、`lib/http-client.ts` を直接呼ばない。
 - api の関数は、`http` が `error` を返したら例外を投げる。
 
@@ -74,4 +74,5 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 | 読み込み中と失敗を中で表示する component | [`StatusPanel.tsx`](../../../volumes/frontend/features/status/components/StatusPanel.tsx) |
 | `http` で API を呼ぶ、リソースごとの api | [`status.ts`](../../../volumes/frontend/features/status/api/status.ts) |
 | 全機能が使う HTTP クライアント | [`http-client.ts`](../../../volumes/frontend/lib/http-client.ts) |
+| 入力を検証して送るフォーム | [`SourceForm.tsx`](../../../volumes/frontend/features/source/components/SourceForm.tsx) |
 | `fetch` だけを差し替え、表示文言で確かめるテスト | [`StatusPanel.test.tsx`](../../../volumes/frontend/tests/features/status/components/StatusPanel.test.tsx) |

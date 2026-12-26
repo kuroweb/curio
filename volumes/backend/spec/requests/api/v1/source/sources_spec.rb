@@ -1,0 +1,94 @@
+RSpec.describe "/api/v1/source/sources", type: :request do
+  let(:headers) { { "Origin" => "http://www.example.com" } }
+  let(:attributes) { { name: "Ruby", url: "https://example.com/feed" } }
+
+  def error_message
+    response.parsed_body.dig("error", "message")
+  end
+
+  it "GET は、登録した順に取得の状況を返すこと" do
+    create_source(name: "a")
+    create_source(name: "b", url: "https://example.org", last_error: "失敗", failure_count: 1,
+                  fetch_queued_at: Time.current)
+
+    get "/api/v1/source/sources"
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["sources"]).to match(
+      [include("name" => "a", "last_error" => nil, "fetching" => false),
+       include("name" => "b", "last_error" => "失敗", "fetching" => true)]
+    )
+  end
+
+  it "GET /:id は1件を返し、なければ 404 を返すこと" do
+    source = create_source
+
+    get "/api/v1/source/sources/#{source.id}"
+    assert_schema_conform(200)
+
+    get "/api/v1/source/sources/0"
+    assert_schema_conform(404)
+  end
+
+  describe "POST" do
+    it "登録すること" do
+      post "/api/v1/source/sources", params: attributes.merge(fetch_interval_minutes: 60), headers:, as: :json
+
+      assert_schema_conform(201)
+      expect(Source.sole).to have_attributes(name: "Ruby", fetch_interval_minutes: 60, enabled: true)
+    end
+
+    it "不正な入力には、理由を付けて 400 を返すこと" do
+      post "/api/v1/source/sources", params: attributes.merge(url: "example"), headers:, as: :json
+
+      assert_response_schema_confirm(400)
+      expect(error_message).to eq("URL は http:// か https:// で始めてください")
+    end
+
+    it "登録済みの URL には 409 を返すこと" do
+      create_source(url: attributes[:url])
+
+      post "/api/v1/source/sources", params: attributes, headers:, as: :json
+
+      assert_schema_conform(409)
+      expect(error_message).to eq("すでに登録されています")
+    end
+  end
+
+  describe "PATCH" do
+    it "送った項目だけを変えること" do
+      source = create_source(fetch_interval_minutes: 60)
+
+      patch "/api/v1/source/sources/#{source.id}", params: { enabled: false, fetch_interval_minutes: nil }, headers:,
+                                                   as: :json
+
+      assert_schema_conform(200)
+      expect(source.reload).to have_attributes(name: "情報源", enabled: false, fetch_interval_minutes: nil)
+    end
+
+    it "不正な入力には 400 を返すこと" do
+      patch "/api/v1/source/sources/#{create_source.id}", params: { fetch_interval_minutes: 5 }, headers:, as: :json
+
+      assert_response_schema_confirm(400)
+    end
+  end
+
+  describe "POST /:id/fetch" do
+    it "取得を登録し、取得中として返すこと" do
+      source = create_source(next_fetch_at: 1.day.from_now)
+
+      post "/api/v1/source/sources/#{source.id}/fetch", headers: headers
+
+      assert_schema_conform(202)
+      expect(response.parsed_body["fetching"]).to be(true)
+      expect(SolidQueue::Job.count).to eq(1)
+    end
+
+    it "休止中なら 400 を返すこと" do
+      post "/api/v1/source/sources/#{create_source(enabled: false).id}/fetch", headers: headers
+
+      assert_schema_conform(400)
+      expect(SolidQueue::Job.count).to eq(0)
+    end
+  end
+end

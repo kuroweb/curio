@@ -1,0 +1,149 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { SourceEditor } from '@/features/source/components/SourceEditor'
+import { SourceForm } from '@/features/source/components/SourceForm'
+
+const push = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+
+const URL = 'https://example.com/feed'
+
+function stubFetch(...responses: Response[]) {
+  const fetchMock = vi.fn<typeof fetch>(async () => responses.shift() ?? Response.error())
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+function requestBody(fetchMock: ReturnType<typeof stubFetch>, index: number) {
+  return JSON.parse(fetchMock.mock.calls[index][1]?.body as string)
+}
+
+function trialFetch(attributes: object) {
+  return Response.json({
+    id: 1,
+    url: URL,
+    finished_at: null,
+    item_count: null,
+    titles: [],
+    error: null,
+    ...attributes,
+  })
+}
+
+beforeEach(() => push.mockReset())
+
+describe('SourceForm', () => {
+  it('入力した内容を登録し、一覧へ移ること', async () => {
+    const fetchMock = stubFetch(Response.json({}, { status: 201 }))
+    render(<SourceForm />)
+
+    await userEvent.type(screen.getByLabelText('名前'), 'Ruby')
+    await userEvent.type(screen.getByLabelText(/^URL/), URL)
+    await userEvent.selectOptions(screen.getByLabelText('取得間隔'), '1時間')
+    await userEvent.click(screen.getByRole('button', { name: '登録する' }))
+
+    expect(requestBody(fetchMock, 0)).toEqual({
+      name: 'Ruby',
+      url: URL,
+      fetch_interval_minutes: 60,
+      enabled: true,
+    })
+    expect(push).toHaveBeenCalledWith('/source')
+  })
+
+  it('必須の項目が空なら、送信しないこと', async () => {
+    const fetchMock = stubFetch()
+    render(<SourceForm />)
+
+    await userEvent.click(screen.getByRole('button', { name: '登録する' }))
+
+    expect(screen.getByLabelText('名前')).toBeInvalid()
+    expect(screen.getByLabelText(/^URL/)).toBeInvalid()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('登録に失敗したら、理由を表示して入力を残すこと', async () => {
+    const error = { code: 409, message: 'すでに登録されています', details: [] }
+    stubFetch(Response.json({ error }, { status: 409 }))
+    render(<SourceForm />)
+
+    await userEvent.type(screen.getByLabelText('名前'), 'Ruby')
+    await userEvent.type(screen.getByLabelText(/^URL/), URL)
+    await userEvent.click(screen.getByRole('button', { name: '登録する' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('すでに登録されています')
+    expect(screen.getByLabelText('名前')).toHaveValue('Ruby')
+    expect(screen.getByRole('button', { name: '登録する' })).toBeEnabled()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('試し取得の終わりを待ち、件数と題名を表示すること', async () => {
+    const finished = {
+      finished_at: '2026-01-01T00:00:00Z',
+      item_count: 3,
+      titles: ['記事1', '記事2'],
+    }
+    const fetchMock = stubFetch(trialFetch({}), trialFetch(finished))
+    render(<SourceForm />)
+
+    expect(screen.getByRole('button', { name: '試しに取得する' })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(/^URL/), URL)
+    await userEvent.click(screen.getByRole('button', { name: '試しに取得する' }))
+
+    expect(await screen.findByText('取得しています')).toBeInTheDocument()
+    expect(
+      await screen.findByText('3件の記事を読み取れました', {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '記事1',
+      '記事2',
+    ])
+    expect(screen.getByText('ほか1件')).toBeInTheDocument()
+    expect(requestBody(fetchMock, 0)).toEqual({ url: URL })
+  })
+
+  it('試し取得が失敗したら理由を表示し、URL を変えると消すこと', async () => {
+    stubFetch(trialFetch({ finished_at: '2026-01-01T00:00:00Z', error: 'HTTP 404' }))
+    render(<SourceForm />)
+
+    await userEvent.type(screen.getByLabelText(/^URL/), URL)
+    await userEvent.click(screen.getByRole('button', { name: '試しに取得する' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 404')
+
+    await userEvent.type(screen.getByLabelText(/^URL/), '2')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('SourceEditor', () => {
+  it('登録済みの内容を読み込み、変更を送ること', async () => {
+    const source = { id: 7, name: 'Ruby', url: URL, fetch_interval_minutes: 45, enabled: false }
+    const fetchMock = stubFetch(Response.json(source), Response.json(source))
+    render(<SourceEditor id={7} />)
+
+    expect(await screen.findByLabelText('名前')).toHaveValue('Ruby')
+    expect(screen.getByLabelText('取得間隔')).toHaveDisplayValue('45分')
+    await userEvent.selectOptions(screen.getByLabelText('取得間隔'), '自動（投稿の頻度から決める）')
+    await userEvent.click(screen.getByRole('checkbox', { name: /有効にする/ }))
+    await userEvent.click(screen.getByRole('button', { name: '変更する' }))
+
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/source/sources/7')
+    expect(requestBody(fetchMock, 1)).toEqual({
+      name: 'Ruby',
+      url: URL,
+      fetch_interval_minutes: null,
+      enabled: true,
+    })
+    expect(push).toHaveBeenCalledWith('/source')
+  })
+
+  it('読み込めなければ、そのことを表示すること', async () => {
+    stubFetch(Response.json({ error: { code: 404, message: '見つかりません' } }, { status: 404 }))
+
+    render(<SourceEditor id={7} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('見つかりません')
+  })
+})

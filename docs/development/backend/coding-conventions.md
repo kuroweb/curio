@@ -40,6 +40,7 @@ controller と job が service を呼び、service が model を読み書きす�
 | job | `app/jobs/<機能>/` | 呼ぶ service と同じ名前空間に `<処理>Job` で置く。定期起動で対象ごとの job を積む job は `Enqueue<積む job>` にする |
 
 - 特定の機能に属さないものは、`<機能>` の段を省く。`Api::V1::StatusController`、`WorkerHeartbeat::Writer`、`HeartbeatJob` が例である。
+- 機能と同じ名前の model があるときは、service を model の名前の下にそのまま置く。`Article::Writer`、`Source::Crawling::Parser` が例で、`Article::Article::Writer` のように名前を重ねない。
 - 手順を1つ持つ service は、クラスメソッドの `call` を入口にし、`new(...).call` に委ねる。
 - job は `ApplicationJob` を継承し、Active Job の書き方で書く。
 - ディレクトリは、置くものができたときに作る。
@@ -58,7 +59,7 @@ controller と job が service を呼び、service が model を読み書きす�
 ## エラー処理
 
 - 入力が不正なとき、Writer は利用者に見せる日本語の文言を付けて `ArgumentError` を投げる。controller は `rescue_from ArgumentError` で、その文言を 400 の応答に入れる。
-- それ以外の例外は `Api::ApplicationController` の `rescue_from` に任せる。`ActiveRecord::RecordInvalid` は 400、`ActiveRecord::RecordNotUnique` は 409、`ActiveRecord::RecordNotFound` は 404、ほかの例外はログに残して 503 を返す。400、404、409 の処理は、最初に要る API と一緒に足す。
+- それ以外の例外は `Api::ApplicationController` の `rescue_from` に任せる。`ActiveRecord::RecordInvalid` は 400、`ActiveRecord::RecordNotUnique` は 409、`ActiveRecord::RecordNotFound` は 404、ほかの例外はログに残して 503 を返す。`ActiveRecord::RecordInvalid` の処理は、最初に要る API と一緒に足す。
 - エラーの本文は `{ error: { code:, message:, details: } }` にする。
 
 ## request spec
@@ -75,4 +76,7 @@ controller と job が service を呼び、service が model を読み書きす�
 | model を読んで応答を返すだけの controller | [`status_controller.rb`](../../../volumes/backend/app/controllers/api/v1/status_controller.rb) |
 | model に書き込む service | [`worker_heartbeat/writer.rb`](../../../volumes/backend/app/services/worker_heartbeat/writer.rb) |
 | service を呼ぶだけの job | [`heartbeat_job.rb`](../../../volumes/backend/app/jobs/heartbeat_job.rb) |
+| 入力を検証して保存する Writer | [`source/writer.rb`](../../../volumes/backend/app/services/source/writer.rb) |
+| 外部サイトから取得して保存する service | [`source/crawling/syncer.rb`](../../../volumes/backend/app/services/source/crawling/syncer.rb) |
+| 定期起動で対象ごとの job を積む job | [`source/crawling/enqueue_sync_job.rb`](../../../volumes/backend/app/jobs/source/crawling/enqueue_sync_job.rb) |
 | 応答を契約と突き合わせる request spec | [`status_spec.rb`](../../../volumes/backend/spec/requests/api/v1/status_spec.rb) |

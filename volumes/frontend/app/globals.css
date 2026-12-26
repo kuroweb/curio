@@ -18,3 +18,63 @@ dl {
 dd {
   margin: 0;
 }
+
+nav {
+  display: flex;
+  gap: 1.5rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+form {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+label.inline {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input:not([type='checkbox']),
+select,
+button {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+}
+
+.card {
+  margin-block: 1rem;
+  padding: 0 1rem 1rem;
+  border: 1px solid light-dark(#ccc, #555);
+  border-radius: 0.5rem;
+}
+
+.card .url,
+.failure,
+li {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+[role='alert'],
+.failure {
+  color: light-dark(#b00020, #ff8a80);
+}
+
+.notice {
+  color: light-dark(#8a5300, #ffc46b);
+}

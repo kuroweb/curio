@@ -10,9 +10,76 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "article_contents", comment: "記事の本文", force: :cascade do |t|
+    t.bigint "article_id", null: false
+    t.text "body", null: false, comment: "HTML のタグを除いたテキスト"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id"], name: "index_article_contents_on_article_id", unique: true
+  end
+
+  create_table "articles", comment: "同じ URL の掲載を1つに束ねた記事", force: :cascade do |t|
+    t.text "normalized_url", comment: "表記の揺れと計測用のパラメータを除いた URL。NULL は URL のない記事"
+    t.text "title", null: false
+    t.datetime "published_at", comment: "相手サイトが示した公開日時。間違っていることもある。NULL は不明"
+    t.datetime "first_seen_at", null: false, comment: "curio が初めて見た日時"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["normalized_url"], name: "index_articles_on_normalized_url", unique: true
+  end
+
+  create_table "entries", comment: "情報源への記事の掲載。同じ記事が複数の情報源に載ることがある", force: :cascade do |t|
+    t.bigint "source_id", null: false
+    t.bigint "article_id", null: false
+    t.string "identifier", null: false, comment: "guid:<GUID>、なければ url:<正規化した URL>、それもなければ hash:<内容の SHA-256>。長い値は SHA-256 にする"
+    t.text "url", comment: "掲載された元の URL。NULL は URL のない掲載"
+    t.text "title", null: false
+    t.datetime "published_at", comment: "相手サイトが示した公開日時。NULL は不明"
+    t.datetime "first_seen_at", null: false, comment: "この情報源で curio が初めて見た日時"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id"], name: "index_entries_on_article_id"
+    t.index ["source_id", "identifier"], name: "index_entries_on_source_id_and_identifier", unique: true
+  end
+
+  create_table "fetch_histories", comment: "取得の1回ごとの結果", force: :cascade do |t|
+    t.bigint "source_id", null: false
+    t.string "result", null: false, comment: "changed は本文が変わった、unchanged は変わらなかった、failed は失敗した"
+    t.integer "item_count", comment: "読み取れた件数。変わらなかったときは前回の件数。NULL は読み取れなかった"
+    t.integer "new_item_count", comment: "新着の件数。NULL は読み取れなかった"
+    t.boolean "all_items_new", default: false, null: false, comment: "全件が新着で、取りこぼした疑いがあるか"
+    t.integer "duration_ms", null: false, comment: "取得の開始から保存の直前までの時間（ミリ秒）"
+    t.text "error", comment: "失敗の理由。NULL は失敗していない"
+    t.datetime "created_at", null: false
+    t.index ["source_id"], name: "index_fetch_histories_on_source_id"
+  end
+
+  create_table "fetch_results", comment: "取得した応答。同じ情報源の同じ本文は1行にまとめる", force: :cascade do |t|
+    t.bigint "source_id", null: false
+    t.text "url", null: false, comment: "リダイレクトをたどった後の URL"
+    t.binary "body", null: false, comment: "圧縮を解いた応答の本文"
+    t.string "content_digest", null: false, comment: "本文の SHA-256（16進）"
+    t.jsonb "headers", default: {}, null: false, comment: "応答のヘッダー。名前は小文字。Set-Cookie は除く"
+    t.datetime "fetched_at", null: false, comment: "この本文を最後に受け取った日時"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fetched_at"], name: "index_fetch_results_on_fetched_at"
+    t.index ["source_id", "content_digest"], name: "index_fetch_results_on_source_id_and_content_digest", unique: true
+  end
+
+  create_table "sites", comment: "接続の間隔を守る相手サイト。同じホストの情報源が共有する", force: :cascade do |t|
+    t.string "host", null: false
+    t.datetime "next_available_at", null: false, comment: "次に接続してよい時刻"
+    t.datetime "leased_until", comment: "接続中の処理が使える期限。NULL は接続中でない"
+    t.datetime "last_turn_at", comment: "接続を待つ処理に最後に割り当てた順番の時刻。NULL は割り当てたことがない"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["host"], name: "index_sites_on_host", unique: true
+  end
 
   create_table "solid_queue_batch_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
@@ -164,10 +231,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000003) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "sources", comment: "記事を集める情報源", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "url", null: false
+    t.string "fetch_method", default: "rss", null: false, comment: "取得方法。rss は RSS と Atom の両方"
+    t.integer "fetch_interval_minutes", comment: "固定した取得間隔（分）。NULL は投稿頻度から自動で決める"
+    t.boolean "enabled", default: true, null: false, comment: "false は休止中"
+    t.datetime "next_fetch_at", null: false
+    t.datetime "fetch_queued_at", comment: "終わっていない取得のジョブが動く予定の時刻。NULL は待っている取得がない"
+    t.datetime "last_succeeded_at", comment: "いまの URL で最後に取得に成功した時刻。変更がなかった取得も含む"
+    t.integer "item_count", comment: "最後に読み取れた件数。NULL は、いまの URL で読み取れたことがない"
+    t.integer "new_item_count", comment: "最後に成功した取得での新着の件数"
+    t.boolean "all_items_new", default: false, null: false, comment: "最後に成功した取得が全件新着で、取りこぼした疑いがあるか"
+    t.integer "failure_count", default: 0, null: false, comment: "連続で失敗した回数"
+    t.integer "empty_count", default: 0, null: false, comment: "0件が連続した回数"
+    t.text "last_error", comment: "最後の取得が失敗した理由。NULL は失敗していない"
+    t.text "etag", comment: "相手サイトが最後に返した ETag"
+    t.text "last_modified", comment: "相手サイトが最後に返した Last-Modified の値そのまま"
+    t.string "content_digest", comment: "最後に読み取れた応答の本文の SHA-256（16進）"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["next_fetch_at"], name: "index_sources_on_next_fetch_at", where: "enabled"
+    t.index ["url"], name: "index_sources_on_url", unique: true
+  end
+
+  create_table "trial_fetches", comment: "情報源を登録する前の試し取得", force: :cascade do |t|
+    t.text "url", null: false
+    t.datetime "finished_at", comment: "NULL は終わっていない"
+    t.integer "item_count", comment: "読み取れた件数。NULL は終わっていないか、失敗した"
+    t.jsonb "titles", default: [], null: false, comment: "読み取れた記事の題名。先頭の一部だけを持つ"
+    t.text "error", comment: "失敗の理由。NULL は失敗していない"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_trial_fetches_on_created_at"
+  end
+
   create_table "worker_heartbeats", comment: "worker の稼働の記録。全ワーカーで1行だけを持つ", force: :cascade do |t|
     t.datetime "processed_at", null: false, comment: "いずれかの worker が最後に定期タスクを処理した時刻"
   end
 
+  add_foreign_key "article_contents", "articles"
+  add_foreign_key "entries", "articles"
+  add_foreign_key "entries", "sources"
+  add_foreign_key "fetch_histories", "sources"
+  add_foreign_key "fetch_results", "sources"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

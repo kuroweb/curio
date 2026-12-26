@@ -1,0 +1,45 @@
+class Article
+  class Writer
+    def self.call(...)
+      new(...).call
+    end
+
+    def initialize(source, items, seen_at:)
+      @source = source
+      @items = items
+      @seen_at = seen_at
+    end
+
+    # 同じ記事を載せた別の情報源の保存と重なってもデッドロックしないよう、行を触る順を揃える。
+    def call
+      @items.sort_by { |item| item.normalized_url.to_s }.count { |item| save_new?(item) }
+    end
+
+    private
+
+    def save_new?(item)
+      entry = @source.entries.find_or_initialize_by(identifier: item.identifier)
+      entry.article ||= find_or_create_article(item)
+      entry.first_seen_at ||= @seen_at
+      entry.assign_attributes(url: item.url, title: item.title, published_at: item.published_at)
+      new_entry = entry.new_record?
+      entry.save!
+      update_article(entry.article, item)
+      new_entry
+    end
+
+    def find_or_create_article(item)
+      attributes = { title: item.title, published_at: item.published_at, first_seen_at: @seen_at }
+      return Article.create!(attributes) unless item.normalized_url
+
+      Article.create_with(attributes).find_or_create_by!(normalized_url: item.normalized_url)
+    end
+
+    def update_article(article, item)
+      article.update!(title: item.title, published_at: item.published_at || article.published_at)
+      return unless item.body
+
+      ArticleContent.upsert({ article_id: article.id, body: item.body }, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 別の情報源と同時に保存しても1行にする
+    end
+  end
+end

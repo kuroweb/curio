@@ -1,6 +1,4 @@
 RSpec.describe HeartbeatJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   it "2回動いても1行のまま、処理時刻だけを更新すること" do
     first = Time.utc(2026, 1, 1, 0, 0)
     second = Time.utc(2026, 1, 1, 0, 1)
