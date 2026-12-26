@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react'
 
-import { ReadIcon, UnreadIcon } from '@/components/ui/icons'
 import { createReaction } from '@/features/feedback/api/reactions'
 import type { ReactionKind } from '@/features/feedback/api/types'
 import { errorMessage, formatDate, formatDateTime } from '@/lib/format'
@@ -43,11 +42,13 @@ export function ArticleItem({ article, onReadChange }: Props) {
   }
 
   const toggleLabel = read ? '未読に戻す' : '既読にする'
-  const titleClass = read ? 'text-base-content/70' : 'font-semibold'
+  const titleClass = read ? '' : 'font-semibold'
 
   return (
     <li id={`article-${id}`} tabIndex={-1} className='py-3'>
-      <div className='flex items-start gap-3 sm:gap-4'>
+      <div
+        className={`relative flex items-start gap-3 sm:gap-4 ${read ? 'text-base-content/62 dark:text-base-content/55' : ''}`}
+      >
         <div className='min-w-0 flex-1'>
           {url !== null && isWebUrl(url) ? (
             <a
@@ -68,12 +69,14 @@ export function ArticleItem({ article, onReadChange }: Props) {
           )}
           {excerpt !== null && (
             <p
-              className={`mt-1.5 line-clamp-3 text-sm leading-relaxed wrap-anywhere ${read ? 'text-base-content/70' : 'text-base-content/85'}`}
+              className={`mt-1.5 line-clamp-3 text-sm leading-relaxed wrap-anywhere ${read ? '' : 'text-base-content/85'}`}
             >
               {excerpt}
             </p>
           )}
-          <p className='mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-base-content/75'>
+          <p
+            className={`flex flex-wrap gap-x-3 gap-y-0.5 text-sm ${excerpt === null ? 'mt-3' : 'mt-1.5'} ${thumbnailUrl === null ? 'pr-20' : ''} ${read ? '' : 'text-base-content/75'}`}
+          >
             <span className='wrap-anywhere'>
               {article.sources.map((source) => source.name).join('、')}
             </span>
@@ -82,30 +85,26 @@ export function ArticleItem({ article, onReadChange }: Props) {
                 ? formatDate(postedAt)
                 : `${formatDate(postedAt)}に取得`}
             </time>
-            {read && <span>既読</span>}
           </p>
         </div>
-        <div className='flex shrink-0 flex-col items-end gap-3 sm:flex-row sm:items-start sm:gap-2'>
-          {thumbnailUrl !== null && (
-            <img
-              src={thumbnailUrl}
-              alt=''
-              width={352}
-              height={198}
-              loading='lazy'
-              className={`mt-1 aspect-video w-26 rounded-field bg-base-200 object-cover sm:w-44 ${read ? 'opacity-70' : ''}`}
-            />
-          )}
-          <button
-            type='button'
-            className={`btn -mt-2 -mr-2.5 btn-square btn-ghost ${read ? 'text-primary' : 'text-base-content/70'}`}
-            aria-label={`${toggleLabel}: ${title}`}
-            title={toggleLabel}
-            onClick={toggle}
-          >
-            {read ? <ReadIcon /> : <UnreadIcon />}
-          </button>
-        </div>
+        {thumbnailUrl !== null && (
+          <img
+            src={thumbnailUrl}
+            alt=''
+            width={352}
+            height={198}
+            loading='lazy'
+            className={`mt-1 mb-7 aspect-video w-26 shrink-0 rounded-field bg-base-200 object-cover sm:w-36 ${read ? 'opacity-40 grayscale' : ''}`}
+          />
+        )}
+        <button
+          type='button'
+          className={`absolute -right-2 -bottom-3 h-11 w-22 cursor-pointer px-2 text-right text-sm underline underline-offset-4 hover:text-base-content ${read ? '' : 'text-base-content/75'}`}
+          aria-label={`${toggleLabel}: ${title}`}
+          onClick={toggle}
+        >
+          {toggleLabel}
+        </button>
       </div>
       {error !== null && (
         <p role='alert' className='mt-1 text-sm text-error'>
