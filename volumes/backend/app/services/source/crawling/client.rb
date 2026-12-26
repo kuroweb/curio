@@ -32,11 +32,12 @@ class Source
         new(...).call
       end
 
-      def initialize(url, proxy:, headers:, time_limit:)
+      def initialize(url, proxy:, headers:, time_limit:, max_bytes: MAX_BYTES)
         @url = url
         @proxy = proxy
         @headers = { "User-Agent" => USER_AGENT, "Accept" => ACCEPT }.merge(headers)
         @time_limit = time_limit
+        @max_bytes = max_bytes
       end
 
       def call
@@ -113,7 +114,7 @@ class Source
         body = +"".b
         response.read_body do |chunk|
           body << chunk
-          raise Error, "応答が上限の15MBを超えました" if body.bytesize > MAX_BYTES
+          raise Error, "応答が上限の#{@max_bytes / 1.megabyte}MBを超えました" if body.bytesize > @max_bytes
         end
         body
       end

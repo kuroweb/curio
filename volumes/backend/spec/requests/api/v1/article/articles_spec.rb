@@ -4,11 +4,14 @@ RSpec.describe "/api/v1/article/articles", type: :request do
   it "GET は、情報源と既読かどうかを付けて返すこと" do
     article = create_article(source, title: "題名", read_at: Time.current)
 
+    ArticlePreview.create!(article:, excerpt: "冒頭")
+
     get "/api/v1/article/articles", params: { source_id: source.id, unread: false }
 
     assert_schema_conform(200)
     expect(response.parsed_body["articles"]).to match(
       [include("id" => article.id, "title" => "題名", "url" => "https://example.com/#{article.id}", "published_at" => nil,
+               "excerpt" => "冒頭", "thumbnail_url" => nil,
                "read" => true, "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
     )
   end

@@ -21,7 +21,7 @@ function isWebUrl(url: string): boolean {
 export function ArticleItem({ article, onReadChange }: Props) {
   const [error, setError] = useState<string | null>(null)
   const savingRef = useRef(false)
-  const { id, title, url, read, postedAt } = article
+  const { id, title, url, read, postedAt, excerpt, thumbnailUrl } = article
 
   const react = async (kind: ReactionKind) => {
     savingRef.current = true
@@ -47,7 +47,7 @@ export function ArticleItem({ article, onReadChange }: Props) {
 
   return (
     <li id={`article-${id}`} tabIndex={-1} className='py-3'>
-      <div className='flex items-start gap-2'>
+      <div className='flex items-start gap-3 sm:gap-4'>
         <div className='min-w-0 flex-1'>
           {url !== null && isWebUrl(url) ? (
             <a
@@ -66,6 +66,13 @@ export function ArticleItem({ article, onReadChange }: Props) {
           ) : (
             <span className={`leading-snug wrap-anywhere ${titleClass}`}>{title}</span>
           )}
+          {excerpt !== null && (
+            <p
+              className={`mt-1.5 line-clamp-3 text-sm leading-relaxed wrap-anywhere ${read ? 'text-base-content/70' : 'text-base-content/85'}`}
+            >
+              {excerpt}
+            </p>
+          )}
           <p className='mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-base-content/75'>
             <span className='wrap-anywhere'>
               {article.sources.map((source) => source.name).join('、')}
@@ -78,15 +85,27 @@ export function ArticleItem({ article, onReadChange }: Props) {
             {read && <span>既読</span>}
           </p>
         </div>
-        <button
-          type='button'
-          className={`btn -mt-2 -mr-2.5 btn-square btn-ghost ${read ? 'text-primary' : 'text-base-content/70'}`}
-          aria-label={`${toggleLabel}: ${title}`}
-          title={toggleLabel}
-          onClick={toggle}
-        >
-          {read ? <ReadIcon /> : <UnreadIcon />}
-        </button>
+        <div className='flex shrink-0 flex-col items-end gap-3 sm:flex-row sm:items-start sm:gap-2'>
+          {thumbnailUrl !== null && (
+            <img
+              src={thumbnailUrl}
+              alt=''
+              width={352}
+              height={198}
+              loading='lazy'
+              className={`mt-1 aspect-video w-26 rounded-field bg-base-200 object-cover sm:w-44 ${read ? 'opacity-70' : ''}`}
+            />
+          )}
+          <button
+            type='button'
+            className={`btn -mt-2 -mr-2.5 btn-square btn-ghost ${read ? 'text-primary' : 'text-base-content/70'}`}
+            aria-label={`${toggleLabel}: ${title}`}
+            title={toggleLabel}
+            onClick={toggle}
+          >
+            {read ? <ReadIcon /> : <UnreadIcon />}
+          </button>
+        </div>
       </div>
       {error !== null && (
         <p role='alert' className='mt-1 text-sm text-error'>

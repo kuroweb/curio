@@ -53,6 +53,7 @@ describe('SourceForm', () => {
       url: URL,
       fetch_interval_minutes: 60,
       enabled: true,
+      read_article_pages: true,
     })
     expect(push).toHaveBeenCalledWith('/source')
   })
@@ -123,7 +124,14 @@ describe('SourceForm', () => {
 
 describe('SourceEditor', () => {
   it('登録済みの内容を読み込み、変更を送ること', async () => {
-    const source = { id: 7, name: 'Ruby', url: URL, fetch_interval_minutes: 45, enabled: false }
+    const source = {
+      id: 7,
+      name: 'Ruby',
+      url: URL,
+      fetch_interval_minutes: 45,
+      enabled: false,
+      read_article_pages: true,
+    }
     const fetchMock = stubFetch(Response.json(source), Response.json(source))
     render(<SourceEditor id={7} />)
 
@@ -131,6 +139,7 @@ describe('SourceEditor', () => {
     expect(screen.getByLabelText('取得間隔')).toHaveDisplayValue('45分')
     await userEvent.selectOptions(screen.getByLabelText('取得間隔'), '自動（投稿の頻度から決める）')
     await userEvent.click(screen.getByRole('checkbox', { name: /有効にする/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '記事のページも読む' }))
     await userEvent.click(screen.getByRole('button', { name: '変更する' }))
 
     expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/source/sources/7')
@@ -139,6 +148,7 @@ describe('SourceEditor', () => {
       url: URL,
       fetch_interval_minutes: null,
       enabled: true,
+      read_article_pages: false,
     })
     expect(push).toHaveBeenCalledWith('/source')
   })

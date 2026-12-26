@@ -8,9 +8,10 @@ class Source
       PUBLISHED_YEARS = (1970..2100)
       TRACKING_PARAMETER = /\A(utm_\w+|fbclid|gclid)(=|\z)/i
       BLOCK_ELEMENTS = "p, br, div, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote".freeze
+      IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp)(\?|\z)/i
       FEED_PARSERS = (Feedjira.parsers - [Feedjira::Parser::JSONFeed]).freeze
 
-      Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :published_at)
+      Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :image_url, :published_at)
 
       def self.call(...)
         new(...).call
@@ -45,14 +46,19 @@ class Source
       end
 
       def build_item(entry)
-        url = absolute_url(entry.try(:alternate_url) || entry.url)
+        url = entry_url(entry)
         body = text(entry.content.presence || entry.summary).presence
         title = title(entry, body, url)
         return unless title
 
         normalized_url = normalize_url(url)
         identifier = identifier(entry.entry_id.presence, normalized_url, title, body)
-        Item.new(identifier:, url:, normalized_url:, title:, body:, published_at: published_at(entry))
+        Item.new(identifier:, url:, normalized_url:, title:, body:, image_url: image_url(entry),
+                 published_at: published_at(entry))
+      end
+
+      def entry_url(entry)
+        absolute_url(entry.try(:alternate_url) || entry.url)
       end
 
       def title(entry, body, url)
@@ -93,6 +99,21 @@ class Source
 
         value = guid ? "guid:#{guid.scrub.delete("\u0000")}" : "url:#{normalized_url}"
         value.length > MAX_IDENTIFIER_LENGTH ? "#{value[/\A\w+:/]}#{Digest::SHA256.hexdigest(value)}" : value
+      end
+
+      # 音声や動画のファイルが、同じ要素で示されることがある。
+      def image_url(entry)
+        media_types = [entry.media_content_medium, entry.media_content_type]
+        absolute_url(entry.media_thumbnail_url) ||
+          image_file_url(entry.media_content_url, media_types) ||
+          image_file_url(entry.enclosure_url, [entry.enclosure_type])
+      end
+
+      def image_file_url(value, types)
+        url = absolute_url(value)
+        # Zenn は、画像の enclosure に type="false" を付ける。
+        types = types.compact.grep(%r{\Aimage\z|/})
+        url if types.any? { |type| type.start_with?("image") } || (types.empty? && url&.match?(IMAGE_EXTENSION))
       end
 
       def published_at(entry)

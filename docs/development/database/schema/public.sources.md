@@ -28,6 +28,7 @@
 | content_digest | varchar |  | true |  | 最後に読み取れた応答の本文の SHA-256（16進） |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
+| read_article_pages | boolean | true | false |  | RSS で足りないときに、記事のページも読むか |
 
 ## Constraints
 
@@ -42,6 +43,7 @@
 | sources_id_not_null | n | NOT NULL id |
 | sources_name_not_null | n | NOT NULL name |
 | sources_next_fetch_at_not_null | n | NOT NULL next_fetch_at |
+| sources_read_article_pages_not_null | n | NOT NULL read_article_pages |
 | sources_updated_at_not_null | n | NOT NULL updated_at |
 | sources_url_not_null | n | NOT NULL url |
 | sources_pkey | PRIMARY KEY | PRIMARY KEY (id) |

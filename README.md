@@ -1,7 +1,7 @@
 # curio
 
 自分が興味のある情報を集めて選別する、開発者本人だけが使うキュレーションサービス。
-いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を「今日」と「すべての記事」の画面で読める。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
+いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「今日」と「すべての記事」の画面で読める。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
 
 ## 起動する
 
@@ -44,7 +44,7 @@ docker compose up -d
 
 ## プロキシを設定する
 
-相手サイトへの取得は、試し取得やリダイレクト先も含めて、すべてプロキシを通す。設定するまで、取得はすべて失敗する。
+相手サイトへの取得は、試し取得、記事のページと画像、リダイレクト先も含めて、すべてプロキシを通す。設定するまで、取得はすべて失敗する。
 
 1. `.env` に `DYNAMIC_PROXY_LIST_URL=<プロキシの一覧の URL>` を書く。一覧は、1行に `host:port:username:password` を1つ書いたテキストにする
 2. `just up` を実行する。値が変わったときは、worker が作り直される
@@ -66,7 +66,7 @@ flowchart LR
   proxy -->|それ以外| frontend["frontend（Next.js）"]
   api --> db[("db（PostgreSQL 18）")]
   worker["worker（Solid Queue）"] --> db
-  worker --> crawl_proxy["外部のプロキシ"] --> feeds["RSS・Atom"]
+  worker --> crawl_proxy["外部のプロキシ"] --> feeds["RSS・Atom・記事のページ・画像"]
 ```
 
 | 場所 | 内容 |

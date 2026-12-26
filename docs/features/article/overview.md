@@ -4,7 +4,7 @@
 
 - [情報源](../source/overview.md)から集めた記事を読む機能。
 - 「今日」に、1日に読む分を最大20件に絞って出す。残りは「すべての記事」で読む。
-- 記事の本文は画面に出さず、題名から元のページを開いて読む。
+- 一覧には、中身の見当がつくように、[冒頭の文章とサムネイル](preview.md)も出す。本文の全体は画面に出さず、題名から元のページを開いて読む。
 
 ## システム構成
 
@@ -15,12 +15,15 @@ flowchart LR
     api["api"]
     worker["worker"]
     db[("PostgreSQL")]
+    proxy(["外部のプロキシ"])
     page(["元のページ"])
     browser -->|"画面を開く"| frontend
     browser -->|"API を呼ぶ"| api
     browser -->|"題名を押して開く"| page
     api -->|"記事を読み、既読を記録する"| db
-    worker -->|"今日の記事を選ぶ"| db
+    worker -->|"今日の記事を選び、冒頭の文章とサムネイルを保存する"| db
+    worker -->|"記事のページと画像を取る"| proxy
+    proxy --> page
 ```
 
 ## 機能一覧
@@ -28,6 +31,10 @@ flowchart LR
 - [今日](#今日)
 - [すべての記事](#すべての記事)
 - [既読](#既読)
+- [冒頭の文章](preview.md#冒頭の文章)
+- [サムネイル](preview.md#サムネイル)
+- [記事のページと画像の取得](preview.md#記事のページと画像の取得)
+- [すでにある記事](preview.md#すでにある記事)
 
 ## 機能詳細
 
@@ -106,6 +113,7 @@ flowchart LR
 | --- | --- |
 | [`GET /api/v1/article/daily_pick`](../../development/api/schema/README.md#get-apiv1articledaily_pick) | 「今日」で、今日読む分の記事を読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
+| [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | 「今日」と「すべての記事」で、サムネイルを読む |
 | [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
 
 ## テーブル一覧
@@ -113,7 +121,9 @@ flowchart LR
 | テーブル | 役割 |
 | --- | --- |
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうかを持つ。情報源の取得が作り、既読の操作が書き換える |
-| [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には出さない |
+| [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
+| [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
+| [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ。使い回しの画像も、見分けるために残す |
 | [`daily_picks`](../../development/database/schema/public.daily_picks.md) | 日ごとに選んだ記事と順番を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、今日の記事の選び方が読む |
@@ -124,6 +134,14 @@ erDiagram
     bigint id PK
   }
   article_contents {
+    bigint id PK
+    bigint article_id FK
+  }
+  article_previews {
+    bigint id PK
+    bigint article_id FK
+  }
+  article_thumbnails {
     bigint id PK
     bigint article_id FK
   }
@@ -144,6 +162,8 @@ erDiagram
     bigint id PK
   }
   articles ||--o| article_contents : "has one"
+  articles ||--o| article_previews : "has one"
+  articles ||--o| article_thumbnails : "has one"
   articles ||--o{ daily_picks : "has many"
   articles ||--o{ reactions : "has many"
   articles ||--o{ entries : "has many"

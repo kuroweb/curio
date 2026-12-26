@@ -1,0 +1,83 @@
+class Article
+  module Crawling
+    class Syncer
+      PAGE_REQUEST = { accept: "text/html, application/xhtml+xml;q=0.9", max_bytes: 5.megabytes }.freeze
+      IMAGE_REQUEST = { accept: "image/webp, image/png, image/jpeg, image/gif", max_bytes: 10.megabytes }.freeze
+
+      def self.call(...)
+        new(...).call
+      end
+
+      def initialize(preview)
+        @preview = preview
+      end
+
+      # 記事のページと画像は、相手サイトへの間隔を空けるため、別のジョブで取る。
+      def call
+        return read_page if @preview.page_needed?
+
+        fetch_thumbnail if @preview.image_url
+      rescue Thumbnail::Converter::Error => e
+        save(next_fetch_at: nil, last_error: e.message)
+      rescue Source::Crawling::ProxyError => e
+        postpone(Source::Crawling::Syncer::PROXY_RETRY_INTERVAL.from_now, last_error: e.message)
+      rescue Source::Crawling::Error => e
+        fail_with(e.message)
+      end
+
+      # 相手サイトの失敗ではないので、試した回数に数えない。
+      def postpone(time, **attributes)
+        save(next_fetch_at: time, attempt_count: @preview.attempt_count - 1, **attributes)
+      end
+
+      private
+
+      # 次の予定がなければ最後の回なので、記事のページはあきらめ、RSS が示した画像だけでも取る。
+      def fail_with(message)
+        return save(last_error: message) unless @preview.page_needed? && @preview.next_fetch_at.nil?
+
+        finish_page(last_error: message)
+      end
+
+      def finish_page(**attributes)
+        save(page_read_at: Time.current, attempt_count: 0, **attributes) do
+          yield if block_given?
+          @preview.next_fetch_at = @preview.image_url && Time.current
+        end
+      end
+
+      def read_page
+        article = @preview.article
+        page = PageParser.call(fetch(article.url, PAGE_REQUEST))
+        excerpt = Preview::Excerpt.call(page.text, title: article.title)
+        finish_page(last_error: nil) do
+          @preview.excerpt ||= excerpt
+          @preview.image_url ||= page.image_url
+        end
+      end
+
+      def fetch_thumbnail
+        original = fetch(@preview.image_url, IMAGE_REQUEST).body
+        thumbnail = { image: Thumbnail::Converter.call(original), original_digest: Digest::SHA256.hexdigest(original) }
+        save(next_fetch_at: nil, last_error: nil) do
+          ArticleThumbnail.find_or_initialize_by(article_id: @preview.article_id).update!(thumbnail)
+        end
+      end
+
+      def fetch(url, request)
+        Source::Crawling::Crawler.call(url, **request)
+      end
+
+      # 情報源の削除と同じ順でロックしないと、デッドロックする。
+      def save(attributes)
+        Article.transaction do
+          Article.lock("FOR KEY SHARE").find(@preview.article_id)
+          @preview.lock!
+          @preview.assign_attributes(attributes)
+          yield if block_given?
+          @preview.save!
+        end
+      end
+    end
+  end
+end

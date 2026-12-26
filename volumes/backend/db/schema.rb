@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000013) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000014) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -20,6 +20,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000013) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["article_id"], name: "index_article_contents_on_article_id", unique: true
+  end
+
+  create_table "article_previews", comment: "記事の冒頭の文章と、サムネイルを取るための状況", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "冒頭の文章を出す記事"
+    t.text "excerpt", comment: "冒頭の文章。HTML のタグを除いたテキスト。NULL は取れていない"
+    t.text "image_url", comment: "RSS か記事のページが示した画像の URL。NULL は見つかっていない"
+    t.datetime "page_read_at", comment: "記事のページを読み終えた日時。読み取れずにあきらめたときも入る。NULL は読み終えていない"
+    t.datetime "next_fetch_at", comment: "次に記事のページか画像を取りに行く時刻。NULL は取りに行くものがない"
+    t.integer "attempt_count", default: 0, null: false, comment: "いま取りに行っている記事のページか画像を試した回数"
+    t.text "last_error", comment: "最後に記事のページか画像を取れなかった理由。NULL は失敗していない"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id"], name: "index_article_previews_on_article_id", unique: true
+    t.index ["next_fetch_at"], name: "index_article_previews_on_next_fetch_at"
+  end
+
+  create_table "article_thumbnails", comment: "記事のサムネイル。使い回しの画像も、見分けるために残す", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "画像を示した記事"
+    t.binary "image", null: false, comment: "縮小した WebP の画像"
+    t.string "original_digest", null: false, comment: "縮小する前の画像の SHA-256（16進）"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id"], name: "index_article_thumbnails_on_article_id", unique: true
+    t.index ["original_digest"], name: "index_article_thumbnails_on_original_digest"
   end
 
   create_table "articles", comment: "同じ URL の掲載を1つに束ねた記事", force: :cascade do |t|
@@ -273,6 +297,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000013) do
     t.string "content_digest", comment: "最後に読み取れた応答の本文の SHA-256（16進）"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "read_article_pages", default: true, null: false, comment: "RSS で足りないときに、記事のページも読むか"
     t.index ["next_fetch_at"], name: "index_sources_on_next_fetch_at", where: "enabled"
     t.index ["url"], name: "index_sources_on_url", unique: true
   end
@@ -293,6 +318,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000013) do
   end
 
   add_foreign_key "article_contents", "articles"
+  add_foreign_key "article_previews", "articles", on_delete: :cascade
+  add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
   add_foreign_key "daily_picks", "articles"
   add_foreign_key "entries", "articles"
   add_foreign_key "entries", "sources"

@@ -5,7 +5,7 @@ RSpec.describe Article::Writer do
   def item(attributes = {})
     Source::Crawling::Parser::Item.new(
       identifier: "guid:1", url: "https://example.com/1?utm_source=a", normalized_url: "https://example.com/1",
-      title: "題名", body: "本文", published_at: nil, **attributes
+      title: "題名", body: "本文", image_url: nil, published_at: nil, **attributes
     )
   end
 

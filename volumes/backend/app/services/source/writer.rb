@@ -9,7 +9,8 @@ class Source
 
     def initialize(source, attributes)
       @source = source
-      @attributes = attributes.to_h.symbolize_keys.slice(:name, :url, :fetch_interval_minutes, :enabled)
+      @attributes = attributes.to_h.symbolize_keys.slice(:name, :url, :fetch_interval_minutes, :enabled,
+                                                         :read_article_pages)
     end
 
     def call
@@ -56,6 +57,12 @@ class Source
       return value if [true, false].include?(value)
 
       raise ArgumentError, "有効か休止かを指定してください"
+    end
+
+    def normalize_read_article_pages(value)
+      return value if [true, false].include?(value)
+
+      raise ArgumentError, "記事のページも読むかを指定してください"
     end
 
     # 前の URL の結果が残ると、新しい URL で一度も取得していないことが分からなくなる。

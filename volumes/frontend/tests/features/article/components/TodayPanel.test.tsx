@@ -47,6 +47,20 @@ describe('TodayPanel', () => {
     )
   })
 
+  it('冒頭の文章と画像を表示し、ない記事では場所を空けないこと', async () => {
+    const thumbnailUrl = '/api/v1/article/articles/1/thumbnail'
+    stubApi({
+      articles: [article(1, { excerpt: '冒頭の文章', thumbnail_url: thumbnailUrl }), article(2)],
+    })
+
+    render(<TodayPanel />)
+
+    expect(await screen.findByText('冒頭の文章')).toBeInTheDocument()
+    const [withImage, withoutImage] = screen.getAllByRole('listitem')
+    expect(within(withImage).getByRole('presentation')).toHaveAttribute('src', thumbnailUrl)
+    expect(within(withoutImage).queryByRole('presentation')).not.toBeInTheDocument()
+  })
+
   it('元のページを開くと既読にし、最後の1件なら読み終わりを表示すること', async () => {
     const fetchMock = stubApi({ articles: [article(1)] })
     render(<TodayPanel />)

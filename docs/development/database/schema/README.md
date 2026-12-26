@@ -5,6 +5,8 @@
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
 | [public.article_contents](public.article_contents.md) | 5 | 記事の本文 | BASE TABLE |
+| [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
+| [public.article_thumbnails](public.article_thumbnails.md) | 6 | 記事のサムネイル。使い回しの画像も、見分けるために残す | BASE TABLE |
 | [public.articles](public.articles.md) | 9 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.daily_picks](public.daily_picks.md) | 5 | その日に読む分として選んだ記事 | BASE TABLE |
 | [public.entries](public.entries.md) | 10 | 情報源への記事の掲載。同じ記事が複数の情報源に載ることがある | BASE TABLE |
@@ -12,7 +14,7 @@
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
-| [public.sources](public.sources.md) | 20 | 記事を集める情報源 | BASE TABLE |
+| [public.sources](public.sources.md) | 21 | 記事を集める情報源 | BASE TABLE |
 | [public.trial_fetches](public.trial_fetches.md) | 8 | 情報源を登録する前の試し取得 | BASE TABLE |
 | [public.worker_heartbeats](public.worker_heartbeats.md) | 2 | worker の稼働の記録。全ワーカーで1行だけを持つ | BASE TABLE |
 
@@ -22,6 +24,8 @@
 erDiagram
 
 "public.article_contents" }o--|| "public.articles" : ""
+"public.article_previews" }o--|| "public.articles" : ""
+"public.article_thumbnails" }o--|| "public.articles" : ""
 "public.daily_picks" }o--|| "public.articles" : ""
 "public.entries" }o--|| "public.articles" : ""
 "public.entries" }o--|| "public.sources" : ""
@@ -30,6 +34,12 @@ erDiagram
 "public.reactions" }o--|| "public.articles" : ""
 
 "public.article_contents" {
+  bigint article_id FK
+}
+"public.article_previews" {
+  bigint article_id FK
+}
+"public.article_thumbnails" {
   bigint article_id FK
 }
 "public.articles" {

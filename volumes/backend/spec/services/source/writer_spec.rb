@@ -24,7 +24,8 @@ RSpec.describe Source::Writer do
     [{ url: "https://example.com/#{'a' * 2000}" }, /2000文字以内/],
     [{ fetch_interval_minutes: 29 }, /30分から24時間/],
     [{ fetch_interval_minutes: 1441 }, /30分から24時間/],
-    [{ enabled: nil }, /休止/]
+    [{ enabled: nil }, /休止/],
+    [{ read_article_pages: nil }, /記事のページ/]
   ].each do |attributes, message|
     it "#{attributes.inspect.truncate(60)} は登録しないこと" do
       valid = { name: "a", url: "https://example.com" }
