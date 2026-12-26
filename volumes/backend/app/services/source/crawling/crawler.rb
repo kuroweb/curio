@@ -23,6 +23,7 @@ class Source
         @headers = { "If-None-Match" => etag, "If-Modified-Since" => last_modified }.compact
         @remaining_time = TIME_LIMIT
         @reservations = {}
+        @proxy = Proxy.new
       end
 
       def call
@@ -44,7 +45,7 @@ class Source
         host = Site.host_of(url)
         @reservations[host] ||= Site::Reservation.acquire(host)
         started_at = monotonic_time
-        response = Client.call(url, headers: @headers, time_limit: @remaining_time)
+        response = Client.call(url, proxy: @proxy, headers: @headers, time_limit: @remaining_time)
         @remaining_time -= monotonic_time - started_at
         reject_retry_later(response, @reservations[host])
         response

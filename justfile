@@ -49,6 +49,13 @@ setup:
         printf '\nCOMPOSE_PROJECT_NAME=curio-%s\n' "${name:-$$}" >> .env
     fi
 
+    if ! grep -qs '^DYNAMIC_PROXY_LIST_URL=.' .env; then
+        main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+        # 接続情報なので、値を画面に出さない。
+        line=$(grep -hs '^DYNAMIC_PROXY_LIST_URL=.' "$main/.env" | tail -n 1)
+        [ -z "$line" ] || printf '\n%s\n' "$line" >> .env
+    fi
+
 _worktree-project:
     #!/bin/sh
     # .env に環境名がないと、Compose はディレクトリ名を使う。

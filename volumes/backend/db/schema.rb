@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000010) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000011) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -265,7 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000010) do
     t.integer "item_count", comment: "最後に読み取れた件数。NULL は、いまの URL で読み取れたことがない"
     t.integer "new_item_count", comment: "最後に成功した取得での新着の件数"
     t.boolean "all_items_new", default: false, null: false, comment: "最後に成功した取得が全件新着で、取りこぼした疑いがあるか"
-    t.integer "failure_count", default: 0, null: false, comment: "連続で失敗した回数"
+    t.integer "failure_count", default: 0, null: false, comment: "連続で失敗した回数。プロキシの失敗は数えない"
     t.integer "empty_count", default: 0, null: false, comment: "0件が連続した回数"
     t.text "last_error", comment: "最後の取得が失敗した理由。NULL は失敗していない"
     t.text "etag", comment: "相手サイトが最後に返した ETag"

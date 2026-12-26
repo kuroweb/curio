@@ -4,6 +4,7 @@ RSpec.describe Source::Crawling::SyncJob do
   before do
     freeze_time
     stub_resolver
+    stub_proxies
   end
 
   it "情報源がないか休止中なら、取得しないこと" do

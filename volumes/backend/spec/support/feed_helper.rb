@@ -5,6 +5,18 @@ module FeedHelper
     allow(Resolv).to receive(:getaddresses) { |host| Array(addresses.fetch(host, PUBLIC_ADDRESS)) }
   end
 
+  PROXY_ENDPOINT = Source::Crawling::Proxy::Endpoint.new(
+    host: "proxy.example", port: 8080, username: "u", password: "p"
+  )
+
+  def stub_proxies(*endpoints)
+    endpoints = [PROXY_ENDPOINT] if endpoints.empty?
+    list = instance_double(Source::Crawling::Proxy::List, expire_soon: nil)
+    allow(list).to receive(:sample) { |count| endpoints.first(count) }
+    allow(Source::Crawling::Proxy::List).to receive(:instance).and_return(list)
+    list
+  end
+
   def create_source(attributes = {})
     Source.create!({ name: "情報源", url: "https://example.com/feed.xml", next_fetch_at: Time.current }.merge(attributes))
   end

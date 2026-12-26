@@ -4,6 +4,7 @@ RSpec.describe Source::Crawling::Crawler do
 
   before do
     stub_resolver
+    stub_proxies
     travel_to(now)
   end
 
@@ -67,6 +68,20 @@ RSpec.describe Source::Crawling::Crawler do
     end
   end
 
+  it "どの要求にも同じプロキシを使い、リダイレクト先でも選び直さないこと" do
+    list = stub_proxies
+    stub_request(:get, url).to_return(status: 302, headers: { "Location" => "https://example.org/feed" })
+    stub_request(:get, "https://example.org/feed").to_return(body: "ok")
+    allow(Net::HTTP).to receive(:start).and_call_original
+
+    described_class.call(url)
+
+    expect(Net::HTTP).to have_received(:start).twice
+    expect(Net::HTTP).to have_received(:start)
+      .with(anything, 443, nil, hash_including(proxy_address: "proxy.example")).twice
+    expect(list).to have_received(:sample).once
+  end
+
   describe "429 と 503" do
     def retry_at
       described_class.call(url)
@@ -118,7 +133,7 @@ RSpec.describe Source::Crawling::Crawler do
   it "時間切れと接続の失敗は、理由を付けて失敗すること" do
     stub_request(:get, url).to_timeout.then.to_raise(Errno::ECONNRESET)
 
-    expect { described_class.call(url) }.to raise_error(Source::Crawling::Error, /20秒以内/)
+    expect { described_class.call(url) }.to raise_error(Source::Crawling::Error, /時間内に確立できません/)
     open_sites
     expect { described_class.call(url) }.to raise_error(Source::Crawling::Error, /接続できませんでした/)
   end

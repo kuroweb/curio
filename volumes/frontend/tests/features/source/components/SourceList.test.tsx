@@ -61,8 +61,18 @@ describe('SourceList', () => {
 
     render(<SourceList />)
 
-    expect(await screen.findByText(/連続2回.*HTTP 404/)).toBeInTheDocument()
+    expect(await screen.findByText(/相手サイトの失敗が連続2回.*HTTP 404/)).toBeInTheDocument()
     expect(screen.getByText(/取りこぼした記事/)).toBeInTheDocument()
+  })
+
+  it('プロキシの失敗だけのときは、連続の回数を付けずに理由を表示すること', async () => {
+    stubApi([{ ...SOURCE, last_error: 'プロキシに接続できませんでした' }])
+
+    render(<SourceList />)
+
+    expect(
+      await screen.findByText('取得に失敗しています: プロキシに接続できませんでした'),
+    ).toBeInTheDocument()
   })
 
   it('0件のときは、読み込みの失敗と区別して表示すること', async () => {
