@@ -235,7 +235,50 @@ export interface components {
        * @description 日本時間の今日の日付
        */
       date: string
-      /** @description 今日読む分として選んだ順。20件まで。読んだ記事も含む */
+      /** @description 今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す */
+      articles: components['schemas']['Article.Article'][]
+      edition_status: components['schemas']['Article.EditionStatus']
+      /** @description 今日の紙面。null は、edition_status が published でない */
+      edition: components['schemas']['Article.Edition'] | null
+    }
+    'Article.Edition': {
+      /**
+       * Format: int32
+       * @description LLM に渡した候補の件数
+       */
+      candidate_count: number
+      /**
+       * Format: int32
+       * @description 候補が多すぎて、LLM に渡さなかった記事の件数
+       */
+      omitted_count: number
+      /** @description 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 */
+      topics: components['schemas']['Article.EditionTopic'][]
+      /** @description 候補のうち、載せなかった記事 */
+      dropped_articles: components['schemas']['Article.Article'][]
+    }
+    /**
+     * @description front は一面、main は主な話題、brief は短信
+     * @enum {string}
+     */
+    'Article.EditionSection': 'front' | 'main' | 'brief'
+    /**
+     * @description waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した
+     * @enum {string}
+     */
+    'Article.EditionStatus':
+      'waiting' | 'composing' | 'published' | 'not_configured' | 'limit_reached' | 'failed'
+    'Article.EditionTopic': {
+      /** Format: int64 */
+      id: number
+      section: components['schemas']['Article.EditionSection']
+      /** @description LLM が書いた見出し */
+      headline: string
+      /** @description LLM が書いた要約。null は短信 */
+      summary: string | null
+      /** @description LLM が書いた、重要と見た理由。null は短信 */
+      reason: string | null
+      /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]
     }
     'Common.Error': {
