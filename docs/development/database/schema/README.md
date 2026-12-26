@@ -9,9 +9,13 @@
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 9 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.daily_picks](public.daily_picks.md) | 5 | その日に読む分として選んだ記事 | BASE TABLE |
+| [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
+| [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
+| [public.editions](public.editions.md) | 5 | 「今日」の1日分の紙面 | BASE TABLE |
 | [public.entries](public.entries.md) | 10 | 情報源への記事の掲載。同じ記事が複数の情報源に載ることがある | BASE TABLE |
 | [public.fetch_histories](public.fetch_histories.md) | 9 | 取得の1回ごとの結果 | BASE TABLE |
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
+| [public.llm_calls](public.llm_calls.md) | 12 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
 | [public.sources](public.sources.md) | 21 | 記事を集める情報源 | BASE TABLE |
@@ -27,10 +31,15 @@ erDiagram
 "public.article_previews" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
 "public.daily_picks" }o--|| "public.articles" : ""
+"public.edition_articles" }o--|| "public.articles" : ""
+"public.edition_articles" }o--o| "public.edition_topics" : ""
+"public.edition_articles" }o--|| "public.editions" : ""
+"public.edition_topics" }o--|| "public.editions" : ""
 "public.entries" }o--|| "public.articles" : ""
 "public.entries" }o--|| "public.sources" : ""
 "public.fetch_histories" }o--|| "public.sources" : ""
 "public.fetch_results" }o--|| "public.sources" : ""
+"public.llm_calls" }o--|| "public.editions" : ""
 "public.reactions" }o--|| "public.articles" : ""
 
 "public.article_contents" {
@@ -48,6 +57,18 @@ erDiagram
 "public.daily_picks" {
   bigint article_id FK
 }
+"public.edition_articles" {
+  bigint edition_id FK
+  bigint article_id FK
+  bigint edition_topic_id FK
+}
+"public.edition_topics" {
+  bigint id
+  bigint edition_id FK
+}
+"public.editions" {
+  bigint id
+}
 "public.entries" {
   bigint source_id FK
   bigint article_id FK
@@ -57,6 +78,9 @@ erDiagram
 }
 "public.fetch_results" {
   bigint source_id FK
+}
+"public.llm_calls" {
+  bigint edition_id FK
 }
 "public.reactions" {
   bigint article_id FK

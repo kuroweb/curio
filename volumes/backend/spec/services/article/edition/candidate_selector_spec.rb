@@ -1,0 +1,35 @@
+RSpec.describe Article::Edition::CandidateSelector do
+  let(:source) { create_source }
+
+  before { freeze_time }
+
+  it "7日以内の記事のうち、まだ紙面の候補にしていないものを、既読も含めて古い順に選ぶこと" do
+    newer = create_article(source, published_at: 1.hour.ago, read_at: Time.current)
+    older = create_article(source, published_at: 7.days.ago)
+    unknown_date = create_article(source, first_seen_at: 2.hours.ago)
+    create_article(source, published_at: 7.days.ago - 1.second)
+    used = create_article(source, published_at: 1.hour.ago)
+    edition = Edition.create!(issued_on: 1.day.ago, status: :published)
+    edition.edition_articles.create!(article: used)
+
+    expect(described_class.call).to have_attributes(articles: [older, unknown_date, newer], omitted_ids: [])
+  end
+
+  it "多すぎるときは、情報源ごとに新しいものから順番に取り、残りを別に返すこと" do
+    stub_const("#{described_class}::SIZE", 3)
+    quiet = create_source(url: "https://example.org/feed")
+    busy_articles = [1, 2, 3].map { |hours| create_article(source, published_at: hours.hours.ago) }
+    quiet_article = create_article(quiet, published_at: 5.hours.ago)
+
+    selection = described_class.call
+
+    expect(selection.articles).to eq([quiet_article, busy_articles[1], busy_articles[0]])
+    expect(selection.omitted_ids).to eq([busy_articles[2].id])
+  end
+
+  it "複数の情報源に載った記事を、1回だけ選ぶこと" do
+    article = create_article(source, create_source(url: "https://example.org/feed"))
+
+    expect(described_class.call.articles).to eq([article])
+  end
+end

@@ -1,0 +1,54 @@
+RSpec.describe Article::Edition::Publisher do
+  let(:source) { create_source }
+  let(:edition) { Edition.create!(issued_on: DailyPick.today, status: :composing) }
+
+  def selection(*articles, omitted_ids: [])
+    Article::Edition::CandidateSelector::Selection.new(articles:, omitted_ids:)
+  end
+
+  def topic(*articles, section: "main")
+    Article::Edition::Layout::Topic.new(section:, headline: "見出し", summary: "要約", reason: "理由",
+                                        article_ids: articles.map(&:id))
+  end
+
+  it "話題、載せなかった記事、渡さなかった記事を残し、組み終えたことにすること" do
+    articles = Array.new(4) { create_article(source) }
+
+    described_class.call(edition, selection(*articles.first(3), omitted_ids: [articles[3].id]),
+                         topics: [topic(articles[1], articles[0])])
+
+    expect(edition.reload).to be_published
+    expect(edition.topics.sole.articles).to eq([articles[1], articles[0]])
+    expect(edition.edition_articles.where(edition_topic: nil).pluck(:article_id, :omitted))
+      .to contain_exactly([articles[2].id, false], [articles[3].id, true])
+  end
+
+  it "代表の記事を、元のページの URL がある記事にすること" do
+    without_url = create_article(source)
+    without_url.entries.sole.update!(url: nil)
+    openable = create_article(source)
+
+    described_class.call(edition, selection(without_url.reload, openable), topics: [topic(without_url, openable)])
+
+    expect(edition.topics.sole.articles).to eq([openable, without_url])
+  end
+
+  it "LLM を待つ間に消えた記事を除き、記事がなくなった話題を載せないこと" do
+    other = create_source(url: "https://example.org/feed")
+    removed = create_article(other)
+    kept = create_article(source)
+    candidates = selection(removed, kept)
+    candidates.articles.each(&:url)
+    Source::Remover.call(other)
+
+    described_class.call(edition, candidates, topics: [topic(removed, section: "front"), topic(removed, kept)])
+
+    expect(edition.topics.sole).to have_attributes(section: "main", position: 1, articles: [kept])
+  end
+
+  it "組み終えた紙面を変えないこと" do
+    described_class.call(edition, selection)
+
+    expect { described_class.call(edition, selection(create_article(source))) }.not_to change(EditionArticle, :count)
+  end
+end

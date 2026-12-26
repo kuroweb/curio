@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000016) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -68,6 +68,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000016) do
     t.index ["picked_on", "position"], name: "index_daily_picks_on_picked_on_and_position", unique: true
   end
 
+  create_table "edition_articles", comment: "紙面の候補にした記事", force: :cascade do |t|
+    t.bigint "edition_id", null: false, comment: "候補にした紙面"
+    t.bigint "article_id", null: false, comment: "候補の記事"
+    t.bigint "edition_topic_id", comment: "記事を載せた話題。NULL は載せていない"
+    t.integer "position", comment: "話題の中での順番。1は代表の記事。NULL は載せていない"
+    t.boolean "omitted", default: false, null: false, comment: "候補が多すぎて、LLM に渡さなかったか"
+    t.datetime "created_at", null: false
+    t.index ["article_id"], name: "index_edition_articles_on_article_id"
+    t.index ["edition_id", "article_id"], name: "index_edition_articles_on_edition_id_and_article_id", unique: true
+    t.index ["edition_topic_id"], name: "index_edition_articles_on_edition_topic_id"
+  end
+
+  create_table "edition_topics", comment: "紙面に載せた話題", force: :cascade do |t|
+    t.bigint "edition_id", null: false, comment: "話題を載せた紙面"
+    t.string "section", null: false, comment: "front は一面、main は主な話題、brief は短信"
+    t.integer "position", null: false, comment: "紙面の中での順番。1から始まる"
+    t.text "headline", null: false, comment: "LLM が書いた見出し"
+    t.text "summary", comment: "LLM が書いた要約。NULL は短信"
+    t.text "reason", comment: "LLM が書いた、重要と見た理由。NULL は短信"
+    t.datetime "created_at", null: false
+    t.index ["edition_id", "position"], name: "index_edition_topics_on_edition_id_and_position", unique: true
+  end
+
+  create_table "editions", comment: "「今日」の1日分の紙面", force: :cascade do |t|
+    t.date "issued_on", null: false, comment: "日本時間の日付"
+    t.string "status", null: false, comment: "composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issued_on"], name: "index_editions_on_issued_on", unique: true
+  end
+
   create_table "entries", comment: "情報源への記事の掲載。同じ記事が複数の情報源に載ることがある", force: :cascade do |t|
     t.bigint "source_id", null: false, comment: "記事を載せた情報源"
     t.bigint "article_id", null: false, comment: "掲載を束ねた記事"
@@ -106,6 +137,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000016) do
     t.datetime "updated_at", null: false
     t.index ["fetched_at"], name: "index_fetch_results_on_fetched_at"
     t.index ["source_id", "content_digest"], name: "index_fetch_results_on_source_id_and_content_digest", unique: true
+  end
+
+  create_table "llm_calls", comment: "LLM の呼び出しの1回ごとの記録", force: :cascade do |t|
+    t.bigint "edition_id", null: false, comment: "組もうとした紙面"
+    t.string "model", null: false, comment: "モデルの ID"
+    t.string "prompt_version", null: false, comment: "指示文と出力の形の SHA-256（16進）の先頭12文字"
+    t.decimal "reserved_usd", precision: 10, scale: 6, null: false, comment: "呼ぶ前に確保した、費用の最大の見積もり（米ドル）"
+    t.decimal "cost_usd", precision: 10, scale: 6, comment: "トークン数から計算した費用（米ドル）。NULL は分からないので、確保した額を使ったとみなす"
+    t.integer "input_tokens", comment: "入力のトークン数。NULL は応答がない"
+    t.integer "output_tokens", comment: "出力のトークン数。考えた分も含む。NULL は応答がない"
+    t.text "error", comment: "紙面にできなかった理由。NULL は失敗していない"
+    t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
   end
 
   create_table "reactions", comment: "記事への反応の1回ごとの記録。上書きせずに追記する", force: :cascade do |t|
@@ -319,10 +365,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000016) do
   add_foreign_key "article_previews", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
   add_foreign_key "daily_picks", "articles"
+  add_foreign_key "edition_articles", "articles", on_delete: :cascade
+  add_foreign_key "edition_articles", "edition_topics"
+  add_foreign_key "edition_articles", "editions"
+  add_foreign_key "edition_topics", "editions"
   add_foreign_key "entries", "articles"
   add_foreign_key "entries", "sources"
   add_foreign_key "fetch_histories", "sources"
   add_foreign_key "fetch_results", "sources"
+  add_foreign_key "llm_calls", "editions"
   add_foreign_key "reactions", "articles"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

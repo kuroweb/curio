@@ -10,6 +10,11 @@ fill_daily_picks:
   class: Article::DailyPick::FillJob
   schedule: every minute
 
+# 6時に worker が止まっていた日と、失敗した日のために、組み終えるまで5分ごとに試す。
+compose_edition:
+  class: Article::Edition::ComposeJob
+  schedule: "*/5 6-23 * * * Asia/Tokyo"
+
 fill_article_previews:
   class: Article::Preview::FillJob
   schedule: every minute
