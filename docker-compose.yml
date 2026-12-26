@@ -1,10 +1,5 @@
-# ボリュームには付けない。定義が変わると、Compose が既存の DB を作り直そうとする。
-x-labels: &labels
-  com.github.kuroweb.curio: development
-
 x-backend: &backend
   image: ${COMPOSE_PROJECT_NAME}-backend
-  labels: *labels
   build:
     context: volumes/backend
     dockerfile: ../../containers/backend/Dockerfile
@@ -21,7 +16,6 @@ x-backend: &backend
 services:
   proxy:
     image: nginx:1.30.9-alpine
-    labels: *labels
     ports:
       - "127.0.0.1:${CURIO_PORT:-8480}:80"
     volumes:
@@ -33,7 +27,6 @@ services:
         condition: service_started
 
   frontend:
-    labels: *labels
     build:
       context: volumes/frontend
       dockerfile: ../../containers/frontend/Dockerfile
@@ -64,7 +57,6 @@ services:
 
   db:
     image: postgres:18.7-trixie
-    labels: *labels
     environment:
       POSTGRES_USER: curio
       POSTGRES_PASSWORD: development-only
@@ -80,7 +72,6 @@ services:
 
   api-schema:
     profiles: [tools]
-    labels: *labels
     build:
       context: volumes/api-schema
       dockerfile: ../../containers/api-schema/Dockerfile

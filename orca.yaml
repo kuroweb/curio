@@ -1,6 +1,6 @@
 scripts:
   setup: |
-    "$ORCA_WORKTREE_PATH/scripts/worktree.sh" setup
+    cd "$ORCA_WORKTREE_PATH" && just setup
   archive: |
     cd "$ORCA_WORKTREE_PATH" && just archive
 

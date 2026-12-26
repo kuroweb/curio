@@ -42,14 +42,14 @@ docker compose up -d
 
 ## 並列に開発する
 
-git の作業ツリーごとに、コンテナ、DB、ポートが分かれる。[Orca](https://github.com/stablyai/orca) で作業ツリーを作ると、`orca.yaml` の setup が `.env` に次の2つを書く。すでにある値は変えない。本体の `.env` はコピーしない。
+git の作業ツリーごとに、コンテナ、DB、ポートが分かれる。[Orca](https://github.com/stablyai/orca) で作業ツリーを作ると、`orca.yaml` の setup が `.env` に次の2つを書く。再実行しても値は変わらない。本体の `.env` はコピーしない。
 
 | 変数 | 値 |
 | --- | --- |
-| `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない |
+| `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない。`curio-` で始まらない値があれば、この値に変える |
 | `CURIO_PORT` | 8481 から順に、本体、他の作業ツリー、起動中のアプリが使っていない番号 |
 
-作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `scripts/worktree.sh setup` を実行する。
+作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `just setup` を実行する。just がないときは、`.env` に上の2つを手で書く。
 
 setup の前に起動すると、環境名はディレクトリ名、ポートは本体と同じ 8480 になる。
 `docker compose` では、シェルの `COMPOSE_PROJECT_NAME` と `COMPOSE_FILE` が `.env` より優先される。`just` はこれらを無視する。
@@ -60,9 +60,10 @@ setup の前に起動すると、環境名はディレクトリ名、ポート�
 | 消えた作業ツリーの環境を一覧にする | `just orphans` |
 | 一覧の環境のコンテナを消す（DB は残る） | `just down-orphans` |
 
-- Orca で作業ツリーを消すと、`just archive` が実行される。本体や、他と環境名が重なる作業ツリーでは、何も消さずに失敗する
+- Orca で作業ツリーを消すと、`just archive` が実行される。本体と、setup をしていない作業ツリーでは、何も消さずに失敗する
 - `just archive` を通さずに作業ツリーを消したときは、`just orphans` で一覧を確かめてから `just down-orphans` を実行する
-- 残った DB は自動では消さない。`just down-orphans` と `just orphans` が、消すコマンドを表示する
+- 残った DB は自動では消さない。`docker volume ls` で探し、`docker volume rm <環境名>_db` で消す
+- 環境は名前だけで見分ける。同じディレクトリ名の作業ツリーを別の場所に作ったり、`.env` を別の作業ツリーから写したりすると、DB を共有し、`just archive` で両方の DB が消える
 - イメージはどのコマンドでも消えない。不要なら `docker image rm` で消す
 
 ## 構成
@@ -82,7 +83,6 @@ flowchart LR
 | `volumes/backend` | Rails の API とジョブ。api と worker は同じイメージを別のコマンドで動かす |
 | `volumes/api-schema` | TypeSpec で書いた API 定義。`generated/` は生成物 |
 | `containers` | 開発用の `Dockerfile`、本番用の `Dockerfile.production`、nginx の設定 |
-| `scripts` | 作業ツリーごとの環境の準備と片付け |
 | `docs` | 構想と設計 |
 
 ジョブはアプリと同じ DB に置く。定期タスクは `volumes/backend/config/recurring.yml` に書く。
