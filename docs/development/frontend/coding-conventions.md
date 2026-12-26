@@ -1,0 +1,77 @@
+# frontend のコーディング規約
+
+frontend のコードとテストを書く開発者と AI エージェント向けに、レイヤーごとに書くもの、置き場所と名前、API の呼び出し、読み込み中と失敗の表示、テストの決まりを定める。
+
+## レイヤー
+
+| レイヤー | 書くもの | 書かないもの（置くレイヤー） |
+| --- | --- | --- |
+| page（`app/`） | 画面の入口。layout と component の組み立て | 画面の部品と状態（component）、データの取得（component から api を呼ぶ） |
+| layout（`components/layouts/`） | 全画面に共通の枠（ヘッダー、サイドバー） | 画面ごとの部品と状態（component） |
+| component（`features/<機能>/components/`・`hooks/`） | 画面の部品、その画面だけの状態、api の呼び出し、読み込み中と失敗の表示 | HTTP の呼び出しと API のパス（api） |
+| api（`features/<機能>/api/`） | HTTP の呼び出し、要求と応答の型 | 画面の表示や状態の都合の処理（component） |
+| 共通部品（`components/ui/`・`lib/`） | 機能に依らない部品と関数 | 機能ごとの条件分岐（component） |
+
+## 呼び出しの向き
+
+```mermaid
+flowchart LR
+  page --> layout
+  page --> component
+  layout --> component
+  component --> api
+  layout --> common["共通部品"]
+  component --> common
+  api --> common
+```
+
+HTTP を呼ぶのは api だけである。共通部品からはほかのレイヤーを呼ばない。
+
+## 置き場所と名前
+
+- 画面は `app/<機能>/` の `page.tsx` を入口にし、機能の中の画面はそのサブパスに置く。
+- 機能のコードは `features/<機能>/` に置き、中を種類で分ける。ディレクトリは、置くものができたときに作る。
+
+| ディレクトリ | 置くもの | ファイル名 |
+| --- | --- | --- |
+| `api/` | 要求と応答の型（`types.ts`）、リソースごとの HTTP の呼び出し | リソースは camelCase（`status.ts`） |
+| `components/` | 画面の部品 | PascalCase（`StatusPanel.tsx`） |
+| `hooks/` | 画面の部品が使う hook | `use` で始める camelCase |
+| `lib/` | 機能の中だけで使う小さな関数と定数 | camelCase |
+
+- 画面の状態は component の state と hook に持たせ、React の Context は使わない。
+
+## API の呼び出し
+
+- HTTP は `lib/http-client.ts` の `http` で呼ぶ。ブラウザから、同じホストの `/api` を呼ぶ。
+- 要求と応答の型は、`features/<機能>/api/types.ts` で、OpenAPI から生成した型に `lib/api-schema.ts` の `ApiSchema<'<namespace>.<モデル>'>` で名前を付ける。`http` が応答のキーを snake_case から camelCase に変えるので、`ApiSchema` は OpenAPI の型のキーを camelCase にする。
+- 要求の本文とクエリパラメータは camelCase で渡し、`http` で snake_case に変える。クエリパラメータの型は `ApiQuery<'<operationId>'>` で付ける。この変換と `ApiQuery` は、最初に要る API と一緒に足す。
+- component と hook からは `features/<機能>/api/` の関数と型だけを使い、`lib/http-client.ts` を直接呼ばない。
+- api の関数は、`http` が `error` を返したら例外を投げる。
+
+## 読み込み中、失敗、0件
+
+- データはブラウザから取るので、読み込み中と失敗は component の中で表示する。失敗は `role='alert'` で出す。
+- 取得できて対象が0件のときは、取得の失敗と区別して、0件であることを表示する。
+
+## テスト
+
+- Vitest・React Testing Library・jsdom を使い、関数と同期 component、Client Component の振る舞いを検証する。非同期 Server Component、実ブラウザ上の画面遷移、E2E は対象外である。
+- `tests/` に、対象と同じディレクトリ構造で `*.test.ts`・`*.test.tsx` として置く。
+- `describe`・`it`・`test`・`expect`・`vi` は `vitest` から明示的に import する。
+- 共通の準備は `tests/setup.ts` に置く。Next.js の API は一括でモックせず、必要な依存だけを各テストで制御する。
+- 要素は role と表示文言で探し、操作には `@testing-library/user-event` を使う。
+- 実際のネットワークには接続せず、`fetch` だけを差し替える。api の関数は差し替えずに通す。
+- フォームは実際の入力と送信を通して、必須項目、送信データ、成功時の終了、失敗時の入力の保持を確かめる。
+
+## 代表コード
+
+レイヤーの書き分けや置き場所に迷ったら、次のコードを見本にできる。
+
+| 何の例か | ファイル |
+| --- | --- |
+| component を組み立てるだけの page | [`page.tsx`](../../../volumes/frontend/app/page.tsx) |
+| 読み込み中と失敗を中で表示する component | [`StatusPanel.tsx`](../../../volumes/frontend/features/status/components/StatusPanel.tsx) |
+| `http` で API を呼ぶ、リソースごとの api | [`status.ts`](../../../volumes/frontend/features/status/api/status.ts) |
+| 全機能が使う HTTP クライアント | [`http-client.ts`](../../../volumes/frontend/lib/http-client.ts) |
+| `fetch` だけを差し替え、表示文言で確かめるテスト | [`StatusPanel.test.tsx`](../../../volumes/frontend/tests/features/status/components/StatusPanel.test.tsx) |
