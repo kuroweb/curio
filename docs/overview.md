@@ -44,6 +44,7 @@
 ## 運用手順
 
 - [本番用のイメージ](development/operations/production-image.md)
+- [production へのデプロイ](development/operations/deploy.md)
 
 ## Orca
 
