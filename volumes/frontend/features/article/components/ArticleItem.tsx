@@ -47,9 +47,9 @@ export function ArticleItem({ article, onReadChange }: Props) {
   const titleClass = read ? '' : 'font-semibold'
 
   return (
-    <li id={`article-${id}`} tabIndex={-1} className='py-3'>
+    <li id={`article-${id}`} tabIndex={-1}>
       <div
-        className={`relative flex items-start gap-3 sm:gap-4 ${read ? 'text-(--color-read-content)' : ''}`}
+        className={`relative isolate flex items-start gap-3 py-3 sm:gap-4 ${read ? 'text-(--color-read-content)' : ''}`}
       >
         <div className='min-w-0 flex-1'>
           {url !== null && isWebUrl(url) ? (
@@ -57,7 +57,7 @@ export function ArticleItem({ article, onReadChange }: Props) {
               href={url}
               target='_blank'
               rel='noopener noreferrer'
-              className={`leading-snug wrap-anywhere underline-offset-4 hover:underline ${titleClass}`}
+              className={`leading-snug wrap-anywhere underline-offset-4 after:absolute after:-inset-x-2 after:inset-y-0 after:z-1 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary ${titleClass}`}
               onClick={() => void react('opened')}
               onAuxClick={(event) => {
                 if (event.button === 1) void react('opened')
@@ -92,7 +92,7 @@ export function ArticleItem({ article, onReadChange }: Props) {
         <ArticleEyecatch article={article} />
         <button
           type='button'
-          className={`absolute -right-2 -bottom-3 h-11 w-22 cursor-pointer px-2 text-right text-sm underline underline-offset-4 hover:text-base-content ${read ? '' : 'text-base-content/75'}`}
+          className={`absolute -right-2 bottom-0 z-1 h-11 w-22 cursor-pointer px-2 text-right text-sm underline underline-offset-4 hover:text-base-content ${read ? '' : 'text-base-content/75'}`}
           aria-label={`${toggleLabel}: ${title}`}
           onClick={toggle}
         >
@@ -100,7 +100,7 @@ export function ArticleItem({ article, onReadChange }: Props) {
         </button>
       </div>
       {error !== null && (
-        <p role='alert' className='mt-1 text-sm text-error'>
+        <p role='alert' className='pb-3 text-sm text-error'>
           既読の状態を保存できませんでした: {error}
         </p>
       )}
