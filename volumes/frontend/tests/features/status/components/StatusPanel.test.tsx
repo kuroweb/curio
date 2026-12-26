@@ -19,6 +19,7 @@ test('worker が動いていることと、最後に処理した時刻を表示�
   render(<StatusPanel />)
 
   expect(await screen.findByText('接続できています')).toBeInTheDocument()
+  expect(screen.getByText('取得の処理（worker）')).toBeInTheDocument()
   expect(screen.getByText('動いています')).toBeInTheDocument()
   expect(screen.getByText(`最後に処理した時刻: ${formatDateTime(processedAt)}`)).toBeInTheDocument()
 })

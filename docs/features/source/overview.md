@@ -97,7 +97,7 @@ flowchart LR
     edit["情報源の変更"]
     header -->|"「情報源」"| list
     today -->|"情報源がないとき「情報源を登録する」"| new
-    today -->|"記事がないとき「情報源の取得状況を見る」"| list
+    today -->|"記事がないとき「情報源の取得の状況を見る」"| list
     list -->|"「情報源を登録する」"| new
     list -->|"「変更」"| edit
     new -->|"「登録する」「キャンセル」"| list

@@ -43,7 +43,7 @@ export function NoArticles({ title, description, children }: Props) {
     <Notice title={title} description={description}>
       {children}
       <Link href='/source' className='btn'>
-        情報源の取得状況を見る
+        情報源の取得の状況を見る
       </Link>
     </Notice>
   )
