@@ -44,7 +44,7 @@ docker compose up -d
 
 ## プロキシを設定する
 
-相手サイトへの取得は、試しの取得やリダイレクト先も含めて、すべてプロキシを通す。設定するまで、取得はすべて失敗する。
+相手サイトへの取得は、試し取得やリダイレクト先も含めて、すべてプロキシを通す。設定するまで、取得はすべて失敗する。
 
 1. `.env` に `DYNAMIC_PROXY_LIST_URL=<プロキシの一覧の URL>` を書く。一覧は、1行に `host:port:username:password` を1つ書いたテキストにする
 2. `just up` を実行する。値が変わったときは、worker が作り直される
@@ -73,7 +73,7 @@ flowchart LR
 | --- | --- |
 | `volumes/frontend` | Next.js の画面 |
 | `volumes/backend` | Rails の API とジョブ。api と worker は同じイメージを別のコマンドで動かす |
-| `volumes/api-schema` | TypeSpec で書いた API 定義。`generated/` は生成物 |
+| `volumes/api-schema` | TypeSpec で書いた API スキーマ。`generated/` は生成物 |
 | `containers` | 開発用の `Dockerfile`、本番用の `Dockerfile.production`、nginx と tbls の設定 |
 | `docs` | 機能、構想、コーディング規約、開発と運用の手順 |
 
@@ -87,7 +87,7 @@ flowchart LR
 | backend の lint、脆弱性の検査、テスト | `just rubocop-backend`、`just brakeman-backend`、`just rspec-backend` |
 | frontend の lint、型検査、テスト | `just lint-frontend`、`just typecheck-frontend`、`just test-frontend` |
 | マイグレーションを適用し、`schema.rb` を更新する | `just migrate` |
-| API 定義を変えたあと、OpenAPI、TypeScript の型、[API の一覧](docs/development/api/schema-generation.md)を作り直す | `just api-schema` |
+| API スキーマを変えたあと、OpenAPI、TypeScript の型、[API の一覧](docs/development/api/schema-generation.md)を作り直す | `just api-schema` |
 | マイグレーションを足したあと、[テーブル定義の文書](docs/development/database/schema-generation.md)を作り直す | `just table-docs` |
 | Gemfile や package.json を変えたあと、依存を入れ直して起動する | `just reinstall` |
 
@@ -98,7 +98,7 @@ CI は同じコマンドに加えて、[本番用のイメージ](docs/developme
 | 確かめること | コマンド |
 | --- | --- |
 | `schema.rb` が、最初から適用したマイグレーションと一致する | `just check-schema-backend` |
-| 生成物が API 定義と一致する | `just check-api-schema` |
+| 生成物が API スキーマと一致する | `just check-api-schema` |
 
 ## 文書の一覧
 

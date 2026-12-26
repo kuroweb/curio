@@ -8,7 +8,7 @@
 - 公開リポジトリである。秘密情報、個人情報、内部のホスト名や IP、関心事（トピックや情報源の設定）をコミットしない
 - 業務の処理は Rails の API に置く。Next.js では Server Actions、画像の最適化、独自の API ルートを使わない
 - GET では状態を変えない。CORS は許可しない。`CrossSiteRequestGuard` と `config.hosts` を弱めない
-- API は TypeSpec を先に直す。`volumes/api-schema/generated`、`volumes/frontend/types/api-schema.ts`、`docs/development/api/schema/`、`docs/development/database/schema/` は生成物なので手で直さない。request spec では `assert_schema_conform` で契約と突き合わせる
+- API は TypeSpec を先に直す。`volumes/api-schema/generated`、`volumes/frontend/types/api-schema.ts`、`docs/development/api/schema/`、`docs/development/database/schema/` は生成物なので手で直さない。request spec では `assert_schema_conform` で API スキーマと突き合わせる
 - ジョブは2回動いても結果が変わらないようにし、再試行するかどうかを種類ごとに決める。Active Job の書き方に揃え、Solid Queue 固有の機能は同時実行数の制限だけにする
 - 日時の列はタイムゾーン付きにする（`t.datetime` でそうなる）
 - 使わない抽象化や空のモジュールを先に作らない
@@ -23,7 +23,7 @@
 | Next.js / TypeScript | `frontend` | Node.js、npm、npx、Next.js、TypeScript、ESLint、openapi-typescript |
 | Rails の API と、backend 共通の依存とテスト | `api` | Ruby、Bundler、Rails、RSpec、RuboCop、Brakeman |
 | Solid Queue の worker 固有の調査 | `worker` | Ruby、Bundler、Rails（コードは `api` と共通） |
-| API 定義（TypeSpec） | `api-schema`（`just up` では起動しない） | Node.js、npm、TypeSpec |
+| API スキーマ（TypeSpec） | `api-schema`（`just up` では起動しない） | Node.js、npm、TypeSpec |
 
 ## コーディング規約
 
@@ -48,6 +48,6 @@
 
 ## 変更したら確かめること
 
-API 定義を変えたら `just api-schema`、マイグレーションを足したら `just migrate` と `just table-docs` を実行する。そのうえで、`just check` で lint、型検査、テスト、テーブル定義の文書の照合を実行する。CI も同じ `just` のコマンドで確かめる。
+API スキーマを変えたら `just api-schema`、マイグレーションを足したら `just migrate` と `just table-docs` を実行する。そのうえで、`just check` で lint、型検査、テスト、テーブル定義の文書の照合を実行する。CI も同じ `just` のコマンドで確かめる。
 
 作業ツリーの環境は `just` で操作する。`docker compose` に `-p` や `COMPOSE_PROJECT_NAME` を渡して、他の環境を操作しない。

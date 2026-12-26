@@ -41,7 +41,7 @@ flowchart LR
 #### 選び方
 
 - worker が毎分、その日の分が20件に満たなければ、足りない分を選んで足す。条件に合う記事が少ない日は、20件にならない。
-- 選ぶのは、公開から7日以内の未読の記事だけである。日付の決め方は[公開日と並び](#公開日と並び)のとおり。
+- 選ぶのは、公開から7日以内の未読の記事だけである。日時の決め方は[公開日時と並び](#公開日時と並び)のとおり。
 - 1つの情報源で埋まらないよう、情報源ごとに順番に取る。同じ番なら、新しい記事を先にする。
 - 一度選んだ記事は、読んでも、新しい記事が来ても入れ替えない。読み終わりが分かるようにするためである。情報源の削除で記事が消えたときは、空いた分を足す。
 
@@ -61,7 +61,7 @@ flowchart LR
 
 - ブラウザの右クリックや長押しのメニューから開いたときは、既読にならない。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
-- 操作のたびに記録を1件足し、上書きしない。記事には、いま既読かどうかも持つ。2つが食い違わないよう、記事の行をロックし、同じトランザクションで書く。
+- 操作のたびに反応を1件足し、上書きしない。記事には、いま既読かどうかも持つ。2つが食い違わないよう、記事の行をロックし、同じトランザクションで書く。
 
 ## 画面一覧
 
@@ -95,9 +95,9 @@ flowchart LR
 
 ## ビジネスルール
 
-### 公開日と並び
+### 公開日時と並び
 
-- 新着順の並びと「公開から7日以内」の判定には、相手サイトが示した公開日を使う。公開日がないか、curio が初めて見た日時より後なら、初めて見た日時を使う。
+- 新着順の並びと「公開から7日以内」の判定には、相手サイトが示した公開日時を使う。公開日時がないか、curio が初めて見た日時より後なら、初めて見た日時を使う。
 - 初めて見た日時を使った記事は、画面に「〇月〇日に取得」と表示する。
 
 ## API一覧
@@ -106,7 +106,7 @@ flowchart LR
 | --- | --- |
 | [`GET /api/v1/article/daily_pick`](../../development/api/schema/README.md#get-apiv1articledaily_pick) | 「今日」で、今日読む分の記事を読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
-| [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに記録する |
+| [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
 
 ## テーブル一覧
 
@@ -115,7 +115,7 @@ flowchart LR
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうかを持つ。情報源の取得が作り、既読の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には出さない |
 | [`daily_picks`](../../development/database/schema/public.daily_picks.md) | 日ごとに選んだ記事と順番を持つ |
-| [`reactions`](../../development/database/schema/public.reactions.md) | 既読の操作を1回ごとに残す |
+| [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、今日の記事の選び方が読む |
 
 ```mermaid
