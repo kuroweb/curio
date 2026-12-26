@@ -31,6 +31,7 @@ http://localhost:8480 を開くと、DB に接続できるかと、worker が最
 - 起動してもマイグレーションは適用されない。ブランチを切り替えたあとは、必要なら `just migrate` を実行する
 - `just prepare` の前に `just up` を実行すると、画面は開くが、API がエラーを返し、worker は終了する。`just up` 自体は成功するので、`just ps` に worker があるかを確かめる。`just prepare` を実行すれば直る
 - ポートを変えるときは、`.env.example` を `.env` に写して `CURIO_PORT` を変える
+- git の作業ツリーごとに環境を分けて並列に開発するときは、[作業ツリーで並列に開発する](docs/development/orca/worktree.md) の手順で準備する
 - ホストに公開するのは、`127.0.0.1` のプロキシのポートだけである
 
 just がないときは、`justfile` にあるコマンドをそのまま実行する。初回の準備と起動は次のとおり。
@@ -39,32 +40,6 @@ just がないときは、`justfile` にあるコマンドをそのまま実行�
 docker compose run --rm api bin/rails db:prepare
 docker compose up -d
 ```
-
-## 並列に開発する
-
-git の作業ツリーごとに、コンテナ、DB、ポートが分かれる。[Orca](https://github.com/stablyai/orca) で作業ツリーを作ると、`orca.yaml` の setup が `.env` に次の2つを書く。再実行しても値は変わらない。本体の `.env` はコピーしない。
-
-| 変数 | 値 |
-| --- | --- |
-| `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない。`curio-` で始まらない値があれば、この値に変える |
-| `CURIO_PORT` | 8481 から順に、本体、他の作業ツリー、起動中のアプリが使っていない番号 |
-
-作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `just setup` を実行する。just がないときは、`.env` に上の2つを手で書く。
-
-setup の前に起動すると、環境名はディレクトリ名、ポートは本体と同じ 8480 になる。
-`docker compose` では、シェルの `COMPOSE_PROJECT_NAME` と `COMPOSE_FILE` が `.env` より優先される。`just` はこれらを無視する。
-
-| やること | コマンド |
-| --- | --- |
-| 作業ツリーのコンテナと DB を消す | `just archive` |
-| 消えた作業ツリーの環境を一覧にする | `just orphans` |
-| 一覧の環境のコンテナを消す（DB は残る） | `just down-orphans` |
-
-- Orca で作業ツリーを消すと、`just archive` が実行される。本体と、setup をしていない作業ツリーでは、何も消さずに失敗する
-- `just archive` を通さずに作業ツリーを消したときは、`just orphans` で一覧を確かめてから `just down-orphans` を実行する
-- 残った DB は自動では消さない。`docker volume ls` で探し、`docker volume rm <環境名>_db` で消す
-- 環境は名前だけで見分ける。同じディレクトリ名の作業ツリーを別の場所に作ったり、`.env` を別の作業ツリーから写したりすると、DB を共有し、`just archive` で両方の DB が消える
-- イメージはどのコマンドでも消えない。不要なら `docker image rm` で消す
 
 ## 構成
 
@@ -83,7 +58,7 @@ flowchart LR
 | `volumes/backend` | Rails の API とジョブ。api と worker は同じイメージを別のコマンドで動かす |
 | `volumes/api-schema` | TypeSpec で書いた API 定義。`generated/` は生成物 |
 | `containers` | 開発用の `Dockerfile`、本番用の `Dockerfile.production`、nginx の設定 |
-| `docs` | 構想と設計 |
+| `docs` | 構想、コーディング規約、開発と運用の手順 |
 
 ジョブはアプリと同じ DB に置く。定期タスクは `volumes/backend/config/recurring.yml` に書く。
 
@@ -98,48 +73,27 @@ flowchart LR
 | API 定義を変えたあと、OpenAPI と TypeScript の型を作り直す | `just api-schema` |
 | Gemfile や package.json を変えたあと、依存を入れ直して起動する | `just reinstall` |
 
-テストは対象を絞れる（例: `just rspec-backend spec/requests`、`just test-frontend tests/StatusPanel.test.tsx`）。
+テストは対象を絞れる（例: `just rspec-backend spec/requests`、`just test-frontend tests/features/status/components/StatusPanel.test.tsx`）。
 
-CI は同じコマンドに加えて、次の2つを実行する。どちらもファイルを作り直して git の差分を見るので、手元ではコミットしたあとに実行する。
+CI は同じコマンドに加えて、[本番用のイメージ](docs/development/operations/production-image.md)の作成と、次の2つを実行する。次の2つは、どちらもファイルを作り直して git の差分を見るので、手元ではコミットしたあとに実行する。
 
 | 確かめること | コマンド |
 | --- | --- |
 | `schema.rb` が、最初から適用したマイグレーションと一致する | `just check-schema-backend` |
 | 生成物が API 定義と一致する | `just check-api-schema` |
 
-## 他サイトからの操作への守り
+## 文書の一覧
 
-ログイン機能はなく、届く範囲をネットワークで絞って使う。それとは別に、本人のブラウザが開いた他サイトのページからの操作を、次のように防ぐ。
-
-- `APP_HOST` と違う Host の要求を、Rails が拒否する
-- GET、HEAD、OPTIONS 以外の要求は、`Sec-Fetch-Site` と `Origin` が同じオリジンを示すときだけ通す。両方ないときも拒否する
-- CORS は許可しない。GET では状態を変えない
-
-ブラウザは変更の要求に必ず `Origin` を付けるので、両方ない要求は画面からの操作ではない。`curl` で変更の API を試すときは、`-H 'Origin: http://localhost:8480'` を付ける。ポートは `just url` で確かめる。
-
-## 本番用のイメージ
-
-```bash
-just build-production-image backend
-just build-production-image frontend
-```
-
-`curio-backend:production` と `curio-frontend:production` ができる。
-
-どちらも UID 1000 で動き、3000 番で待ち受ける。frontend に設定は要らない。backend には次の環境変数を渡す。
-
-| 環境変数 | 内容 |
+| 知りたいこと | 文書 |
 | --- | --- |
-| `APP_HOST` | 許可する Host の名前。1つだけ |
-| `DATABASE_URL` | PostgreSQL の接続先 |
-| `SECRET_KEY_BASE` | Rails の秘密鍵。`openssl rand -hex 64` で作る |
-
-| 役割 | コマンド |
-| --- | --- |
-| api | 指定しない（イメージの既定） |
-| worker | `bin/jobs` |
-| マイグレーション | `bin/rails db:migrate` |
-
-- api と worker は、未適用のマイグレーションがあると起動せずに終了する。先にマイグレーションを適用する
-- 入口のプロキシは、`Host` を変えずに渡し、`X-Forwarded-Proto` を付ける。TLS を終端するのに付けないと、`Origin` が一致せず変更の要求が拒否される
-- 死活確認は `/up` で行う。`Host` ヘッダーに `APP_HOST` を指定する
+| 構想、設計の決めごと、今後の予定 | [concept.md](docs/concept.md) |
+| 必ず守る制約、コマンドの実行場所、変更後の確認 | [AGENTS.md](AGENTS.md) |
+| コンポーネントをまたぐ名前、コメント、テストの説明文の決まり | [共通のコーディング規約](docs/development/common/coding-conventions.md) |
+| Rails の API とジョブの書き方 | [backend のコーディング規約](docs/development/backend/coding-conventions.md) |
+| Next.js の画面の書き方 | [frontend のコーディング規約](docs/development/frontend/coding-conventions.md) |
+| TypeSpec での API の定義の仕方 | [API の定義ルール](docs/development/api/coding-conventions.md) |
+| テーブルとカラムの定義の仕方 | [DB の定義ルール](docs/development/database/coding-conventions.md) |
+| 作業ツリーごとの環境の準備と片付け | [作業ツリーで並列に開発する](docs/development/orca/worktree.md) |
+| 変更の API が 403 を返す条件と、`curl` での試し方 | [他サイトからの操作への守り](docs/development/backend/request-protection.md) |
+| PR の自動レビューの起動条件と準備 | [PR の自動レビュー](docs/development/cicd/code-review.md) |
+| 本番用のイメージの作り方と動かし方 | [本番用のイメージ](docs/development/operations/production-image.md) |
