@@ -138,6 +138,19 @@ RSpec.describe Source::Crawling::Client do
       expect(proxy.requests.sole).to start_with("CONNECT 93.184.215.14:443 ")
     end
 
+    it "公開のアドレスが IPv6 だけなら、プロキシへ送らずに相手サイトの失敗にすること" do
+      proxy = start_proxy
+      stub_proxies(proxy.endpoint)
+
+      ["2606:2800:220:1::1", ["2606:2800:220:1::1", "192.168.1.1"]].each do |addresses|
+        stub_resolver("example.com" => addresses)
+
+        expect(error_of("https://example.com/"))
+          .to have_attributes(class: Source::Crawling::Error, message: "IPv4 のアドレスがない相手サイトには接続できません")
+      end
+      expect(proxy.requests).to be_empty
+    end
+
     it "つながらないプロキシは、合計3つまで別のものに替えること" do
       proxy = start_proxy
       stub_proxies(stopped_proxy.endpoint, stopped_proxy.endpoint, proxy.endpoint)

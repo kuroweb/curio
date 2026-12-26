@@ -92,11 +92,21 @@ class Source
       end
 
       # ssrf_filter はアドレスの数だけ同じプロキシにつなぎ直すので、1つに絞る。内部のアドレスは ssrf_filter が拒否する。
-      # Net::HTTP は CONNECT に IPv6 のアドレスを正しく書けないので、IPv4 を選ぶ。
+      # Net::HTTP は CONNECT に IPv6 のアドレスを正しく書けないので、IPv4 だけを使う。
       def resolve(host)
         addresses = SsrfFilter::DEFAULT_RESOLVER.call(host)
-        address = addresses.select(&:ipv4?).shuffle.find { |ip| SsrfFilter::IPV4_BLACKLIST.none? { |range| range.include?(ip) } }
-        address ? [address] : addresses
+        public_addresses = addresses.reject { |address| internal?(address) }
+        return addresses if public_addresses.empty?
+
+        address = public_addresses.select(&:ipv4?).sample
+        raise Error, "IPv4 のアドレスがない相手サイトには接続できません" unless address
+
+        [address]
+      end
+
+      def internal?(address)
+        ranges = address.ipv4? ? SsrfFilter::IPV4_BLACKLIST : SsrfFilter::IPV6_BLACKLIST
+        ranges.any? { |range| range.include?(address) }
       end
 
       def read_body(response)
