@@ -6,6 +6,8 @@ import { createReaction } from '@/features/feedback/api/reactions'
 import type { ReactionKind } from '@/features/feedback/api/types'
 import { errorMessage, formatDate, formatDateTime } from '@/lib/format'
 
+import { ArticleEyecatch } from './ArticleEyecatch'
+
 import type { Article } from '../api/types'
 
 interface Props {
@@ -20,7 +22,7 @@ function isWebUrl(url: string): boolean {
 export function ArticleItem({ article, onReadChange }: Props) {
   const [error, setError] = useState<string | null>(null)
   const savingRef = useRef(false)
-  const { id, title, url, read, postedAt, excerpt, thumbnailUrl } = article
+  const { id, title, url, read, postedAt, excerpt } = article
 
   const react = async (kind: ReactionKind) => {
     savingRef.current = true
@@ -75,7 +77,7 @@ export function ArticleItem({ article, onReadChange }: Props) {
             </p>
           )}
           <p
-            className={`flex flex-wrap gap-x-3 gap-y-0.5 text-sm ${excerpt === null ? 'mt-3' : 'mt-1.5'} ${thumbnailUrl === null ? 'pr-20' : ''} ${read ? '' : 'text-base-content/75'}`}
+            className={`mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm ${read ? '' : 'text-base-content/75'}`}
           >
             <span className='wrap-anywhere'>
               {article.sources.map((source) => source.name).join('、')}
@@ -87,16 +89,7 @@ export function ArticleItem({ article, onReadChange }: Props) {
             </time>
           </p>
         </div>
-        {thumbnailUrl !== null && (
-          <img
-            src={thumbnailUrl}
-            alt=''
-            width={352}
-            height={198}
-            loading='lazy'
-            className={`mt-1 mb-7 aspect-video w-26 shrink-0 rounded-field bg-base-200 object-cover sm:w-36 ${read ? 'opacity-40 grayscale' : ''}`}
-          />
-        )}
+        <ArticleEyecatch article={article} />
         <button
           type='button'
           className={`absolute -right-2 -bottom-3 h-11 w-22 cursor-pointer px-2 text-right text-sm underline underline-offset-4 hover:text-base-content ${read ? '' : 'text-base-content/75'}`}
