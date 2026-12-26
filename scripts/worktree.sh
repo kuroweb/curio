@@ -158,14 +158,15 @@ orphans() {
     ! has_line "$names" "$project" || continue
     [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$project")" ] || continue
     # ボリュームには作業ディレクトリの記録がなく、別の clone の DB と見分けられない。
-    echo "コンテナがないので自動では消さない。不要なら: docker volume rm ${project}_db" >&2
+    echo "DB だけが残っている。不要なら: docker volume rm ${project}_db" >&2
   done
 }
 
 down_orphans() {
   projects=$(orphan_projects)
   for project in $projects; do
-    docker compose -p "$project" down -v --remove-orphans
+    docker compose -p "$project" down --remove-orphans
+    echo "DB は残る。不要なら: docker volume rm ${project}_db" >&2
   done
 }
 

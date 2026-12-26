@@ -14,6 +14,7 @@ just prepare
 ```
 
 `just prepare` は、DB を作ってから全体を起動する。2回目からは `just up` で起動する。
+画面が開くまで数秒かかることがある。
 http://localhost:8480 を開くと、DB に接続できるかと、worker が最後に定期タスクを処理した時刻が表示される。
 時刻は1分ごとに進む。起動した直後は「まだ処理していません」と表示される。
 
@@ -22,19 +23,21 @@ http://localhost:8480 を開くと、DB に接続できるかと、worker が最
 | 起動する | `just up` |
 | 止める（DB は残る） | `just down` |
 | 状態を見る | `just ps` |
-| ログを見る | `just logs api worker` |
+| ログを見る | `just logs` |
 | 環境名と URL を見る | `just url` |
+| 再起動する | `just restart-all`、`just restart api` |
+| コンテナの標準入出力につなぐ | `just attach api` |
 
 - 起動してもマイグレーションは適用されない。ブランチを切り替えたあとは、必要なら `just migrate` を実行する
-- `just prepare` の前に起動すると、worker が終了して `just up` が失敗する。`just prepare` を実行すれば直る
-- ポートを変えるときは、`.env` に `CURIO_PORT` を書く
+- `just prepare` の前に `just up` を実行すると、画面は開くが、API がエラーを返し、worker は終了する。`just up` 自体は成功するので、`just ps` に worker があるかを確かめる。`just prepare` を実行すれば直る
+- ポートを変えるときは、`.env.example` を `.env` に写して `CURIO_PORT` を変える
 - ホストに公開するのは、`127.0.0.1` のプロキシのポートだけである
 
 just がないときは、`justfile` にあるコマンドをそのまま実行する。初回の準備と起動は次のとおり。
 
 ```bash
-docker compose run --rm --build api bin/rails db:prepare
-docker compose up -d --build --wait
+docker compose run --rm api bin/rails db:prepare
+docker compose up -d
 ```
 
 ## 並列に開発する
@@ -46,20 +49,20 @@ git の作業ツリーごとに、コンテナ、DB、ポートが分かれる�
 | `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない |
 | `CURIO_PORT` | 8481 から順に、本体、他の作業ツリー、起動中のアプリが使っていない番号 |
 
-作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、`just prepare` と `just up` が同じ setup を実行する。just もないときは、先に `scripts/worktree.sh setup` を実行する。
+作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `scripts/worktree.sh setup` を実行する。
 
-setup の前に `docker compose` を直接実行すると、環境名はディレクトリ名、ポートは本体と同じ 8480 になる。
+setup の前に起動すると、環境名はディレクトリ名、ポートは本体と同じ 8480 になる。
 `docker compose` では、シェルの `COMPOSE_PROJECT_NAME` と `COMPOSE_FILE` が `.env` より優先される。`just` はこれらを無視する。
 
 | やること | コマンド |
 | --- | --- |
 | 作業ツリーのコンテナと DB を消す | `just archive` |
 | 消えた作業ツリーの環境を一覧にする | `just orphans` |
-| 一覧の環境を DB ごと消す | `just down-orphans` |
+| 一覧の環境のコンテナを消す（DB は残る） | `just down-orphans` |
 
 - Orca で作業ツリーを消すと、`just archive` が実行される。本体や、他と環境名が重なる作業ツリーでは、何も消さずに失敗する
 - `just archive` を通さずに作業ツリーを消したときは、`just orphans` で一覧を確かめてから `just down-orphans` を実行する
-- コンテナがなく DB だけが残ったものは、持ち主を確かめられないので自動では消さない。`just orphans` が消すコマンドを表示する
+- 残った DB は自動では消さない。`just down-orphans` と `just orphans` が、消すコマンドを表示する
 - イメージはどのコマンドでも消えない。不要なら `docker image rm` で消す
 
 ## 構成
@@ -89,20 +92,20 @@ flowchart LR
 | やること | コマンド |
 | --- | --- |
 | lint、型検査、テストをまとめて実行する | `just check` |
-| backend の lint、テスト | `just backend-lint`、`just backend-test` |
-| frontend の lint、型検査、テスト | `just frontend-lint`、`just frontend-typecheck`、`just frontend-test` |
+| backend の lint、脆弱性の検査、テスト | `just rubocop-backend`、`just brakeman-backend`、`just rspec-backend` |
+| frontend の lint、型検査、テスト | `just lint-frontend`、`just typecheck-frontend`、`just test-frontend` |
 | マイグレーションを適用し、`schema.rb` を更新する | `just migrate` |
 | API 定義を変えたあと、OpenAPI と TypeScript の型を作り直す | `just api-schema` |
 | Gemfile や package.json を変えたあと、依存を入れ直して起動する | `just reinstall` |
 
-テストは対象を絞れる（例: `just backend-test spec/requests`、`just frontend-test tests/StatusPanel.test.tsx`）。
+テストは対象を絞れる（例: `just rspec-backend spec/requests`、`just test-frontend tests/StatusPanel.test.tsx`）。
 
 CI は同じコマンドに加えて、次の2つを実行する。どちらもファイルを作り直して git の差分を見るので、手元ではコミットしたあとに実行する。
 
 | 確かめること | コマンド |
 | --- | --- |
-| `schema.rb` が、最初から適用したマイグレーションと一致する | `just backend-schema-check` |
-| 生成物が API 定義と一致する | `just api-schema-check` |
+| `schema.rb` が、最初から適用したマイグレーションと一致する | `just check-schema-backend` |
+| 生成物が API 定義と一致する | `just check-api-schema` |
 
 ## 他サイトからの操作への守り
 
@@ -117,8 +120,8 @@ CI は同じコマンドに加えて、次の2つを実行する。どちらも�
 ## 本番用のイメージ
 
 ```bash
-just production-image backend
-just production-image frontend
+just build-production-image backend
+just build-production-image frontend
 ```
 
 `curio-backend:production` と `curio-frontend:production` ができる。

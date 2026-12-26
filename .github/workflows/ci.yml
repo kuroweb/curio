@@ -23,12 +23,14 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: 1.57.0
-      - name: Lint
-        run: just backend-lint
+      - name: RuboCop
+        run: just rubocop-backend
+      - name: Brakeman
+        run: just brakeman-backend
       - name: Check schema.rb
-        run: just backend-schema-check
+        run: just check-schema-backend
       - name: Test
-        run: just backend-test
+        run: just rspec-backend
 
   frontend:
     runs-on: ubuntu-24.04
@@ -41,11 +43,11 @@ jobs:
         with:
           just-version: 1.57.0
       - name: Lint
-        run: just frontend-lint
+        run: just lint-frontend
       - name: Typecheck
-        run: just frontend-typecheck
+        run: just typecheck-frontend
       - name: Test
-        run: just frontend-test
+        run: just test-frontend
 
   generated_files:
     runs-on: ubuntu-24.04
@@ -58,7 +60,7 @@ jobs:
         with:
           just-version: 1.57.0
       - name: Generate and check diff
-        run: just api-schema-check
+        run: just check-api-schema
 
   production_image:
     runs-on: ubuntu-24.04
@@ -75,4 +77,4 @@ jobs:
         with:
           just-version: 1.57.0
       - name: Build
-        run: just production-image ${{ matrix.app }}
+        run: just build-production-image ${{ matrix.app }}
