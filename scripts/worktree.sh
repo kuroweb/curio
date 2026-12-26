@@ -1,74 +1,46 @@
 #!/bin/sh
 set -eu
-
-# シェルに残った値は .env より優先され、別の環境や別のリポジトリを指すことがある。
-unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE CURIO_PORT
-unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
-
 cd "$(dirname "$0")/.."
-root=$(pwd -P)
-curio_label=com.github.kuroweb.curio
 
 fail() {
   echo "$1" >&2
   exit 1
 }
 
-is_linked_worktree() {
-  [ -e .git ] || return 1
-  git_dir=$(git rev-parse --path-format=absolute --git-dir) || return 1
-  common_dir=$(git rev-parse --path-format=absolute --git-common-dir) || return 1
-  [ "$git_dir" != "$common_dir" ]
-}
-
-other_worktrees() {
-  worktrees=$(git worktree list --porcelain) || fail '作業ツリーの一覧を取得できない'
-  printf '%s\n' "$worktrees" | sed -n 's/^worktree //p' | while IFS= read -r dir; do
-    [ -f "$dir/docker-compose.yml" ] || continue
-    [ "$(cd "$dir" && pwd -P)" = "$root" ] || printf '%s\n' "$dir"
-  done
-}
-
-project_name() {
-  config=$(cd "$1" && docker compose config) || fail "Compose の設定を読めない: $1"
-  printf '%s\n' "$config" | sed -n 's/^name: "*\([^"]*\)"*$/\1/p'
-}
-
-other_project_names() {
-  dirs=$(other_worktrees)
-  printf '%s\n' "$dirs" | while IFS= read -r dir; do
-    [ -z "$dir" ] || project_name "$dir"
-  done
-}
-
-has_line() {
+contains() {
   printf '%s\n' "$1" | grep -Fqx -- "$2"
 }
 
-env_pattern() {
-  printf '^[[:space:]]*(export[[:space:]]+)?%s[[:space:]]*=' "$1"
+env_value() {
+  [ -f "$2" ] || return 0
+  sed -nE "s/^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*=[[:space:]]*[\"']?([^\"'#[:space:]]*).*/\2/p" "$2" | tail -n 1
 }
 
-has_env() {
-  grep -Eq "$(env_pattern "$1")[[:space:]]*[^[:space:]]" .env
+other_env_values() {
+  git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r dir; do
+    [ "$dir" -ef . ] || env_value "$1" "$dir/.env"
+  done
 }
 
-set_env() {
-  tmp=$(mktemp)
-  grep -Ev "$(env_pattern "$1")" .env > "$tmp" || true
-  printf '%s=%s\n' "$1" "$2" >> "$tmp"
-  cat "$tmp" > .env
-  rm -f "$tmp"
+other_projects() {
+  # 本体の環境名は .env でなくディレクトリ名で決まる。
+  echo curio
+  other_env_values COMPOSE_PROJECT_NAME
+}
+
+all_projects() {
+  env_value COMPOSE_PROJECT_NAME .env
+  other_projects
 }
 
 setup() {
-  is_linked_worktree || return 0
-  # リンク先は本体の .env でありうるので、書き込まない。
+  # .git は、リンクされた作業ツリーではファイル、本体ではディレクトリになる。
+  [ -f .git ] || return 0
+  # リンク先は本体の .env でありうる。
   [ ! -L .env ] || fail '.env がシンボリックリンクなので、設定を書き込まない'
-  touch .env
 
   # Orca は複数の作業ツリーを同時に作るので、同じ番号を選ばないよう順番に実行する。
-  lock=$common_dir/curio-setup.lock
+  lock=$(git rev-parse --git-common-dir)/curio-setup.lock
   tries=0
   until mkdir "$lock" 2>/dev/null; do
     tries=$((tries + 1))
@@ -78,93 +50,78 @@ setup() {
   trap 'rmdir "$lock"' EXIT
   trap 'exit 1' HUP INT TERM
 
-  dirs=$(other_worktrees)
-  names=$(printf '%s\n' "$dirs" | while IFS= read -r dir; do
-    [ -z "$dir" ] || project_name "$dir" || true
-  done)
-  ports=$(printf '%s\n' "$dirs" | while IFS= read -r dir; do
-    [ -z "$dir" ] || published_port "$dir" || true
-  done)
-
-  if ! has_env CURIO_PORT; then
+  port=$(env_value CURIO_PORT .env)
+  if [ -z "$port" ]; then
+    used=$(other_env_values CURIO_PORT)
     port=8481
-    while has_line "$ports" "$port" || nc -z 127.0.0.1 "$port" 2>/dev/null; do
+    while contains "$used" "$port" || nc -z 127.0.0.1 "$port" 2>/dev/null; do
       port=$((port + 1))
     done
-    set_env CURIO_PORT "$port"
+    printf '\nCURIO_PORT=%s\n' "$port" >> .env
   fi
 
-  if ! has_env COMPOSE_PROJECT_NAME || has_line "$names" "$(project_name .)"; then
-    name=curio-$(basename "$root" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
-    if has_line "$names" "$name"; then
-      name=$name-$(published_port .)
+  used=$(other_projects)
+  project=$(env_value COMPOSE_PROJECT_NAME .env)
+  if [ -z "$project" ] || contains "$used" "$project"; then
+    project=curio-$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
+    if contains "$used" "$project"; then
+      project=$project-$port
     fi
-    set_env COMPOSE_PROJECT_NAME "$name"
+    printf '\nCOMPOSE_PROJECT_NAME=%s\n' "$project" >> .env
   fi
 }
 
-published_port() {
-  config=$(cd "$1" && docker compose config) || fail "Compose の設定を読めない: $1"
-  printf '%s\n' "$config" | sed -n 's/^ *published: "\([0-9]*\)"$/\1/p' | head -n 1
-}
-
-# 同じ環境名を他のプロジェクトが使っていると、down がそのコンテナまで消す。
+# down は環境名だけで対象を選ぶので、同じ名前を使う他のプロジェクトのものも消してしまう。
 foreign_resources() {
-  containers=$(docker ps -a --filter "label=com.docker.compose.project=$1" \
-    --format "{{.Label \"$curio_label\"}}|{{.Label \"com.docker.compose.project.working_dir\"}}|{{.Names}}")
-  printf '%s\n' "$containers" | while IFS='|' read -r label dir name; do
-    [ -n "$name" ] || continue
-    if [ -z "$label" ]; then
-      echo "$name"
+  containers=$(docker ps -a --filter "label=com.docker.compose.project=$1" --format \
+    '{{.Names}}|{{.Label "com.github.kuroweb.curio"}}|{{.Label "com.docker.compose.project.working_dir"}}')
+  printf '%s\n' "$containers" | while IFS='|' read -r name label dir; do
     # 消えたディレクトリは Docker がマウント元として空で作り直すことがあるので、ファイルの有無で見る。
-    elif [ -f "$dir/docker-compose.yml" ] && [ "$(cd "$dir" && pwd -P)" != "$2" ]; then
-      echo "$name"
+    if [ -n "$label" ] && { [ "$dir" -ef "$2" ] || [ ! -f "$dir/docker-compose.yml" ]; }; then
+      continue
     fi
+    echo "$name"
   done
-  volumes=$(docker volume ls --filter "label=com.docker.compose.project=$1" --format '{{.Name}}')
-  printf '%s\n' "$volumes" | grep -vx -e "$1_db" -e '' || true
+  docker volume ls --filter "label=com.docker.compose.project=$1" --format '{{.Name}}' | grep -vx "$1_db" || true
 }
 
 archive() {
-  is_linked_worktree || fail 'archive: リンクされた作業ツリーではないので、何も消さない'
-  project=$(project_name .)
-  names=$(other_project_names)
-  if [ -z "$project" ] || [ "$project" = curio ] || has_line "$names" "$project"; then
+  [ -f .git ] || fail 'archive: リンクされた作業ツリーではないので、何も消さない'
+  project=$(docker compose config | sed -n 's/^name: //p' | tr -d '"')
+  used=$(other_projects)
+  if [ -z "$project" ] || contains "$used" "$project"; then
     fail "archive: 環境名 $project は本体か他の作業ツリーのものなので、何も消さない"
   fi
-  foreign=$(foreign_resources "$project" "$root")
+  foreign=$(foreign_resources "$project" .)
   [ -z "$foreign" ] || fail "archive: 環境 $project に、この作業ツリー以外のものがあるので、何も消さない: $foreign"
   docker compose -p "$project" down -v --remove-orphans
 }
 
 orphan_projects() {
-  names=$(other_project_names; project_name .)
-  projects=$(docker ps -a --filter "label=$curio_label" --format '{{.Label "com.docker.compose.project"}}' | sort -u)
+  used=$(all_projects)
+  projects=$(docker ps -a --filter label=com.github.kuroweb.curio --format '{{.Label "com.docker.compose.project"}}' | sort -u)
   for project in $projects; do
-    [ "$project" != curio ] || continue
-    ! has_line "$names" "$project" || continue
     foreign=$(foreign_resources "$project" '')
-    [ -z "$foreign" ] || continue
-    echo "$project"
+    if [ -z "$foreign" ] && ! contains "$used" "$project"; then
+      echo "$project"
+    fi
   done
 }
 
 orphans() {
   orphan_projects
-  names=$(other_project_names; project_name .)
-  volumes=$(docker volume ls --filter label=com.docker.compose.volume=db --format '{{.Label "com.docker.compose.project"}}')
+  used=$(all_projects)
+  volumes=$(docker volume ls --filter dangling=true --filter label=com.docker.compose.volume=db --format '{{.Label "com.docker.compose.project"}}')
   for project in $volumes; do
-    case $project in curio-*) ;; *) continue ;; esac
-    ! has_line "$names" "$project" || continue
-    [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$project")" ] || continue
-    # ボリュームには作業ディレクトリの記録がなく、別の clone の DB と見分けられない。
-    echo "DB だけが残っている。不要なら: docker volume rm ${project}_db" >&2
+    # ボリュームには作業ディレクトリの記録がなく、別の clone の DB と見分けられないので、消さずに知らせる。
+    case $project in curio-*)
+      contains "$used" "$project" || echo "DB だけが残っている。不要なら: docker volume rm ${project}_db" >&2
+    esac
   done
 }
 
 down_orphans() {
-  projects=$(orphan_projects)
-  for project in $projects; do
+  for project in $(orphan_projects); do
     docker compose -p "$project" down --remove-orphans
     echo "DB は残る。不要なら: docker volume rm ${project}_db" >&2
   done
