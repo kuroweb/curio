@@ -110,7 +110,7 @@ reinstall:
 migrate:
     docker compose run --rm api bin/rails db:migrate
 
-check: rubocop-backend brakeman-backend rspec-backend lint-frontend typecheck-frontend test-frontend
+check: rubocop-backend brakeman-backend rspec-backend lint-frontend typecheck-frontend test-frontend check-table-docs
 
 [positional-arguments]
 rspec-backend *args:
@@ -138,6 +138,19 @@ check-api-schema:
     docker compose run --rm --no-deps frontend npm run generate:api-types
     git add -N volumes/api-schema/generated volumes/frontend/types
     git diff --exit-code -- volumes/api-schema/generated volumes/frontend/types
+
+table-docs:
+    docker compose run --rm -e RAILS_ENV=test api bin/rails db:test:prepare
+    docker compose run --rm --build tbls doc --rm-dist -c containers/tbls/config.yml
+
+check-table-docs:
+    #!/bin/sh
+    set -eu
+    docker compose run --rm -e RAILS_ENV=test api bin/rails db:test:prepare
+    status=0
+    docker compose run --rm --build tbls lint -c containers/tbls/config.yml || status=1
+    docker compose run --rm tbls diff -c containers/tbls/config.yml || status=1
+    exit "$status"
 
 lint-frontend:
     docker compose run --rm --no-deps frontend npm run lint

@@ -4,7 +4,9 @@
 
 ## comment には、定義から読み取れない意味だけを書く
 
-名前で意味が分かるカラム（`id`、`created_at` など）と、Solid Queue のテーブルには付けなくてよい。
+[テーブル定義の一覧](schema/)（tbls が生成する文書）には、型、NULL を許すか、既定値、インデックス、外部キーが出る。comment には、それでは分からないことだけを書く。
+
+`id`、`created_at`、`updated_at` と、Solid Queue のテーブルには付けなくてよい。ほかのカラムに comment がないと、[照合](../documentation/quality-gates.md#テーブル定義の照合)が落ちる。
 
 | | 書く | 書かない |
 | --- | --- | --- |

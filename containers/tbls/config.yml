@@ -1,0 +1,29 @@
+name: curio
+dsn: pg://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:5432/curio_test?sslmode=disable
+docPath: docs/development/database/schema
+disableOutputSchema: true
+
+exclude:
+  - schema_migrations
+  - ar_internal_metadata
+  - solid_queue_*
+
+format:
+  hideColumnsWithoutValues: true
+
+er:
+  format: mermaid
+  hideDef: true
+  showColumnTypes:
+    related: true
+    primary: true
+
+lint:
+  requireTableComment:
+    enabled: true
+  requireColumnComment:
+    enabled: true
+    exclude:
+      - id
+      - created_at
+      - updated_at

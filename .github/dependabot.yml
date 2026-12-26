@@ -34,6 +34,7 @@ updates:
       - /containers/api-schema
       - /containers/backend
       - /containers/frontend
+      - /containers/tbls
     schedule:
       interval: weekly
     ignore:
