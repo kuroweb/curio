@@ -23,6 +23,18 @@ module Api
           render json: source_json(::Source::Writer.call(::Source.find(params.expect(:id)), source_params))
         end
 
+        def destroy
+          ::Source::Remover.call(::Source.find(params.expect(:id)))
+          head :no_content
+        end
+
+        def deletion_preview
+          source = ::Source.find(params.expect(:id))
+          deleted = ::Article.only_in_source(source.id).count
+          kept = ::Article.in_source(source.id).count - deleted
+          render json: { deleted_article_count: deleted, kept_article_count: kept }
+        end
+
         def fetch
           source = ::Source::Crawling::Enqueuer.call(::Source.find(params.expect(:id)))
           render json: source_json(source), status: :accepted

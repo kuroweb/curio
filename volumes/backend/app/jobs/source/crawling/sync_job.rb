@@ -5,6 +5,8 @@ class Source
       TIME_LIMIT = 60.seconds
 
       queue_as :fetch
+      # 取得している間に情報源が消された。
+      discard_on ActiveRecord::RecordNotFound
       limits_concurrency key: ->(id) { Site.host_of(Source.find(id).url) }, group: "Site", duration: 2.minutes
 
       def perform(source_id)

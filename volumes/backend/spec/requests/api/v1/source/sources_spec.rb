@@ -91,4 +91,36 @@ RSpec.describe "/api/v1/source/sources", type: :request do
       expect(SolidQueue::Job.count).to eq(0)
     end
   end
+
+  describe "DELETE /:id" do
+    let(:source) { create_source }
+
+    before do
+      create_article(source)
+      create_article(source, create_source(url: "https://example.org"))
+    end
+
+    it "消える記事と残る記事の件数を、何も消さずに返すこと" do
+      get "/api/v1/source/sources/#{source.id}/deletion_preview"
+
+      assert_schema_conform(200)
+      expect(response.parsed_body).to eq("deleted_article_count" => 1, "kept_article_count" => 1)
+      expect(Article.count).to eq(2)
+    end
+
+    it "消すこと" do
+      delete "/api/v1/source/sources/#{source.id}", headers: headers
+
+      assert_schema_conform(204)
+      expect(Source.exists?(source.id)).to be(false)
+    end
+
+    it "なければ 404 を返すこと" do
+      delete "/api/v1/source/sources/0", headers: headers
+      assert_schema_conform(404)
+
+      get "/api/v1/source/sources/0/deletion_preview"
+      assert_schema_conform(404)
+    end
+  end
 end

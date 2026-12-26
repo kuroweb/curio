@@ -15,8 +15,9 @@ Rails.application.routes.draw do
       end
 
       namespace :source do
-        resources :sources, only: %i[index show create update] do
+        resources :sources, only: %i[index show create update destroy] do
           post :fetch, on: :member
+          get :deletion_preview, on: :member
         end
         resources :trial_fetches, only: %i[show create]
       end

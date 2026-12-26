@@ -5,9 +5,11 @@ class Source
         new(...).call
       end
 
-      # 同時に動いた別の振り分けや画面の操作が先に登録していたら、二重には登録しない。
+      # 同時に動いた別の振り分けや画面の操作が先に登録していたら二重には登録せず、情報源が消されていたら何もしない。
       def self.call_if_due(source)
         source.with_lock { new(source).call if source.due? }
+      rescue ActiveRecord::RecordNotFound
+        nil
       end
 
       def initialize(source)

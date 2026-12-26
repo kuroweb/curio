@@ -61,6 +61,15 @@ model SourceList {
 }
 
 @extension("additionalProperties", false)
+model DeletionPreview {
+  @doc("一緒に消える記事の件数。この情報源だけから集めた記事")
+  deleted_article_count: int32;
+
+  @doc("残る記事の件数。ほかの情報源にも載った記事")
+  kept_article_count: int32;
+}
+
+@extension("additionalProperties", false)
 model CreateSourceRequest {
   name: SourceName;
   url: FeedUrl;
@@ -136,6 +145,19 @@ interface SourceOperations {
     | Common.BadRequest
     | Common.NotFound
     | Common.Conflict;
+
+  @doc("この情報源だけから集めた記事と、その反応も消す")
+  @delete
+  delete(@path id: int64):
+    | {
+        @statusCode _: 204;
+      }
+    | Common.NotFound;
+
+  @doc("消したときの影響を調べる。何も消さない")
+  @route("{id}/deletion_preview")
+  @get
+  deletion_preview(@path id: int64): DeletionPreview | Common.NotFound;
 
   @doc("次の予定を待たずに取得する。取得を待っている間は何もしない。400 は休止中のとき")
   @route("{id}/fetch")

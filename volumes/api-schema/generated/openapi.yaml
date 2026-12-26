@@ -189,6 +189,49 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Source.UpdateSourceRequest'
+    delete:
+      operationId: SourceOperations_delete
+      description: この情報源だけから集めた記事と、その反応も消す
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+  /api/v1/source/sources/{id}/deletion_preview:
+    get:
+      operationId: SourceOperations_deletion_preview
+      description: 消したときの影響を調べる。何も消さない
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.DeletionPreview'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
   /api/v1/source/sources/{id}/fetch:
     post:
       operationId: SourceOperations_fetch
@@ -461,6 +504,21 @@ components:
       properties:
         url:
           $ref: '#/components/schemas/Source.FeedUrl'
+      additionalProperties: false
+    Source.DeletionPreview:
+      type: object
+      required:
+        - deleted_article_count
+        - kept_article_count
+      properties:
+        deleted_article_count:
+          type: integer
+          format: int32
+          description: 一緒に消える記事の件数。この情報源だけから集めた記事
+        kept_article_count:
+          type: integer
+          format: int32
+          description: 残る記事の件数。ほかの情報源にも載った記事
       additionalProperties: false
     Source.FeedUrl:
       type: string

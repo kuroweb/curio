@@ -80,11 +80,29 @@ export interface paths {
     get: operations['SourceOperations_show']
     put?: never
     post?: never
-    delete?: never
+    /** @description この情報源だけから集めた記事と、その反応も消す */
+    delete: operations['SourceOperations_delete']
     options?: never
     head?: never
     /** @description 409 は同じ URL が登録済みのとき */
     patch: operations['SourceOperations_update']
+    trace?: never
+  }
+  '/api/v1/source/sources/{id}/deletion_preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 消したときの影響を調べる。何も消さない */
+    get: operations['SourceOperations_deletion_preview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/api/v1/source/sources/{id}/fetch': {
@@ -244,6 +262,18 @@ export interface components {
     }
     'Source.CreateTrialFetchRequest': {
       url: components['schemas']['Source.FeedUrl']
+    }
+    'Source.DeletionPreview': {
+      /**
+       * Format: int32
+       * @description 一緒に消える記事の件数。この情報源だけから集めた記事
+       */
+      deleted_article_count: number
+      /**
+       * Format: int32
+       * @description 残る記事の件数。ほかの情報源にも載った記事
+       */
+      kept_article_count: number
     }
     /** @description http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する */
     'Source.FeedUrl': string
@@ -541,6 +571,35 @@ export interface operations {
       }
     }
   }
+  SourceOperations_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description There is no content to send for this request, but the headers may be useful. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
   SourceOperations_update: {
     parameters: {
       query?: never
@@ -585,6 +644,37 @@ export interface operations {
       }
       /** @description The request conflicts with the current state of the server. */
       409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SourceOperations_deletion_preview: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.DeletionPreview']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
         headers: {
           [name: string]: unknown
         }
