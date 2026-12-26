@@ -2,6 +2,18 @@ heartbeat:
   class: HeartbeatJob
   schedule: every minute
 
+enqueue_source_sync:
+  class: Source::Crawling::EnqueueSyncJob
+  schedule: every minute
+
+clean_fetch_results:
+  class: FetchResult::CleanJob
+  schedule: every day at 3:27am
+
+clean_trial_fetches:
+  class: TrialFetch::CleanJob
+  schedule: every hour at minute 42
+
 # 完了したジョブの記録は、消す処理を登録しないと保持期間（1日）を過ぎても残り続ける。
 clear_finished_jobs:
   command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"

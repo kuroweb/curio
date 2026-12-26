@@ -1,0 +1,50 @@
+RSpec.describe Source::Crawling::Interval do
+  let(:now) { Time.utc(2026, 6, 1) }
+
+  before { travel_to(now) }
+
+  def add_entries(source, *published_times)
+    published_times.each_with_index do |published_at, index|
+      article = Article.create!(title: "a", first_seen_at: now)
+      source.entries.create!(article:, identifier: index.to_s, title: "a", published_at:, first_seen_at: now)
+    end
+  end
+
+  it "固定した間隔をそのまま使うこと" do
+    expect(described_class.call(create_source(fetch_interval_minutes: 45))).to eq(45.minutes)
+  end
+
+  it "自動では、最近の投稿の平均間隔の半分にすること" do
+    source = create_source
+    add_entries(source, *(1..5).map { |i| now - (i * 8).hours })
+
+    expect(described_class.call(source)).to eq(4.hours)
+  end
+
+  it "自動では、30分から24時間の間に収めること" do
+    frequent = create_source
+    rare = create_source(url: "https://example.org/feed")
+    add_entries(frequent, *(1..10).map { |i| now - i.minutes })
+    add_entries(rare, now - 1.year)
+
+    expect(described_class.call(frequent)).to eq(30.minutes)
+    expect(described_class.call(rare)).to eq(24.hours)
+  end
+
+  it "まだ記事がなければ、30分にすること" do
+    expect(described_class.call(create_source)).to eq(30.minutes)
+  end
+
+  it "未来の公開日は、初めて見た日時として扱うこと" do
+    source = create_source
+    add_entries(source, now + 1.year)
+
+    expect(described_class.call(source)).to eq(30.minutes)
+  end
+
+  it "失敗が続くと間隔を倍に延ばし、7日で止めること" do
+    intervals = [1, 2, 3, 20].map { |count| described_class.call(create_source(url: "https://example.com/#{count}", fetch_interval_minutes: 60, failure_count: count)) }
+
+    expect(intervals).to eq([1.hour, 2.hours, 4.hours, 7.days])
+  end
+end

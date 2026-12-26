@@ -1,0 +1,30 @@
+module FeedHelper
+  PUBLIC_ADDRESS = "93.184.215.14".freeze
+
+  def stub_resolver(addresses = {})
+    allow(Resolv).to receive(:getaddresses) { |host| Array(addresses.fetch(host, PUBLIC_ADDRESS)) }
+  end
+
+  def create_source(attributes = {})
+    Source.create!({ name: "情報源", url: "https://example.com/feed.xml", next_fetch_at: Time.current }.merge(attributes))
+  end
+
+  # 相手サイトへの最短間隔を待たずに、続けて取得できるようにする。
+  def open_sites
+    Site.update_all(next_available_at: 1.second.ago, leased_until: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  def rss(*items)
+    body = items.map do |item|
+      "<item>#{item.map { |name, value| "<#{name}>#{ERB::Util.html_escape(value)}</#{name}>" }.join}</item>"
+    end
+    %(<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>t</title>#{body.join}</channel></rss>)
+  end
+
+  def rss_item(number, attributes = {})
+    { guid: "id-#{number}", title: "記事#{number}", link: "https://example.com/#{number}",
+      pubDate: "Mon, 01 Jun 2026 00:00:00 +0000", description: "<p>本文#{number}</p>" }.merge(attributes)
+  end
+end
+
+RSpec.configure { |config| config.include FeedHelper }

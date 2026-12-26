@@ -1,0 +1,121 @@
+RSpec.describe Source::Crawling::Syncer do
+  let(:now) { Time.utc(2026, 6, 1, 12) }
+  let(:source) { create_source(fetch_interval_minutes: 60, fetch_queued_at: now) }
+  let(:url) { source.url }
+
+  before do
+    stub_resolver
+    travel_to(now)
+  end
+
+  def sync
+    open_sites
+    described_class.call(source)
+    source.reload
+  end
+
+  it "記事、応答、履歴を保存し、次回時刻を決めること" do
+    stub_request(:get, url).to_return(body: rss(rss_item(1), rss_item(2)), headers: { "ETag" => '"v1"' })
+
+    sync
+
+    expect(source).to have_attributes(
+      last_succeeded_at: now, next_fetch_at: now + 1.hour, fetch_queued_at: nil, etag: '"v1"',
+      item_count: 2, new_item_count: 2, all_items_new: false, failure_count: 0, last_error: nil
+    )
+    expect(Article.order(:id).map { |article| [article.title, article.content.body] }).to eq([%w[記事1 本文1], %w[記事2 本文2]])
+    expect(source.fetch_results.sole).to have_attributes(url:, headers: { "etag" => '"v1"' })
+    expect(source.fetch_histories.sole).to have_attributes(result: "changed", item_count: 2, new_item_count: 2)
+  end
+
+  it "同じ応答で2回動いても、記事と応答が増えないこと" do
+    stub_request(:get, url).to_return(body: rss(rss_item(1)))
+
+    sync
+    source.update!(content_digest: nil)
+
+    expect { sync }.not_to(change do
+      [Article.count, Entry.count, ArticleContent.count, FetchResult.count, Entry.sole.updated_at]
+    end)
+    expect(source.new_item_count).to eq(0)
+  end
+
+  it "304 なら解析せず、成功として記録すること" do
+    stub_request(:get, url).to_return({ body: rss(rss_item(1)), headers: { "ETag" => '"v1"' } }, { status: 304 })
+    sync
+    allow(Source::Crawling::Parser).to receive(:call)
+
+    travel_to(now + 1.hour)
+    sync
+
+    expect(Source::Crawling::Parser).not_to have_received(:call)
+    expect(source).to have_attributes(last_succeeded_at: now + 1.hour, item_count: 1, new_item_count: 0, etag: '"v1"')
+    expect(source.fetch_histories.last.result).to eq("unchanged")
+  end
+
+  it "ETag のない相手でも、本文のハッシュが同じなら解析しないこと" do
+    stub_request(:get, url).to_return(body: rss(rss_item(1)))
+    sync
+    allow(Source::Crawling::Parser).to receive(:call)
+
+    sync
+
+    expect(Source::Crawling::Parser).not_to have_received(:call)
+    expect(source.fetch_histories.last.result).to eq("unchanged")
+  end
+
+  it "2回目からの取得が全件新着なら、取りこぼしの疑いを記録すること" do
+    stub_request(:get, url).to_return({ body: rss(rss_item(1)) }, { body: rss(rss_item(2), rss_item(3)) },
+                                      { body: rss(rss_item(3), rss_item(4)) })
+
+    sync
+    expect(sync.all_items_new).to be(true)
+    expect(source.fetch_histories.last.all_items_new).to be(true)
+    expect(sync.all_items_new).to be(false)
+  end
+
+  it "失敗が続くと次回時刻を延ばし、成功したら元に戻すこと" do
+    stub_request(:get, url).to_return({ status: 500 }, { status: 500 }, { body: rss(rss_item(1)) })
+
+    expect(sync).to have_attributes(failure_count: 1, next_fetch_at: now + 1.hour, last_error: /HTTP 500/,
+                                    last_succeeded_at: nil, fetch_queued_at: nil)
+    expect(sync).to have_attributes(failure_count: 2, next_fetch_at: now + 2.hours)
+    expect(source.fetch_histories.pluck(:result)).to eq(%w[failed failed])
+    expect(sync).to have_attributes(failure_count: 0, next_fetch_at: now + 1.hour, last_error: nil)
+  end
+
+  it "429 の Retry-After が通常の間隔より長ければ、それまで待つこと" do
+    stub_request(:get, url).to_return(status: 429, headers: { "Retry-After" => "10800" })
+
+    expect(sync.next_fetch_at).to eq(now + 3.hours)
+  end
+
+  it "0件が3回続いたら、本文が変わらなくても失敗として扱うこと" do
+    stub_request(:get, url).to_return(body: rss)
+
+    expect(Array.new(2) { sync.last_error }).to eq([nil, nil])
+    expect(sync).to have_attributes(last_error: "記事が0件の状態が3回続いています", failure_count: 1, item_count: 0)
+    expect(source.fetch_histories.last.result).to eq("failed")
+  end
+
+  it "読み取れない応答も残し、失敗として扱うこと" do
+    stub_request(:get, url).to_return(body: "<html></html>")
+
+    sync
+
+    expect(source).to have_attributes(content_digest: nil, last_error: "RSS か Atom として読み取れませんでした")
+    expect(source.fetch_results.sole.body).to eq("<html></html>")
+  end
+
+  it "取得している間に URL が変わったら、前の URL の結果で上書きしないこと" do
+    stub_request(:get, url).to_return do
+      Source::Writer.call(Source.find(source.id), url: "https://example.org/feed")
+      { body: rss(rss_item(1)) }
+    end
+
+    sync
+
+    expect(source).to have_attributes(url: "https://example.org/feed", content_digest: nil, last_succeeded_at: nil)
+    expect(Entry.count).to eq(0)
+  end
+end
