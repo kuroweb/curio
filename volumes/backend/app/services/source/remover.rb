@@ -19,9 +19,8 @@ class Source
 
     private
 
-    # 別の情報源が同じ記事を保存している途中でもデッドロックしないよう、Article::Writer と同じ順にロックする。
     def lock_articles
-      Article.only_in_source(@source.id).order(Arel.sql(%(COALESCE(normalized_url, '') COLLATE "C"))).lock.pluck(:id)
+      Article.only_in_source(@source.id).in_lock_order.lock.pluck(:id)
     end
 
     def delete_articles(ids)
