@@ -14,4 +14,15 @@ RSpec.describe JsonLog::PumaErrorLogger do
                                                  "error" => "RuntimeError", "error_msg" => "不正")
     expect(output.string).not_to include("secret")
   end
+
+  it "Rails を読み込む前に、config/puma.rb から組み込めること" do
+    script = 'config = Puma::Configuration.new(config_files: ["config/puma.rb"]); config.clamp; ' \
+             'puts config.options[:log_formatter].call("* Listening")'
+    output, status = Open3.capture2e({ "RAILS_ENV" => "production" },
+                                     "bundle", "exec", "ruby", "-rpuma", "-rpuma/cli", "-e", script,
+                                     chdir: Rails.root.to_s)
+
+    expect(status).to be_success, output
+    expect(JSON.parse(output)).to include("level" => "info", "msg" => "Puma: Listening")
+  end
 end

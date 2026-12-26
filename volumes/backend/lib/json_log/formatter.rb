@@ -1,6 +1,7 @@
 require "json"
 require "logger"
 require "time"
+require "active_support"
 
 module JsonLog
   class Formatter < ::Logger::Formatter
