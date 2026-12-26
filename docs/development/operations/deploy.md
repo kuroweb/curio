@@ -1,6 +1,6 @@
 # production へのデプロイ
 
-運用担当者向けに、`master` へのマージから自宅の k8s の production に反映されるまでの流れと、手での起動、失敗したときの見方、前の版への戻し方を解説する。
+運用担当者向けに、`master` へのマージから自宅の k8s の production に反映されるまでの流れと、production の状態の見方、手での起動、失敗したときの見方、前の版への戻し方を解説する。
 
 ## デプロイの流れ
 
@@ -24,7 +24,37 @@ sequenceDiagram
 - タグは curio のコミットの SHA（40桁）にする
 - デプロイは1つずつ、順番に動く。いまのタグが同じ版か新しい版なら、タグを更新しない
 
-CD が成功するのは、タグの更新までである。クラスタへの反映は [k8s リポジトリの手順](https://github.com/kuroweb/k8s/blob/master/docs/curio.md#リリース)に従って Argo CD で確かめる。
+CD が成功するのは、タグの更新までである。クラスタへの反映は、[production の状態](#production-の状態を見る)で確かめる。反映の順番は [k8s リポジトリのリリースの説明](https://github.com/kuroweb/k8s/blob/master/docs/curio.md#リリース)にある。
+
+## production の状態を見る
+
+リリースの確認と不具合の調査では、MCP の `ai-viewer` で production を直接見る。参照だけができ、変更はできない。登録の仕方と見られるものの一覧は、[k8s リポジトリの ai-viewer の文書](https://github.com/kuroweb/k8s/blob/master/docs/ai-viewer.md)にある。
+
+Application は namespace `argocd` の `curio-production`、ほかはすべて namespace `curio-production` にある。名前とラベルの正本は [k8s リポジトリのマニフェスト](https://github.com/kuroweb/k8s/tree/master/manifests/curio/production)なので、見つからないときはそちらを確かめる。
+
+| 対象 | 名前 | Pod のラベル |
+| --- | --- | --- |
+| api | Deployment `api-deployment` | `server=api` |
+| worker | Deployment `worker-deployment` | `server=worker` |
+| frontend | Deployment `frontend-deployment` | `server=frontend` |
+| DB | Deployment `db-deployment` | `server=db` |
+| マイグレーション | Job `backend-migrate-<backend のタグ>`。前のリリースの Job は消える | `server=backend-migrate` |
+
+### リリースが反映されたか確かめる
+
+1. Application の `Revision` が、CD がタグを更新した k8s リポジトリのコミットかそれより新しく、`Synced` と `Healthy` になっている。Argo CD が変更に気づくまでは、前のリリースのまま `Synced` と `Healthy` が出るので、`Revision` も見る
+2. Job `backend-migrate-<backend のタグ>` が `Complete` になっている
+3. CD が作ったイメージの Deployment で、イメージのタグがデプロイした curio の SHA になり、Pod がすべて Ready になっている。作らなかったイメージのタグは、前の SHA のまま変わらない
+
+### 不具合を調べる
+
+| 調べること | 見るもの |
+| --- | --- |
+| Pod が起動しない、再起動を繰り返す | Pod の状態と再起動の回数、`type=Warning` の Event、再起動する直前のログ（`pods_log` の `previous`） |
+| マイグレーションが失敗した | `server=backend-migrate` の Pod のログ |
+| 過去のエラー、消えた Pod のログ | [VictoriaLogs](https://github.com/kuroweb/k8s/blob/master/docs/logging.md#ログ検索)。`k8s_namespace_name:="curio-production"` で絞る。コンテナの名前は、ラベル `server` の値と同じ |
+
+ログの項目は[本番用のイメージ](production-image.md#ログ)にある。
 
 ## 準備
 
@@ -59,7 +89,7 @@ gh run view <run の ID> --repo kuroweb/curio --log-failed
 | `tailscale/github-action` | Tailscale の OAuth クライアントの期限と、`tag:ci` の権限 |
 | `Build and push images` | ビルドのエラーか、レジストリへの接続。接続なら、レジストリと自宅側の Tailscale が動いているか |
 | `webfactory/ssh-agent`、`Update image tags` | `K8S_DEPLOY_KEY` の登録と書き込みの権限、`GIT_COMMIT_USER` と `GIT_COMMIT_EMAIL` の登録。k8s リポジトリへの push の競合は、5回まで自動でやり直す |
-| CD は成功したが、画面に反映されない | [k8s リポジトリの失敗したときの手順](https://github.com/kuroweb/k8s/blob/master/docs/curio.md#リリースが失敗したとき) |
+| CD は成功したが、画面に反映されない | [反映の確認](#リリースが反映されたか確かめる)で止まっている所を探し、[不具合の調べ方](#不具合を調べる)で原因を見る。Sync のやり直しは [k8s リポジトリの失敗したときの手順](https://github.com/kuroweb/k8s/blob/master/docs/curio.md#リリースが失敗したとき)に従う |
 
 - 一時的な失敗なら、`gh run rerun <run の ID> --repo kuroweb/curio --failed` でやり直す。失敗した変更は次のデプロイに含まれないので、やり直すか、手で起動する
 - **やり直すときに、デバッグログを有効にしない。** ログは公開されていて、Tailscale の端末名と IP が出る
