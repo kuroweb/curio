@@ -24,7 +24,7 @@ model Article {
   @doc("冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない")
   excerpt: string | null;
 
-  @doc("サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている")
+  @doc("サムネイルのパス。null は画像がない")
   thumbnail_url: string | null;
 
   @doc("相手サイトが示した公開日時。間違っていることもある。null は不明")

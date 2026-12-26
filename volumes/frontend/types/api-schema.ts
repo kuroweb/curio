@@ -202,7 +202,7 @@ export interface components {
       url: string | null
       /** @description 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない */
       excerpt: string | null
-      /** @description サムネイルのパス。null は、画像がないか、同じ情報源の複数の記事で使い回されている */
+      /** @description サムネイルのパス。null は画像がない */
       thumbnail_url: string | null
       /**
        * Format: date-time

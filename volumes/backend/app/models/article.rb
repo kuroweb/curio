@@ -3,9 +3,9 @@ class Article < ApplicationRecord
 
   has_one :content, class_name: "ArticleContent", dependent: :restrict_with_exception
   has_one :preview, class_name: "ArticlePreview", dependent: :restrict_with_exception
-  has_one :thumbnail, -> { distinctive.select(:id, :article_id) }, class_name: "ArticleThumbnail",
-                                                                   inverse_of: :article,
-                                                                   dependent: :restrict_with_exception
+  has_one :thumbnail, -> { select(:id, :article_id) }, class_name: "ArticleThumbnail",
+                                                       inverse_of: :article,
+                                                       dependent: :restrict_with_exception
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
   has_many :daily_picks, class_name: "::DailyPick", dependent: :restrict_with_exception
