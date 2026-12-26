@@ -20,6 +20,7 @@ just build-production-image frontend
 | `APP_HOST` | 許可する Host の名前。1つだけ |
 | `DATABASE_URL` | PostgreSQL の接続先 |
 | `SECRET_KEY_BASE` | Rails の秘密鍵。`openssl rand -hex 64` で作る |
+| `DYNAMIC_PROXY_LIST_URL` | プロキシの一覧の URL（[形式](../../../README.md#プロキシを設定する)）。接続情報を含むので、worker にだけ渡し、秘密情報として扱う。ないと取得がすべて失敗する |
 
 backend のイメージは、役割ごとに次のコマンドで動かす。
 

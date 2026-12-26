@@ -3,7 +3,7 @@ x-backend: &backend
   build:
     context: volumes/backend
     dockerfile: ../../containers/backend/Dockerfile
-  environment:
+  environment: &backend-environment
     APP_HOST: localhost
     DB_HOST: db
     DB_USER: curio
@@ -51,6 +51,9 @@ services:
   worker:
     <<: *backend
     command: bin/jobs
+    environment:
+      <<: *backend-environment
+      DYNAMIC_PROXY_LIST_URL: ${DYNAMIC_PROXY_LIST_URL:-}
     depends_on:
       db:
         condition: service_healthy
