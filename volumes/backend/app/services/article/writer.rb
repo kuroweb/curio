@@ -32,7 +32,8 @@ class Article
       attributes = { title: item.title, published_at: item.published_at, first_seen_at: @seen_at }
       return Article.create!(attributes) unless item.normalized_url
 
-      Article.create_with(attributes).find_or_create_by!(normalized_url: item.normalized_url)
+      # ロックせずに読むと、情報源の削除と重なったときに、消える途中の記事に掲載を付けてしまう。
+      Article.lock("FOR KEY SHARE").create_with(attributes).find_or_create_by!(normalized_url: item.normalized_url)
     end
 
     def update_article(article, item)
