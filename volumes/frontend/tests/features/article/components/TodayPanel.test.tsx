@@ -114,12 +114,18 @@ describe('TodayPanel', () => {
     )
   })
 
-  it('情報源はあって記事がなければ、読み込みの失敗と区別して表示すること', async () => {
+  it('情報源はあって対象の記事がなければ、すべての記事へ案内すること', async () => {
     stubApi({ sources: [{ id: 1, name: 'Ruby' }] })
 
     render(<TodayPanel />)
 
     expect(await screen.findByText('今日読む記事はまだありません')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'すべての記事を見る' })).toHaveAttribute(
+      'href',
+      '/article',
+    )
+    expect(screen.queryByRole('link', { name: '情報源を登録する' })).not.toBeInTheDocument()
+    expect(screen.queryByText('今日の分を読み終わりました')).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

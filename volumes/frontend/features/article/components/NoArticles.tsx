@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import Link from 'next/link'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
@@ -13,9 +15,10 @@ const REFRESH_INTERVAL_MS = 60_000
 interface Props {
   title: string
   description: string
+  children?: ReactNode
 }
 
-export function NoArticles({ title, description }: Props) {
+export function NoArticles({ title, description, children }: Props) {
   const { data: sources, error, refresh } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
 
   if (sources === null) {
@@ -38,6 +41,7 @@ export function NoArticles({ title, description }: Props) {
   }
   return (
     <Notice title={title} description={description}>
+      {children}
       <Link href='/source' className='btn'>
         情報源の取得状況を見る
       </Link>

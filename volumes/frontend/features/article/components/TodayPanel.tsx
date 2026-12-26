@@ -87,8 +87,12 @@ export function TodayPanel() {
       {data?.articles.length === 0 && (
         <NoArticles
           title='今日読む記事はまだありません'
-          description='未読の記事が集まると、1分ほどでここに出ます。'
-        />
+          description='この7日以内に公開された未読の記事が見つかると、ここに出ます。'
+        >
+          <Link href='/article' className='btn btn-primary'>
+            すべての記事を見る
+          </Link>
+        </NoArticles>
       )}
       {data && data.articles.length > 0 && (
         <>

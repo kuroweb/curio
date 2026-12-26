@@ -27,6 +27,19 @@ RSpec.describe Article::DailyPick::Selector do
     expect(described_class.call(DailyPick.today, 2)).to eq(quiet_articles.map(&:id))
   end
 
+  it "公開から7日以内の記事だけを選び、公開日がないか未来の記事は、初めて見た日時から数えること" do
+    recent = [
+      create_article(busy, published_at: 7.days.ago, first_seen_at: Time.current),
+      create_article(busy, published_at: nil, first_seen_at: 7.days.ago),
+      create_article(busy, published_at: 1.year.from_now, first_seen_at: 7.days.ago)
+    ]
+    create_article(busy, published_at: 7.days.ago - 1.second, first_seen_at: Time.current)
+    create_article(busy, published_at: nil, first_seen_at: 7.days.ago - 1.second)
+    create_article(busy, published_at: 1.year.from_now, first_seen_at: 7.days.ago - 1.second)
+
+    expect(described_class.call(DailyPick.today, 20)).to match_array(recent.map(&:id))
+  end
+
   it "複数の情報源に載った記事を、1回だけ選ぶこと" do
     shared = article(busy, quiet, hours_ago: 1)
     own = article(busy, hours_ago: 2)
