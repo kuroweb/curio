@@ -33,6 +33,7 @@ flowchart LR
 - [既読](#既読)
 - [冒頭の文章](preview.md#冒頭の文章)
 - [サムネイル](preview.md#サムネイル)
+- [情報源の名前の枠](preview.md#情報源の名前の枠)
 - [記事のページと画像の取得](preview.md#記事のページと画像の取得)
 - [すでにある記事](preview.md#すでにある記事)
 
@@ -66,8 +67,8 @@ flowchart LR
 | 題名を押す（マウスの中央のボタンを含む） | 元のページを新しいタブで開き、既読にする |
 | 右下の「既読にする」「未読に戻す」を押す | 開かずに既読にする、未読に戻す |
 
-- 既読の記事は、題名、冒頭の文章、情報源、日付、サムネイルをまとめて薄くし、サムネイルは白黒にする。もう一度読めるよう、文字は背景とのコントラスト比4.5:1以上に保つ。
-- 「既読にする」「未読に戻す」の位置は、サムネイルの有無や情報源の名前の長さで変えない。押しても動かない。
+- 既読の記事は、題名、冒頭の文章、情報源、日付、サムネイルをまとめて薄くし、サムネイルは白黒にする。サムネイルの代わりの[情報源の名前の枠](preview.md#情報源の名前の枠)も、サムネイルと同じにする。もう一度読めるよう、枠の中を除く文字は背景とのコントラスト比4.5:1以上に保つ。
+- 「既読にする」「未読に戻す」の位置は、冒頭の文章の有無や情報源の名前の長さで変えない。押しても動かない。
 - ブラウザの右クリックや長押しのメニューから開いたときは、既読にならない。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
 - 操作のたびに反応を1件足し、上書きしない。記事には、いま既読かどうかも持つ。2つが食い違わないよう、記事の行をロックし、同じトランザクションで書く。
@@ -125,7 +126,7 @@ flowchart LR
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうかを持つ。情報源の取得が作り、既読の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
-| [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ。使い回しの画像も、見分けるために残す |
+| [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
 | [`daily_picks`](../../development/database/schema/public.daily_picks.md) | 日ごとに選んだ記事と順番を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、今日の記事の選び方が読む |
