@@ -24,6 +24,7 @@ export function SourceForm({ source }: { source?: Source }) {
   const [url, setUrl] = useState(source?.url ?? '')
   const [interval, setInterval] = useState(source?.fetchIntervalMinutes ?? null)
   const [enabled, setEnabled] = useState(source?.enabled ?? true)
+  const [readArticlePages, setReadArticlePages] = useState(source?.readArticlePages ?? true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -38,7 +39,7 @@ export function SourceForm({ source }: { source?: Source }) {
     setSaving(true)
     setError(null)
     try {
-      const body = { name, url, fetchIntervalMinutes: interval, enabled }
+      const body = { name, url, fetchIntervalMinutes: interval, enabled, readArticlePages }
       await (source ? updateSource(source.id, body) : createSource(body))
       router.push('/source')
     } catch (error) {
@@ -98,6 +99,24 @@ export function SourceForm({ source }: { source?: Source }) {
             </option>
           ))}
         </select>
+      </div>
+      <div className='flex items-start gap-3'>
+        <input
+          id='source-read-article-pages'
+          type='checkbox'
+          className='checkbox mt-0.5 checkbox-primary checkbox-sm'
+          aria-describedby='source-read-article-pages-hint'
+          checked={readArticlePages}
+          onChange={(event) => setReadArticlePages(event.target.checked)}
+        />
+        <div>
+          <label htmlFor='source-read-article-pages' className='font-semibold'>
+            記事のページも読む
+          </label>
+          <p id='source-read-article-pages-hint' className='text-sm text-base-content/75'>
+            冒頭の文章か画像が RSS にない新しい記事だけ、ページを1回読んで補います。
+          </p>
+        </div>
       </div>
       <div className='flex items-start gap-3'>
         <input

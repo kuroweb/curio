@@ -9,6 +9,8 @@ export function article(id: number, attributes: Partial<Article> = {}): Article 
     url: `https://example.com/${id}`,
     published_at: '2026-01-02T00:00:00.000Z',
     posted_at: '2026-01-02T00:00:00.000Z',
+    excerpt: null,
+    thumbnail_url: null,
     read: false,
     sources: [{ id: 1, name: 'Ruby' }],
     ...attributes,
