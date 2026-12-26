@@ -12,7 +12,6 @@ enum DatabaseState {
   unavailable,
 }
 
-@doc("稼働状況")
 @extension("additionalProperties", false)
 model Status {
   database: DatabaseState;
@@ -21,9 +20,9 @@ model Status {
   worker_last_processed_at: offsetDateTime | null;
 }
 
-@route("/api/status")
+@route("/api/v1/status")
 interface StatusOperations {
-  @doc("稼働状況を返す。DB に接続できないときも、同じ形の本文を 503 で返す")
+  @doc("503 は DB に接続できないとき")
   @get
   show():
     | {

@@ -15,8 +15,7 @@ module Curio
     config.load_defaults 8.1
     config.api_only = true
 
-    # 決めた名前以外の Host を拒否する。DNS リバインディングで本人のブラウザ経由で届く要求を防ぐ。
-    # 未設定のまま全ての Host を許す状態で動かないよう、APP_HOST がなければ起動に失敗させる。
+    # DNS リバインディングを防ぐ。空だと全ての Host を許してしまうため、APP_HOST がなければ起動に失敗させる。
     config.hosts = [ENV.fetch("APP_HOST")]
     config.middleware.use CrossSiteRequestGuard
 

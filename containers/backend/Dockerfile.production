@@ -24,7 +24,7 @@ FROM base
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /app /app
 
-# コードは root 所有のままにし、実行中に書き込む場所だけを渡す。
+# 実行中のプロセスがコードを書き換えられないよう、書き込む場所だけを渡す。
 RUN useradd --uid 1000 --create-home rails \
   && mkdir -p log tmp \
   && chown -R 1000:1000 log tmp
@@ -32,5 +32,4 @@ USER 1000:1000
 
 ENTRYPOINT ["bin/docker-entrypoint"]
 EXPOSE 3000
-# worker は同じイメージを bin/jobs で起動する。
 CMD ["bundle", "exec", "puma"]

@@ -4,10 +4,10 @@ info:
   version: 0.1.0
 tags: []
 paths:
-  /api/status:
+  /api/v1/status:
     get:
       operationId: StatusOperations_show
-      description: 稼働状況を返す。DB に接続できないときも、同じ形の本文を 503 で返す
+      description: 503 は DB に接続できないとき
       parameters: []
       responses:
         '200':
@@ -43,5 +43,4 @@ components:
           format: date-time
           nullable: true
           description: worker が最後に定期タスクを処理した時刻。まだ処理していないときと、DB に接続できないときは null
-      description: 稼働状況
       additionalProperties: false

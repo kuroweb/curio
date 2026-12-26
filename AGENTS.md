@@ -13,6 +13,39 @@
 - 日時の列はタイムゾーン付きにする（`t.datetime` でそうなる）
 - 使わない抽象化や空のモジュールを先に作らない
 
+## コマンドの実行場所
+
+- 依存の導入、更新、調査、アプリの起動、lint、テストは、下の表のコンテナで行う。ホストで `bundle`・`npm`・`npx`・`rails`・`rspec` などを実行せず、依存を入れない
+- ホストでは、ファイルの編集と検索、Git と GitHub CLI、`just` と Docker Compose を使ってよい
+
+| 対象 | Compose service | コンテナで実行するツール |
+| --- | --- | --- |
+| Next.js / TypeScript | `frontend` | Node.js、npm、npx、Next.js、TypeScript、ESLint、openapi-typescript |
+| Rails の API と、backend 共通の依存とテスト | `api` | Ruby、Bundler、Rails、RSpec、RuboCop、Brakeman |
+| Solid Queue の worker 固有の調査 | `worker` | Ruby、Bundler、Rails（コードは `api` と共通） |
+| API 定義（TypeSpec） | `api-schema`（`just up` では起動しない） | Node.js、npm、TypeSpec |
+
+## コーディング規約
+
+| 触るコード | 読む規約 |
+| --- | --- |
+| `volumes/backend/` | [docs/development/backend/coding-conventions.md](docs/development/backend/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| `volumes/frontend/` | [docs/development/frontend/coding-conventions.md](docs/development/frontend/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| `volumes/api-schema/` | [docs/development/api/coding-conventions.md](docs/development/api/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| migration（`db/migrate`、`schema.rb`） | [docs/development/database/coding-conventions.md](docs/development/database/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| `containers/` | [docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+
+- コードを書く・直す前に、上の表で当たる規約を必ず読み、規約に合う既存実装を見本にする。規約は既存コードや自分の好みより優先し、規約に合わない既存コードを真似しない
+- 規約で決まっていないことや、規約と食い違う依頼は、自分で判断せずに確認する
+- PR を出す前に、変更を規約と突き合わせる
+
+## 変更後チェックリスト
+
+- 変更が対象のコンポーネントに閉じているか
+- 手順や構成に影響があるとき、正本の文書と参照リンクを更新したか
+- 必要なテストか、最低限の動作確認をしたか
+- 監視と運用への影響を確認したか
+
 ## 変更したら確かめること
 
 `just check` で lint、型検査、テストを実行する。API 定義を変えたら `just api-schema`、マイグレーションを足したら `just migrate` も実行する。CI も同じ `just` のコマンドで確かめる。
