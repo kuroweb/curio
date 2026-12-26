@@ -1,0 +1,172 @@
+# 情報源
+
+## 概要
+
+- 記事を集める RSS と Atom の URL を登録し、定期的に取得して記事を貯める機能。
+- 集めた記事は[記事](../article/overview.md)の画面で読む。
+
+## システム構成
+
+```mermaid
+flowchart LR
+    browser(["ブラウザ"])
+    frontend["frontend"]
+    api["api"]
+    worker["worker"]
+    db[("PostgreSQL")]
+    proxylist(["プロキシの一覧の提供元"])
+    proxy(["外部のプロキシ"])
+    sites(["相手サイト"])
+    browser -->|"画面を開く"| frontend
+    browser -->|"API を呼ぶ"| api
+    api -->|"情報源を読み書きし、取得のジョブを入れる"| db
+    worker -->|"ジョブを受け取り、情報源・記事・取得の結果を読み書きする"| db
+    worker -->|"プロキシの一覧を受け取る"| proxylist
+    worker -->|"RSS と Atom を取得する"| proxy
+    proxy --> sites
+```
+
+- ジョブは記事と同じ DB に置く。情報源の変更とジョブの登録を同じトランザクションで確定できる。
+
+## 機能一覧
+
+- [情報源の登録と変更](#情報源の登録と変更)
+- [試し取得](#試し取得)
+- [休止と再開](#休止と再開)
+- [情報源の削除](#情報源の削除)
+- [取得の予定](crawling.md#取得の予定)
+- [フィードの取得](crawling.md#フィードの取得)
+- [プロキシ](crawling.md#プロキシ)
+- [記事の保存](crawling.md#記事の保存)
+- [失敗したとき](crawling.md#失敗したとき)
+- [取得の状況の表示](crawling.md#取得の状況の表示)
+
+## 機能詳細
+
+### 情報源の登録と変更
+
+- 名前、URL、取得間隔、有効かを入力する。取得間隔は「自動」か、30分から24時間までの固定から選ぶ。
+- URL は http か https に限り、ユーザー名とパスワードを含められない。`#` から後ろは除いて保存する。同じ URL は2つ登録できない。
+- 登録では、URL の先が RSS か Atom かを確かめない。先に確かめたいときは[試し取得](#試し取得)を使う。
+- 登録した情報源は、1分以内に取得のジョブを入れる。
+
+変更は次のように効く。
+
+| 変えた項目 | 動き |
+| --- | --- |
+| 名前 | 表示だけが変わる |
+| URL | 取得の状況を消し、有効なら1分以内に取り直す。前の URL から集めた記事は残る。前の URL を取得している途中なら、その記事は保存しない |
+| 取得間隔 | 最後の成功から数えて、次回の予定を決め直す。まだ成功していないときと、失敗が続いているときは、次の取得のあとから使う |
+
+### 試し取得
+
+- 「試しに取得する」を押すと、入力中の URL を worker が取得し、読み取れた件数と、先頭20件までの題名を表示する。情報源と記事は保存しない。
+- 画面は、結果が出るまで繰り返し問い合わせる。90秒待っても終わらなければ、worker を確かめるよう案内する。
+- 取得の仕方と制限は、[定期的な取得](crawling.md#フィードの取得)と同じである。同じ相手サイトへの接続を30秒より長く待つときは、待たずに失敗とし、何分後に試せばよいかを示す。
+- 結果は1日を過ぎると消える。
+
+### 休止と再開
+
+- 休止すると取得を止める。集めた記事は残り、記事の画面でも読める。
+- 再開すると、休止前の次回の予定に戻る。予定の時刻を過ぎていれば、1分以内に取得する。
+
+### 情報源の削除
+
+- 削除の前に、一緒に消える記事と残る記事の件数を示して確認する。取り消せない。
+- その情報源だけから集めた記事を、本文、既読の記録、「今日」に選んだ記録と一緒に消す。ほかの情報源にも載った記事は残す。
+- 取得した応答と取得の履歴も消す。
+- 記事の識別子も残さないので、同じ情報源を登録し直すと、フィードに残っている記事が未読で戻る。
+- 削除の間は、記事の表全体への書き込みを止める。記事の保存や別の情報源の削除と重なっても、デッドロックや消し残しを起こさないためである。
+
+## 画面一覧
+
+| 画面 | パス | 役割 |
+| --- | --- | --- |
+| 情報源 | `/source` | 情報源を登録した順に並べ、取得の状況を見る。今すぐ取得、休止、再開、削除をする |
+| 情報源の登録 | `/source/new` | 情報源を登録する。試しに取得する |
+| 情報源の変更 | `/source/<id>` | 情報源の設定を変える。試しに取得する |
+
+## 画面遷移図
+
+```mermaid
+flowchart LR
+    header(["ヘッダー"])
+    today(["今日・すべての記事"])
+    list["情報源"]
+    new["情報源の登録"]
+    edit["情報源の変更"]
+    header -->|"「情報源」"| list
+    today -->|"情報源がないとき「情報源を登録する」"| new
+    today -->|"記事がないとき「情報源の取得状況を見る」"| list
+    list -->|"「情報源を登録する」"| new
+    list -->|"「変更」"| edit
+    new -->|"「登録する」「キャンセル」"| list
+    edit -->|"「変更する」「キャンセル」"| list
+```
+
+- ヘッダーは、どの画面にも表示する。
+
+## API一覧
+
+| API | 役割 |
+| --- | --- |
+| [`GET /api/v1/source/sources`](../../development/api/schema/README.md#get-apiv1sourcesources) | 情報源の画面と、記事の画面の絞り込みの選択肢で、一覧を読む |
+| [`POST /api/v1/source/sources`](../../development/api/schema/README.md#post-apiv1sourcesources) | 情報源を登録する |
+| [`GET /api/v1/source/sources/{id}`](../../development/api/schema/README.md#get-apiv1sourcesourcesid) | 情報源の変更の画面で、いまの設定を読む |
+| [`PATCH /api/v1/source/sources/{id}`](../../development/api/schema/README.md#patch-apiv1sourcesourcesid) | 情報源の設定を変える。休止と再開にも使う |
+| [`DELETE /api/v1/source/sources/{id}`](../../development/api/schema/README.md#delete-apiv1sourcesourcesid) | 情報源を削除する |
+| [`GET /api/v1/source/sources/{id}/deletion_preview`](../../development/api/schema/README.md#get-apiv1sourcesourcesiddeletion_preview) | 削除の確認で、消える記事と残る記事の件数を読む |
+| [`POST /api/v1/source/sources/{id}/fetch`](../../development/api/schema/README.md#post-apiv1sourcesourcesidfetch) | 「今すぐ取得」で、取得のジョブを入れる |
+| [`POST /api/v1/source/trial_fetches`](../../development/api/schema/README.md#post-apiv1sourcetrial_fetches) | 試し取得のジョブを入れる |
+| [`GET /api/v1/source/trial_fetches/{id}`](../../development/api/schema/README.md#get-apiv1sourcetrial_fetchesid) | 試し取得の結果を読む |
+
+## テーブル一覧
+
+| テーブル | 役割 |
+| --- | --- |
+| [`sources`](../../development/database/schema/public.sources.md) | 情報源の設定と、いまの取得の状況を持つ |
+| [`sites`](../../development/database/schema/public.sites.md) | 相手サイトに次に接続してよい時刻を持つ。取得と試し取得が読み書きする |
+| [`fetch_results`](../../development/database/schema/public.fetch_results.md) | 取得した応答を残す。画面には出さない |
+| [`fetch_histories`](../../development/database/schema/public.fetch_histories.md) | 取得の1回ごとの結果を残す。画面には出さない |
+| [`trial_fetches`](../../development/database/schema/public.trial_fetches.md) | 試し取得の結果を持つ |
+| [`entries`](../../development/database/schema/public.entries.md) | どの情報源にどの記事が載ったかを持つ。取得が書き、記事の画面も読む |
+
+取得が保存する記事のテーブルは、[記事のテーブル一覧](../article/overview.md#テーブル一覧)にある。
+
+```mermaid
+erDiagram
+  sources {
+    bigint id PK
+    text url
+  }
+  sites {
+    bigint id PK
+    string host
+  }
+  fetch_results {
+    bigint id PK
+    bigint source_id FK
+  }
+  fetch_histories {
+    bigint id PK
+    bigint source_id FK
+  }
+  trial_fetches {
+    bigint id PK
+    text url
+  }
+  entries {
+    bigint id PK
+    bigint source_id FK
+    bigint article_id FK
+  }
+  articles {
+    bigint id PK
+  }
+  sources ||--o{ fetch_results : "has many"
+  sources ||--o{ fetch_histories : "has many"
+  sources ||--o{ entries : "has many"
+  articles ||--o{ entries : "has many"
+  sites |o..o{ sources : "外部キーのない、URL のホスト名での対応"
+  sites |o..o{ trial_fetches : "外部キーのない、URL のホスト名での対応"
+```
