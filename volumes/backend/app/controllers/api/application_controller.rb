@@ -20,7 +20,8 @@ module Api
     end
 
     def internal_server_error(exception)
-      logger.error("Internal Server Error. exception: #{exception.full_message}")
+      # 本番では JsonLog::RequestLogger が、要求のログに例外を入れる。
+      logger.error("Internal Server Error. exception: #{exception.full_message}") unless Rails.env.production?
       render json: build_error_json(503, "サーバーでエラーが起きました", []), status: :service_unavailable
     end
 

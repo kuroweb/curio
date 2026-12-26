@@ -30,7 +30,7 @@ function databaseItem({ database }: Status): Item {
 }
 
 function workerItem({ database, workerLastProcessedAt }: Status, checkedAt: number): Item {
-  const name = '収集の処理（worker）'
+  const name = '取得の処理（worker）'
   if (database === 'unavailable') return { name, state: '確認できません', healthy: false }
   if (workerLastProcessedAt === null) return { name, state: 'まだ処理していません', healthy: false }
 

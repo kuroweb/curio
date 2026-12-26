@@ -120,6 +120,10 @@ describe('TodayPanel', () => {
     render(<TodayPanel />)
 
     expect(await screen.findByText('今日読む記事はまだありません')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '情報源の取得の状況を見る' })).toHaveAttribute(
+      'href',
+      '/source',
+    )
     expect(screen.getByRole('link', { name: 'すべての記事を見る' })).toHaveAttribute(
       'href',
       '/article',
