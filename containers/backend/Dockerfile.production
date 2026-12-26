@@ -21,6 +21,10 @@ RUN bundle exec bootsnap precompile -j 1 --gemfile app/ lib/ config/
 
 FROM base
 
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends libvips-tools \
+  && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /app /app
 
