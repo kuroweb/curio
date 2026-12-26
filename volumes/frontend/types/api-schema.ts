@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-  '/api/status': {
+  '/api/v1/status': {
     parameters: {
       query?: never
       header?: never

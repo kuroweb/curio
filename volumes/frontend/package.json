@@ -12,6 +12,7 @@
     "generate:api-types": "openapi-typescript ../api-schema/generated/openapi.yaml -o types/api-schema.ts && prettier --write types/api-schema.ts"
   },
   "dependencies": {
+    "camelcase-keys": "10.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

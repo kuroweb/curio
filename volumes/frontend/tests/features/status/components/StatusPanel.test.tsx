@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
-import type { Status } from '@/features/status/api/types'
 import { StatusPanel } from '@/features/status/components/StatusPanel'
+import type { components } from '@/types/api-schema'
 
-function stubStatus(body: Status, status = 200) {
+function stubStatus(body: components['schemas']['Status.Status'], status = 200) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => Response.json(body, { status })),
@@ -42,6 +42,18 @@ test('API がエラーを返したら接続できないことを表示するこ�
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => new Response('Bad Gateway', { status: 502 })),
+  )
+
+  render(<StatusPanel />)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('API に接続できません')
+})
+
+test('503 でも想定外の例外なら API に接続できないことを表示すること', async () => {
+  const error = { code: 503, message: 'Internal Server Error.', details: [] }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ error }, { status: 503 })),
   )
 
   render(<StatusPanel />)

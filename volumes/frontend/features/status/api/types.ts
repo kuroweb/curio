@@ -1,3 +1,3 @@
-import type { components } from '@/types/api-schema'
+import type { ApiSchema } from '@/lib/api-schema'
 
-export type Status = components['schemas']['Status.Status']
+export type Status = ApiSchema<'Status.Status'>

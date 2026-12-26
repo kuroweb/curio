@@ -4,7 +4,7 @@ info:
   version: 0.1.0
 tags: []
 paths:
-  /api/status:
+  /api/v1/status:
     get:
       operationId: StatusOperations_show
       description: 503 は DB に接続できないとき

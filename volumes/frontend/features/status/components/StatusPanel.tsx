@@ -15,8 +15,8 @@ const DATABASE_LABELS: Record<Status['database'], string> = {
 
 function workerLabel(status: Status): string {
   if (status.database === 'unavailable') return '確認できません'
-  if (status.worker_last_processed_at === null) return 'まだ処理していません'
-  return new Date(status.worker_last_processed_at).toLocaleString('ja-JP')
+  if (status.workerLastProcessedAt === null) return 'まだ処理していません'
+  return new Date(status.workerLastProcessedAt).toLocaleString('ja-JP')
 }
 
 export function StatusPanel() {
