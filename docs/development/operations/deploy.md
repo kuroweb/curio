@@ -30,7 +30,7 @@ CD が成功するのは、タグの更新までである。クラスタへの�
 
 リリースの確認と不具合の調査では、MCP の `ai-viewer` で production を直接見る。参照だけができ、変更はできない。登録の仕方と見られるものの一覧は、[k8s リポジトリの ai-viewer の文書](https://github.com/kuroweb/k8s/blob/master/docs/ai-viewer.md)にある。
 
-Application は namespace `argocd` の `curio-production`、ほかはすべて namespace `curio-production` にある。
+Application は namespace `argocd` の `curio-production`、ほかはすべて namespace `curio-production` にある。名前とラベルの正本は [k8s リポジトリのマニフェスト](https://github.com/kuroweb/k8s/tree/master/manifests/curio/production)なので、見つからないときはそちらを確かめる。
 
 | 対象 | 名前 | Pod のラベル |
 | --- | --- | --- |
