@@ -47,7 +47,7 @@ export function ArticleItem({ article, onReadChange }: Props) {
   return (
     <li id={`article-${id}`} tabIndex={-1} className='py-3'>
       <div
-        className={`relative flex items-start gap-3 sm:gap-4 ${read ? 'text-base-content/62 dark:text-base-content/55' : ''}`}
+        className={`relative flex items-start gap-3 sm:gap-4 ${read ? 'text-(--color-read-content)' : ''}`}
       >
         <div className='min-w-0 flex-1'>
           {url !== null && isWebUrl(url) ? (
