@@ -1,7 +1,7 @@
 # curio
 
 自分が興味のある情報を集めて選別する、開発者本人だけが使うキュレーションサービス。
-いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「今日」と「すべての記事」の画面で読める。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
+いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「今日」と「すべての記事」の画面で読める。LLM を設定すると、「今日」は重要度で組んだ新聞のような紙面になる。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
 
 ## 起動する
 
@@ -52,6 +52,23 @@ docker compose up -d
 - `docker compose config` は値を表示するので、出力を人に見せない
 - プロキシの選び方と、使えないときの動きは[情報源の取得](docs/features/source/crawling.md#プロキシ)にある
 
+## LLM を設定する
+
+「今日」の[紙面](docs/features/article/edition.md)は、LLM が組む。設定しなくても動き、「今日」は新着順になる。
+
+1. `.env` に次の変数を書く
+
+   | 変数 | 内容 |
+   | --- | --- |
+   | `ANTHROPIC_API_KEY` | Anthropic の API キー |
+   | `LLM_DAILY_LIMIT_USD` | 1日に使ってよい費用（米ドル）。`1` のように数で書く |
+   | `EDITION_FIELDS` | 任意。重要度を判断する分野を `<分野>、<分野>` のように書く。なければ、LLM が候補の記事から読み取る |
+
+2. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
+
+- API を呼ぶと費用がかかる。1日の上限額のほかに、Anthropic の管理画面でも支出の上限を設定する
+- 上限額が小さいと、候補が多い日に組めない。目安は[費用の試算](docs/concept.md#費用の試算)にある
+
 ## 使う
 
 1. http://localhost:8480/source で、RSS か Atom の URL を[情報源](docs/features/source/overview.md)として登録する。1分以内に最初の取得が始まる
@@ -66,6 +83,7 @@ flowchart LR
   proxy -->|それ以外| frontend["frontend（Next.js）"]
   api --> db[("db（PostgreSQL 18）")]
   worker["worker（Solid Queue）"] --> db
+  worker --> llm["Anthropic の API"]
   worker --> crawl_proxy["外部のプロキシ"] --> feeds["RSS・Atom・記事のページ・画像"]
 ```
 
