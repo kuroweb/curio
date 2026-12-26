@@ -43,19 +43,28 @@ setup:
         printf '\nCURIO_PORT=%s\n' "$port" >> .env
     fi
 
-    if ! grep -qs '^COMPOSE_PROJECT_NAME=curio-' .env; then
+    if [ -z "$(just _worktree-project)" ]; then
         name=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
-        printf '\nCOMPOSE_PROJECT_NAME=curio-%s\n' "$name" >> .env
+        # 日本語だけのディレクトリ名では name が空になる。
+        printf '\nCOMPOSE_PROJECT_NAME=curio-%s\n' "${name:-$$}" >> .env
+    fi
+
+_worktree-project:
+    #!/bin/sh
+    # .env に環境名がないと、Compose はディレクトリ名を使う。
+    if grep -qs COMPOSE_PROJECT_NAME .env; then
+        docker compose config | sed -n 's/^name: \(curio-..*\)/\1/p'
     fi
 
 archive:
     #!/bin/sh
     set -eu
-    if ! [ -f .git ] || ! grep -s '^COMPOSE_PROJECT_NAME=' .env | tail -n 1 | grep -q '=curio-'; then
+    project=$(just _worktree-project)
+    if [ ! -f .git ] || [ -z "$project" ]; then
         echo 'archive: setup をした作業ツリーではないので、何も消さない' >&2
         exit 1
     fi
-    docker compose down -v --remove-orphans
+    docker compose -p "$project" down -v --remove-orphans
 
 orphans:
     #!/bin/sh
