@@ -57,10 +57,9 @@ class Article
       end
 
       def fetch_thumbnail
-        original = fetch(@preview.image_url, IMAGE_REQUEST).body
-        thumbnail = { image: Thumbnail::Converter.call(original), original_digest: Digest::SHA256.hexdigest(original) }
+        image = Thumbnail::Converter.call(fetch(@preview.image_url, IMAGE_REQUEST).body)
         save(next_fetch_at: nil, last_error: nil) do
-          ArticleThumbnail.find_or_initialize_by(article_id: @preview.article_id).update!(thumbnail)
+          ArticleThumbnail.find_or_initialize_by(article_id: @preview.article_id).update!(image:)
         end
       end
 

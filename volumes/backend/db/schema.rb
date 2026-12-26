@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000014) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000015) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -36,10 +36,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000014) do
     t.index ["next_fetch_at"], name: "index_article_previews_on_next_fetch_at"
   end
 
-  create_table "article_thumbnails", comment: "記事のサムネイル。使い回しの画像も、見分けるために残す", force: :cascade do |t|
+  create_table "article_thumbnails", comment: "記事のサムネイル", force: :cascade do |t|
     t.bigint "article_id", null: false, comment: "画像を示した記事"
     t.binary "image", null: false, comment: "縮小した WebP の画像"
-    t.string "original_digest", null: false, comment: "縮小する前の画像の SHA-256（16進）"
+    t.string "original_digest", default: "", null: false, comment: "縮小する前の画像の SHA-256（16進）。空文字は記録していない"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["article_id"], name: "index_article_thumbnails_on_article_id", unique: true

@@ -2,7 +2,7 @@ RSpec.describe "/api/v1/article/articles/:article_id/thumbnail", type: :request 
   let(:article) { create_article(create_source) }
 
   it "GET は、一覧が返すパスで画像を返し、ブラウザに保存させること" do
-    ArticleThumbnail.create!(article:, image: "RIFF", original_digest: "a")
+    ArticleThumbnail.create!(article:, image: "RIFF")
     get "/api/v1/article/articles"
     assert_schema_conform(200)
 
