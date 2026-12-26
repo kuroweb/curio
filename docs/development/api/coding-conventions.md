@@ -14,7 +14,7 @@ API を追加・変更する開発者と AI エージェント向けに、TypeSp
 
 ## モデルに `@extension("additionalProperties", false)` を付ける
 
-実装が契約にない項目を返すと、committee が検出する。`...Record<never>` は `additionalProperties: { not: {} }` を出力するので使わない。
+実装が API スキーマにない項目を返すと、committee が検出する。`...Record<never>` は `additionalProperties: { not: {} }` を出力するので使わない。
 
 ## レスポンスの項目は省略可能（`?`）にせず、null を返す項目は `| null` にする
 

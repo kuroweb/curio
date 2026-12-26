@@ -20,6 +20,7 @@ model Status {
   worker_last_processed_at: offsetDateTime | null;
 }
 
+@tag("Status")
 @route("/api/v1/status")
 interface StatusOperations {
   @doc("503 は DB に接続できないとき")

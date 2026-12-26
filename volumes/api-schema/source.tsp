@@ -120,6 +120,7 @@ model CreateTrialFetchRequest {
   url: FeedUrl;
 }
 
+@tag("Source")
 @route("/api/v1/source/sources")
 interface SourceOperations {
   @get
@@ -171,6 +172,7 @@ interface SourceOperations {
     | Common.NotFound;
 }
 
+@tag("Source")
 @route("/api/v1/source/trial_fetches")
 interface TrialFetchOperations {
   @doc("取得は非同期に行う。結果は返した id で読む")

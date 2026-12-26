@@ -1,7 +1,7 @@
 # curio
 
 自分が興味のある情報を集めて選別する、開発者本人だけが使うキュレーションサービス。
-いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を「今日」と「すべての記事」の画面で読める。構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
+いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を「今日」と「すべての記事」の画面で読める。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
 
 ## 起動する
 
@@ -44,40 +44,18 @@ docker compose up -d
 
 ## プロキシを設定する
 
-相手サイトへの取得は、試しの取得やリダイレクト先も含めて、すべてプロキシを通す。設定するまで、取得はすべて失敗する。
+相手サイトへの取得は、試し取得やリダイレクト先も含めて、すべてプロキシを通す。設定するまで、取得はすべて失敗する。
 
 1. `.env` に `DYNAMIC_PROXY_LIST_URL=<プロキシの一覧の URL>` を書く。一覧は、1行に `host:port:username:password` を1つ書いたテキストにする
 2. `just up` を実行する。値が変わったときは、worker が作り直される
 
-- 一覧は worker のメモリに1日持ち、その中から無作為に選ぶ。つながらなければ、別の行のプロキシで合計3つまで試す。相手サイトがエラーを返したときは、取り直さない
-- プロキシを使えないときは、相手サイトに直接つながずに失敗する。理由は「プロキシ」で始まる文で表示し、10分後に取り直す
 - `docker compose config` は値を表示するので、出力を人に見せない
+- プロキシの選び方と、使えないときの動きは[情報源の取得](docs/features/source/crawling.md#プロキシ)にある
 
-## 情報源を登録する
+## 使う
 
-http://localhost:8480/source で、RSS か Atom の URL を登録する。登録した情報源は、1分以内に worker が最初の取得を行う。
-
-| やること | 動き |
-| --- | --- |
-| 試しに取得する | 登録する前に取得し、読み取れた件数と先頭20件の題名を表示する。情報源と記事は保存しない |
-| 取得間隔を決める | 自動では、最近の投稿の頻度から30分〜24時間の間で決める。固定もできる |
-| 休止する | 取得を止める。集めた記事は残す |
-| 今すぐ取得 | 次の予定を待たずに取得する。同じ相手サイトへの接続は1つずつ、10秒以上空ける |
-| 削除 | 消える記事の件数を確かめてから消す。その情報源だけから集めた記事と既読の記録も消え、ほかの情報源にも載った記事は残る |
-
-- 相手サイトの失敗では、理由を表示し、次の取得まで待つ時間を最大7日まで延ばしていく。成功すると元の間隔に戻る
-- 自宅ネットワーク、Tailscale、コンテナの中などのアドレスには接続しない。手元で立てたサーバーの RSS も登録はできるが、取得は失敗する
-
-## 記事を読む
-
-| 画面 | 動き |
-| --- | --- |
-| 今日 | 公開から7日以内の未読の記事から、日本時間の1日ごとに最大20件を worker が選ぶ。情報源ごとに順番に取り、20件に満たない間は毎分足す。読んでも入れ替わらない |
-| すべての記事 | 新着順に50件ずつ読み込む。情報源と未読での絞り込みは URL に残る |
-
-- 題名を押すと、元のページを新しいタブで開き、既読にする。右の丸印で、開かずに既読にする、未読に戻すこともできる
-- ブラウザの右クリックや長押しのメニューから開いたときは、既読にならない
-- 公開日がないか未来の記事は、curio が初めて見た日時で並べ、「〇月〇日に取得」と表示する
+1. http://localhost:8480/source で、RSS か Atom の URL を[情報源](docs/features/source/overview.md)として登録する。1分以内に最初の取得が始まる
+2. http://localhost:8480 の「今日」で、その日に読む分の[記事](docs/features/article/overview.md)を読む。残りは「すべての記事」にある
 
 ## 構成
 
@@ -95,9 +73,9 @@ flowchart LR
 | --- | --- |
 | `volumes/frontend` | Next.js の画面 |
 | `volumes/backend` | Rails の API とジョブ。api と worker は同じイメージを別のコマンドで動かす |
-| `volumes/api-schema` | TypeSpec で書いた API 定義。`generated/` は生成物 |
-| `containers` | 開発用の `Dockerfile`、本番用の `Dockerfile.production`、nginx の設定 |
-| `docs` | 構想、コーディング規約、開発と運用の手順 |
+| `volumes/api-schema` | TypeSpec で書いた API スキーマ。`generated/` は生成物 |
+| `containers` | 開発用の `Dockerfile`、本番用の `Dockerfile.production`、nginx と tbls の設定 |
+| `docs` | 機能、構想、コーディング規約、開発と運用の手順 |
 
 ジョブはアプリと同じ DB に置く。定期タスクは `volumes/backend/config/recurring.yml` に書く。
 
@@ -105,11 +83,12 @@ flowchart LR
 
 | やること | コマンド |
 | --- | --- |
-| lint、型検査、テストをまとめて実行する | `just check` |
+| lint、型検査、テスト、テーブル定義の文書の照合をまとめて実行する | `just check` |
 | backend の lint、脆弱性の検査、テスト | `just rubocop-backend`、`just brakeman-backend`、`just rspec-backend` |
 | frontend の lint、型検査、テスト | `just lint-frontend`、`just typecheck-frontend`、`just test-frontend` |
 | マイグレーションを適用し、`schema.rb` を更新する | `just migrate` |
-| API 定義を変えたあと、OpenAPI と TypeScript の型を作り直す | `just api-schema` |
+| API スキーマを変えたあと、OpenAPI、TypeScript の型、[API の一覧](docs/development/api/schema-generation.md)を作り直す | `just api-schema` |
+| マイグレーションを足したあと、[テーブル定義の文書](docs/development/database/schema-generation.md)を作り直す | `just table-docs` |
 | Gemfile や package.json を変えたあと、依存を入れ直して起動する | `just reinstall` |
 
 テストは対象を絞れる（例: `just rspec-backend spec/requests`、`just test-frontend tests/features/status/components/StatusPanel.test.tsx`）。
@@ -119,20 +98,12 @@ CI は同じコマンドに加えて、[本番用のイメージ](docs/developme
 | 確かめること | コマンド |
 | --- | --- |
 | `schema.rb` が、最初から適用したマイグレーションと一致する | `just check-schema-backend` |
-| 生成物が API 定義と一致する | `just check-api-schema` |
+| 生成物が API スキーマと一致する | `just check-api-schema` |
 
 ## 文書の一覧
 
 | 知りたいこと | 文書 |
 | --- | --- |
-| 構想、設計の決めごと、今後の予定 | [concept.md](docs/concept.md) |
+| 機能、設計、開発、運用の文書の一覧 | [文書の索引](docs/overview.md) |
+| プロジェクトの用語 | [GLOSSARY.md](GLOSSARY.md) |
 | 必ず守る制約、コマンドの実行場所、変更後の確認 | [AGENTS.md](AGENTS.md) |
-| コンポーネントをまたぐ名前、コメント、テストの説明文の決まり | [共通のコーディング規約](docs/development/common/coding-conventions.md) |
-| Rails の API とジョブの書き方 | [backend のコーディング規約](docs/development/backend/coding-conventions.md) |
-| Next.js の画面の書き方 | [frontend のコーディング規約](docs/development/frontend/coding-conventions.md) |
-| TypeSpec での API の定義の仕方 | [API の定義ルール](docs/development/api/coding-conventions.md) |
-| テーブルとカラムの定義の仕方 | [DB の定義ルール](docs/development/database/coding-conventions.md) |
-| 作業ツリーごとの環境の準備と片付け | [作業ツリーで並列に開発する](docs/development/orca/worktree.md) |
-| 変更の API が 403 を返す条件と、`curl` での試し方 | [他サイトからの操作への守り](docs/development/backend/request-protection.md) |
-| PR の自動レビューの起動条件と準備 | [PR の自動レビュー](docs/development/cicd/code-review.md) |
-| 本番用のイメージの作り方と動かし方 | [本番用のイメージ](docs/development/operations/production-image.md) |

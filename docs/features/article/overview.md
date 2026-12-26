@@ -1,0 +1,151 @@
+# 記事
+
+## 概要
+
+- [情報源](../source/overview.md)から集めた記事を読む機能。
+- 「今日」に、1日に読む分を最大20件に絞って出す。残りは「すべての記事」で読む。
+- 記事の本文は画面に出さず、題名から元のページを開いて読む。
+
+## システム構成
+
+```mermaid
+flowchart LR
+    browser(["ブラウザ"])
+    frontend["frontend"]
+    api["api"]
+    worker["worker"]
+    db[("PostgreSQL")]
+    page(["元のページ"])
+    browser -->|"画面を開く"| frontend
+    browser -->|"API を呼ぶ"| api
+    browser -->|"題名を押して開く"| page
+    api -->|"記事を読み、既読を記録する"| db
+    worker -->|"今日の記事を選ぶ"| db
+```
+
+## 機能一覧
+
+- [今日](#今日)
+- [すべての記事](#すべての記事)
+- [既読](#既読)
+
+## 機能詳細
+
+### 今日
+
+- その日に読む分の記事を、選んだ順に表示する。残りの件数と、既読の件数も表示する。
+- 日付は日本時間で区切る。前の日の分は表示しない。
+- 全部読むと、ほかの未読の記事へ案内する。
+- 画面を開いている間は、1分ごとに読み直す。
+
+#### 選び方
+
+- worker が毎分、その日の分が20件に満たなければ、足りない分を選んで足す。条件に合う記事が少ない日は、20件にならない。
+- 選ぶのは、公開から7日以内の未読の記事だけである。日時の決め方は[公開日時と並び](#公開日時と並び)のとおり。
+- 1つの情報源で埋まらないよう、情報源ごとに順番に取る。同じ番なら、新しい記事を先にする。
+- 一度選んだ記事は、読んでも、新しい記事が来ても入れ替えない。読み終わりが分かるようにするためである。情報源の削除で記事が消えたときは、空いた分を足す。
+
+### すべての記事
+
+- 集めた記事を新着順に表示する。50件ずつ、「続きを読み込む」で足す。
+- 情報源と「未読だけ」で絞り込める。条件は URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。
+- 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
+- 続きは、最後に表示した記事の位置から読む。読み進める間に記事が増えても、抜けや重なりが出ないようにするためである。
+
+### 既読
+
+| 操作 | 動き |
+| --- | --- |
+| 題名を押す（マウスの中央のボタンを含む） | 元のページを新しいタブで開き、既読にする |
+| 右の丸印を押す | 開かずに既読にする。既読なら未読に戻す |
+
+- ブラウザの右クリックや長押しのメニューから開いたときは、既読にならない。
+- 保存に失敗すると、元の表示に戻し、理由を表示する。
+- 操作のたびに反応を1件足し、上書きしない。記事には、いま既読かどうかも持つ。2つが食い違わないよう、記事の行をロックし、同じトランザクションで書く。
+
+## 画面一覧
+
+| 画面 | パス | 役割 |
+| --- | --- | --- |
+| 今日 | `/` | 今日読む分の記事を読む |
+| すべての記事 | `/article` | 集めた記事を新着順に読む。情報源と未読で絞り込む |
+
+## 画面遷移図
+
+```mermaid
+flowchart LR
+    header(["ヘッダー"])
+    today["今日"]
+    all["すべての記事"]
+    page(["元のページ"])
+    source(["情報源"])
+    new(["情報源の登録"])
+    header -->|"「今日」"| today
+    header -->|"「すべての記事」"| all
+    today -->|"読み終わったとき「ほかの未読の記事」、記事がないとき「すべての記事を見る」"| all
+    today -->|"題名"| page
+    all -->|"題名"| page
+    today -->|"記事がないとき「情報源の取得状況を見る」"| source
+    all -->|"記事がないとき「情報源の取得状況を見る」"| source
+    today -->|"情報源がないとき「情報源を登録する」"| new
+    all -->|"情報源がないとき「情報源を登録する」"| new
+```
+
+- ヘッダーは、どの画面にも表示する。
+
+## ビジネスルール
+
+### 公開日時と並び
+
+- 新着順の並びと「公開から7日以内」の判定には、相手サイトが示した公開日時を使う。公開日時がないか、curio が初めて見た日時より後なら、初めて見た日時を使う。
+- 初めて見た日時を使った記事は、画面に「〇月〇日に取得」と表示する。
+
+## API一覧
+
+| API | 役割 |
+| --- | --- |
+| [`GET /api/v1/article/daily_pick`](../../development/api/schema/README.md#get-apiv1articledaily_pick) | 「今日」で、今日読む分の記事を読む |
+| [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
+| [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
+
+## テーブル一覧
+
+| テーブル | 役割 |
+| --- | --- |
+| [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうかを持つ。情報源の取得が作り、既読の操作が書き換える |
+| [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には出さない |
+| [`daily_picks`](../../development/database/schema/public.daily_picks.md) | 日ごとに選んだ記事と順番を持つ |
+| [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
+| [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、今日の記事の選び方が読む |
+
+```mermaid
+erDiagram
+  articles {
+    bigint id PK
+  }
+  article_contents {
+    bigint id PK
+    bigint article_id FK
+  }
+  daily_picks {
+    bigint id PK
+    bigint article_id FK
+  }
+  reactions {
+    bigint id PK
+    bigint article_id FK
+  }
+  entries {
+    bigint id PK
+    bigint source_id FK
+    bigint article_id FK
+  }
+  sources {
+    bigint id PK
+  }
+  articles ||--o| article_contents : "has one"
+  articles ||--o{ daily_picks : "has many"
+  articles ||--o{ reactions : "has many"
+  articles ||--o{ entries : "has many"
+  sources ||--o{ entries : "has many"
+```

@@ -2,7 +2,11 @@ openapi: 3.0.0
 info:
   title: curio API
   version: 0.1.0
-tags: []
+tags:
+  - name: Article
+  - name: Feedback
+  - name: Source
+  - name: Status
 paths:
   /api/v1/article/articles:
     get:
@@ -44,6 +48,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
   /api/v1/article/daily_pick:
     get:
       operationId: DailyPickOperations_show
@@ -55,6 +61,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.DailyPick'
+      tags:
+        - Article
   /api/v1/feedback/reactions:
     post:
       operationId: ReactionOperations_create
@@ -79,6 +87,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Feedback
       requestBody:
         required: true
         content:
@@ -96,6 +106,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.SourceList'
+      tags:
+        - Source
     post:
       operationId: SourceOperations_create
       description: 409 は同じ URL が登録済みのとき
@@ -119,6 +131,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
       requestBody:
         required: true
         content:
@@ -148,6 +162,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
     patch:
       operationId: SourceOperations_update
       description: 409 は同じ URL が登録済みのとき
@@ -183,6 +199,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
       requestBody:
         required: true
         content:
@@ -208,6 +226,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
   /api/v1/source/sources/{id}/deletion_preview:
     get:
       operationId: SourceOperations_deletion_preview
@@ -232,6 +252,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
   /api/v1/source/sources/{id}/fetch:
     post:
       operationId: SourceOperations_fetch
@@ -262,6 +284,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
   /api/v1/source/trial_fetches:
     post:
       operationId: TrialFetchOperations_create
@@ -280,6 +304,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
       requestBody:
         required: true
         content:
@@ -310,6 +336,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
   /api/v1/status:
     get:
       operationId: StatusOperations_show
@@ -328,6 +356,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status.Status'
+      tags:
+        - Status
 components:
   schemas:
     Article.Article:

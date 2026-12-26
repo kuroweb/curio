@@ -1,14 +1,17 @@
+x-db-connection: &db-connection
+  DB_HOST: db
+  DB_USER: curio
+  # 手元の DB だけで使うので、公開リポジトリに書いてよい。
+  DB_PASSWORD: development-only
+
 x-backend: &backend
   image: ${COMPOSE_PROJECT_NAME}-backend
   build:
     context: volumes/backend
     dockerfile: ../../containers/backend/Dockerfile
   environment: &backend-environment
+    <<: *db-connection
     APP_HOST: localhost
-    DB_HOST: db
-    DB_USER: curio
-    # 手元の DB だけで使うので、公開リポジトリに書いてよい。
-    DB_PASSWORD: development-only
   volumes:
     - ./volumes/backend:/app
     - ./volumes/api-schema/generated:/api-schema/generated:ro
@@ -81,6 +84,19 @@ services:
     volumes:
       - ./volumes/api-schema:/app
       - /app/node_modules
+      - ./docs/development/api/schema:/docs
+
+  tbls:
+    profiles: [tools]
+    build:
+      context: containers/tbls
+    environment: *db-connection
+    working_dir: /work
+    volumes:
+      - ./:/work
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db:

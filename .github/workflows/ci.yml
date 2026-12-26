@@ -61,6 +61,9 @@ jobs:
           just-version: 1.57.0
       - name: Generate and check diff
         run: just check-api-schema
+      - name: Check table docs
+        if: ${{ !cancelled() }}
+        run: just check-table-docs
 
   production_image:
     runs-on: ubuntu-24.04
