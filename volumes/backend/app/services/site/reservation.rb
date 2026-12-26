@@ -2,13 +2,18 @@ class Site
   class Reservation
     MIN_INTERVAL = 10.seconds
     LEASE_PERIOD = 1.minute
+    # 前の接続にかかる時間の分だけ、最短間隔より広く空ける。
+    TURN_INTERVAL = 15.seconds
+    MAX_WAIT_FOR_TURN = 5.minutes
 
+    # turn_at は割り当てた順番の時刻。相手サイトが長く接続を断っていて、順番を割り当てなければ nil。
     class UnavailableError < StandardError
-      attr_reader :available_at
+      attr_reader :available_at, :turn_at
 
-      def initialize(available_at)
+      def initialize(available_at:, turn_at:)
         @available_at = available_at
-        super("相手サイトに接続できるのは #{available_at.iso8601} 以降です")
+        @turn_at = turn_at
+        super("相手サイトに接続できるのは #{(turn_at || available_at).iso8601} 以降です")
       end
     end
 
@@ -16,14 +21,27 @@ class Site
       now = Time.current
       Site.insert({ host:, next_available_at: now }, unique_by: :host) # rubocop:disable Rails/SkipsModelValidations -- 同時に作っても1行にする
       site = Site.find_by!(host:)
-      site.with_lock do
+      unavailable = site.with_lock do
         available_at = [site.next_available_at, site.leased_until].compact.max
-        raise UnavailableError, available_at if available_at > now
+        next wait_for(site, available_at) if available_at > now
 
         site.update!(leased_until: now + LEASE_PERIOD)
+        nil
       end
+      raise unavailable if unavailable
+
       new(site)
     end
+
+    # 待つ処理をすべて同じ時刻に動かすと、1つを除いて待ち直しになるので、時刻をずらす。
+    def self.wait_for(site, available_at)
+      return UnavailableError.new(available_at:, turn_at: nil) if available_at > MAX_WAIT_FOR_TURN.from_now
+
+      turn_at = [available_at, site.last_turn_at&.+(TURN_INTERVAL)].compact.max
+      site.update!(last_turn_at: turn_at)
+      UnavailableError.new(available_at:, turn_at:)
+    end
+    private_class_method :wait_for
 
     def initialize(site)
       @site_id = site.id

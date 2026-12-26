@@ -20,7 +20,7 @@ RSpec.describe Source::Crawling::SyncJob do
     described_class.perform_now(source.id)
 
     expect(SolidQueue::Job.sole.scheduled_at).to eq(10.seconds.from_now)
-    expect(source.reload).to have_attributes(fetch_queued_at: Time.current, failure_count: 0)
+    expect(source.reload).to have_attributes(fetch_queued_at: 10.seconds.from_now, failure_count: 0)
     expect(a_request(:any, /.*/)).not_to have_been_made
   end
 

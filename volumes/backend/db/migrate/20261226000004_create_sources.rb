@@ -7,7 +7,7 @@ class CreateSources < ActiveRecord::Migration[8.1]
       t.integer :fetch_interval_minutes, comment: "固定した取得間隔（分）。NULL は投稿頻度から自動で決める"
       t.boolean :enabled, null: false, default: true, comment: "false は休止中"
       t.datetime :next_fetch_at, null: false
-      t.datetime :fetch_queued_at, comment: "終わっていない取得のジョブを登録した時刻。NULL は待っている取得がない"
+      t.datetime :fetch_queued_at, comment: "終わっていない取得のジョブが動く予定の時刻。NULL は待っている取得がない"
       t.datetime :last_succeeded_at, comment: "いまの URL で最後に取得に成功した時刻。変更がなかった取得も含む"
       t.integer :item_count, comment: "最後に読み取れた件数。NULL は、いまの URL で読み取れたことがない"
       t.integer :new_item_count, comment: "最後に成功した取得での新着の件数"

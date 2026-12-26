@@ -5,13 +5,13 @@ class Source
         new(...).call
       end
 
-      def initialize(source, next_fetch_at)
+      def initialize(source, attributes)
         @source = source
-        @next_fetch_at = next_fetch_at
+        @attributes = attributes
       end
 
       def call
-        @source.with_lock { @source.update!(next_fetch_at: @next_fetch_at, fetch_queued_at: nil) }
+        @source.with_lock { @source.update!(@attributes) }
       end
     end
   end

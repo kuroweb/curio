@@ -18,9 +18,10 @@ class TrialFetch
       runner = Runner.new(trial_fetch)
       Timeout.timeout(TIME_LIMIT) { runner.call }
     rescue Site::Reservation::UnavailableError => e
-      return retry_job(wait_until: e.available_at) if e.available_at <= MAX_WAIT.from_now
+      available_at = e.turn_at || e.available_at
+      return retry_job(wait_until: available_at) if available_at <= MAX_WAIT.from_now
 
-      runner.fail_with("相手サイトへの接続を控えています。約#{((e.available_at - Time.current) / 60).ceil}分後に試してください")
+      runner.fail_with("相手サイトへの接続を控えています。約#{((available_at - Time.current) / 60).ceil}分後に試してください")
     rescue StandardError
       runner.fail_with("想定外のエラーで取得できませんでした")
       raise

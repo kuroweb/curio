@@ -75,6 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
     t.string "host", null: false
     t.datetime "next_available_at", null: false, comment: "次に接続してよい時刻"
     t.datetime "leased_until", comment: "接続中の処理が使える期限。NULL は接続中でない"
+    t.datetime "last_turn_at", comment: "接続を待つ処理に最後に割り当てた順番の時刻。NULL は割り当てたことがない"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["host"], name: "index_sites_on_host", unique: true
@@ -237,7 +238,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000007) do
     t.integer "fetch_interval_minutes", comment: "固定した取得間隔（分）。NULL は投稿頻度から自動で決める"
     t.boolean "enabled", default: true, null: false, comment: "false は休止中"
     t.datetime "next_fetch_at", null: false
-    t.datetime "fetch_queued_at", comment: "終わっていない取得のジョブを登録した時刻。NULL は待っている取得がない"
+    t.datetime "fetch_queued_at", comment: "終わっていない取得のジョブが動く予定の時刻。NULL は待っている取得がない"
     t.datetime "last_succeeded_at", comment: "いまの URL で最後に取得に成功した時刻。変更がなかった取得も含む"
     t.integer "item_count", comment: "最後に読み取れた件数。NULL は、いまの URL で読み取れたことがない"
     t.integer "new_item_count", comment: "最後に成功した取得での新着の件数"
