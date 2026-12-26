@@ -15,6 +15,8 @@
 - Claude Action の `allowed_bots` でも `dependabot[bot]` を明示的に許可する。
 - `kuroweb/ai-manifest` の `gh-pr-review-ci` と `code-reviewing` スキルを runner にインストールし、Opus が PR の説明と差分をレビューする。claude.yml の応答も Opus で動く。
 - レビュー結果は `claude[bot]` が PR のコメントと、差分へのインラインコメントに投稿する。同じ PR で次のレビューが始まった場合、実行中のレビューをキャンセルする。
+- レビューは、ファイルの編集も commit・push もしない。`--disallowedTools` で禁じている。
+- workflow を変える PR（Dependabot が Action の版を上げる PR など）は、自動レビューが飛ばされるので、手動で起動する。
 - `issue_comment` の workflow はデフォルトブランチの定義で動く。手動の起動の変更は master へのマージ後に反映される。
 
 事前にリポジトリへ [Claude GitHub App](https://github.com/apps/claude) をインストールする。Action は `github_token` を渡さず、この App のインストールトークンで投稿する。ジョブの `id-token: write` はそのトークン取得に使う。Settings → Secrets and variables → Actions に `CLAUDE_CODE_OAUTH_TOKEN` を登録する。Dependabot が起動した workflow では Actions secrets を参照できないため、Settings → Secrets and variables → Dependabot にも同名のトークンを登録する。
