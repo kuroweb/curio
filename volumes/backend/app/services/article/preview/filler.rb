@@ -7,13 +7,18 @@ class Article
         new(...).call
       end
 
-      # 選んだ直後に、情報源と一緒に消された記事は除かれる。
+      # 情報源の取得と逆の順で行を作るとデッドロックするので、1件ずつ確定する。
       def call
+        Article.where.missing(:preview).order(id: :desc).limit(BATCH_SIZE).ids.each { |id| fill(id) }
+      end
+
+      private
+
+      # 選んだ直後に、情報源と一緒に消された記事は除く。
+      def fill(id)
         Article.transaction do
-          articles = Article.where.missing(:preview).order(id: :desc).limit(BATCH_SIZE)
-          articles.lock("FOR KEY SHARE OF articles").preload(:content).each do |article|
-            Writer.call(article, body: article.content&.body, image_url: nil)
-          end
+          article = Article.lock("FOR KEY SHARE").find_by(id:)
+          Writer.call(article, body: article.content&.body, image_url: nil) if article
         end
       end
     end
