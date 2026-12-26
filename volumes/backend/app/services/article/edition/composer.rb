@@ -39,7 +39,7 @@ class Article
       def reserve(reserved_usd, prompt_version)
         @edition.with_lock do
           next if @edition.settled? || calling?
-          next change_status(:failed) if @edition.llm_calls.count >= MAX_ATTEMPTS
+          next change_status(:failed) if exhausted?
           next change_status(:limit_reached) if spent_usd + reserved_usd > Llm::DailyLimit.usd
 
           @edition.composing!
@@ -49,6 +49,10 @@ class Article
 
       def calling?
         @edition.llm_calls.exists?(finished_at: nil, created_at: CALL_LEASE.ago..)
+      end
+
+      def exhausted?
+        @edition.llm_calls.count >= MAX_ATTEMPTS
       end
 
       def spent_usd
@@ -83,6 +87,7 @@ class Article
       def fail_call(llm_call, error)
         Rails.logger.warn("紙面を組めませんでした: #{error}")
         llm_call.update!(error:, finished_at: Time.current)
+        @edition.with_lock { change_status(:failed) if exhausted? && !@edition.settled? && !calling? }
         nil
       end
     end

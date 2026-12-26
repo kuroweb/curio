@@ -123,11 +123,26 @@ RSpec.describe Article::Edition::Composer do
     add_article
     request = stub_llm(llm_error(529), llm_message("{}", stop_reason: "max_tokens"), llm_message("{"))
 
-    5.times { described_class.call }
+    2.times { described_class.call }
+    expect(edition).to be_composing
+    described_class.call
+    expect(edition.reload).to be_failed
+    described_class.call
 
-    expect(edition).to be_failed
     expect(request).to have_been_requested.times(3)
     expect(edition.llm_calls.order(:id).pluck(:cost_usd)).to eq([0, BigDecimal("0.007"), BigDecimal("0.007")])
+  end
+
+  it "3回目の失敗でも、ほかの呼び出しの途中なら、あきらめないこと" do
+    add_article
+    stub_request(:post, LlmHelper::MESSAGES_URL).to_return do
+      2.times { edition.llm_calls.create!(model: "a", prompt_version: "a", reserved_usd: 0.1) }
+      llm_error(529)
+    end
+
+    described_class.call
+
+    expect(edition.reload).to be_composing
   end
 
   it "あきらめた日の記事を、次の紙面の候補にすること" do
