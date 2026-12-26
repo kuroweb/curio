@@ -60,7 +60,7 @@ archive:
     #!/bin/sh
     set -eu
     project=$(just _worktree-project)
-    if [ ! -f .git ] || [ -z "$project" ]; then
+    if [ ! -f .git ] || [ -L .env ] || [ -z "$project" ]; then
         echo 'archive: setup をした作業ツリーではないので、何も消さない' >&2
         exit 1
     fi
