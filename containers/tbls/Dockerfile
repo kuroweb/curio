@@ -1,1 +1,1 @@
-FROM ghcr.io/k1low/tbls:v1.97.0
+FROM ghcr.io/k1low/tbls:v1.98.0
