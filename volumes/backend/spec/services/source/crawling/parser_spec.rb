@@ -25,6 +25,29 @@ RSpec.describe Source::Crawling::Parser do
     expect(item).to have_attributes(identifier: "guid:urn:1", url: "https://example.com/1", title: "題名", body: "本文")
   end
 
+  it "画像と分かる要素の URL だけを、画像として読み取ること" do
+    elements = {
+      '<enclosure url="/a" type="image/png" length="1"/>' => "https://example.com/a",
+      '<enclosure url="/a.png?v=1" type="false" length="0"/>' => "https://example.com/a.png?v=1",
+      '<enclosure url="/a.mp3" type="audio/mpeg" length="1"/>' => nil,
+      '<media:thumbnail url="/t.jpg"/><media:content url="/c.jpg"/>' => "https://example.com/t.jpg",
+      '<media:content url="/c" medium="image"/>' => "https://example.com/c",
+      '<media:content url="/c.jpg?w=1"/>' => "https://example.com/c.jpg?w=1",
+      '<media:content url="/c.mp4" type="video/mp4"/>' => nil,
+      '<media:content url="/c"/>' => nil,
+      "" => nil
+    }
+    namespace = 'xmlns:media="http://search.yahoo.com/mrss/"'
+
+    elements.each do |element, url|
+      rss = "<rss version=\"2.0\" #{namespace}><channel><item><title>a</title>#{element}</item></channel></rss>"
+      atom = "<feed xmlns=\"http://www.w3.org/2005/Atom\" #{namespace}><entry><title>a</title>#{element}</entry></feed>"
+
+      expect(parse(rss).first.image_url).to eq(url)
+      expect(parse(atom).first.image_url).to eq(url) unless element.include?("enclosure")
+    end
+  end
+
   it "UTF-8 以外の文字コードの RSS を読み取ること" do
     xml = rss(rss_item(1, title: "日本語")).sub("UTF-8", "EUC-JP").encode("EUC-JP")
 
