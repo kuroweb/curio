@@ -30,6 +30,10 @@ RSpec.describe JsonLog::Formatter do
   {
     "https://user:pass@example.com/feed" => "https://[FILTERED]@example.com/feed",
     "postgres://curio:p/a@ss@db/curio に接続できません" => "postgres://[FILTERED]@db/curio に接続できません",
+    "https://user@mail.example:pass@example.com/feed" => "https://[FILTERED]@example.com/feed",
+    "https://token@example.com/feed" => "https://[FILTERED]@example.com/feed",
+    "redis://:pass@example.com/0" => "redis://[FILTERED]@example.com/0",
+    "https://example.com/@user/feed" => "https://example.com/@user/feed",
     "https://example.com/feed?token=secret&a=1 を読めません" => "https://example.com/feed?[FILTERED] を読めません",
     "https://example.com/feed#secret" => "https://example.com/feed?[FILTERED]",
     "https://example.com/feed" => "https://example.com/feed"

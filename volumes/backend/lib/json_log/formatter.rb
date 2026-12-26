@@ -7,8 +7,8 @@ module JsonLog
   class Formatter < ::Logger::Formatter
     CONTEXT_KEYS = %i[request_id job job_id].freeze
     MASK = "[FILTERED]".freeze
-    # パスワードの中の「/」や「@」を取りこぼさないよう、空白までの最後の「@」より前をすべて消す。
-    URL_CREDENTIALS = %r{(?<=://)\S*@}
+    # パスワードの中の「/」や「@」を取りこぼさないよう、「:」があれば、空白までの最後の「@」より前をすべて消す。
+    URL_CREDENTIALS = %r{(?<=://)[^\s/]*(?::\S*)?@}
     URL_QUERY = %r{(://[^\s?#]*)[?#]\S*}
 
     def call(severity, time, _progname, message)
