@@ -11,6 +11,7 @@
   --color-base-200: oklch(96.5% 0.004 90);
   --color-base-300: oklch(90% 0.006 90);
   --color-base-content: oklch(24% 0.012 260);
+  --color-read-content: color-mix(in oklab, var(--color-base-content) 62%, transparent);
   --color-primary: oklch(44% 0.11 250);
   --color-primary-content: oklch(98% 0.01 250);
   --color-secondary: oklch(44% 0.03 260);
@@ -45,6 +46,7 @@
   --color-base-200: oklch(25% 0.014 260);
   --color-base-300: oklch(33% 0.016 260);
   --color-base-content: oklch(92% 0.006 260);
+  --color-read-content: color-mix(in oklab, var(--color-base-content) 55%, transparent);
   --color-primary: oklch(78% 0.1 245);
   --color-primary-content: oklch(20% 0.04 250);
   --color-secondary: oklch(78% 0.02 260);

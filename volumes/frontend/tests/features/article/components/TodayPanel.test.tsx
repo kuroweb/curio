@@ -93,6 +93,7 @@ describe('TodayPanel', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('見つかりません')
     expect(screen.getByText('残り 1件')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '既読にする: 記事1' })).toBeInTheDocument()
   })
 
   it.each(['javascript:alert(1)', 'data:text/html,a', null])(
