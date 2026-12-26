@@ -4,6 +4,91 @@
  */
 
 export interface paths {
+  '/api/v1/source/sources': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['SourceOperations_index']
+    put?: never
+    /** @description 409 は同じ URL が登録済みのとき */
+    post: operations['SourceOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/source/sources/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['SourceOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** @description 409 は同じ URL が登録済みのとき */
+    patch: operations['SourceOperations_update']
+    trace?: never
+  }
+  '/api/v1/source/sources/{id}/fetch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description 次の予定を待たずに取得する。取得を待っている間は何もしない。400 は休止中のとき */
+    post: operations['SourceOperations_fetch']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/source/trial_fetches': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description 取得は非同期に行う。結果は返した id で読む */
+    post: operations['TrialFetchOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/source/trial_fetches/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 作ってから1日で消える */
+    get: operations['TrialFetchOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/status': {
     parameters: {
       query?: never
@@ -25,6 +110,116 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    'Common.Error': {
+      error: components['schemas']['Common.ErrorDetail']
+    }
+    'Common.ErrorDetail': {
+      /**
+       * Format: int32
+       * @description HTTP ステータスと同じ値
+       */
+      code: number
+      message: string
+      details: unknown[]
+    }
+    'Source.CreateSourceRequest': {
+      name: components['schemas']['Source.SourceName']
+      url: components['schemas']['Source.FeedUrl']
+      /**
+       * Format: int32
+       * @description 取得間隔（分）。null は投稿頻度から自動で決める
+       * @default null
+       */
+      fetch_interval_minutes: number | null
+      /** @default true */
+      enabled: boolean
+    }
+    'Source.CreateTrialFetchRequest': {
+      url: components['schemas']['Source.FeedUrl']
+    }
+    /** @description http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する */
+    'Source.FeedUrl': string
+    'Source.Source': {
+      /** Format: int64 */
+      id: number
+      name: string
+      url: string
+      /**
+       * Format: int32
+       * @description 取得間隔（分）。null は投稿頻度から自動で決める
+       */
+      fetch_interval_minutes: number | null
+      /** @description false は休止中 */
+      enabled: boolean
+      /** @description 登録済みの取得が終わっていないか */
+      fetching: boolean
+      /**
+       * Format: date-time
+       * @description 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る
+       */
+      next_fetch_at: string
+      /**
+       * Format: date-time
+       * @description いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない
+       */
+      last_succeeded_at: string | null
+      /**
+       * Format: int32
+       * @description 最後に読み取れた件数。null は、いまの URL で読み取れたことがない
+       */
+      item_count: number | null
+      /**
+       * Format: int32
+       * @description 最後に読み取れた取得での新着の件数。変更がなければ 0
+       */
+      new_item_count: number | null
+      /** @description 最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか */
+      all_items_new: boolean
+      /**
+       * Format: int32
+       * @description 連続で失敗した回数
+       */
+      failure_count: number
+      /** @description 最後の取得が失敗した理由。null は失敗していない */
+      last_error: string | null
+    }
+    'Source.SourceList': {
+      /** @description 登録した順 */
+      sources: components['schemas']['Source.Source'][]
+    }
+    /** @description 前後の空白を除いて保存する */
+    'Source.SourceName': string
+    /** @description 登録前の試し取得。情報源と記事は保存しない */
+    'Source.TrialFetch': {
+      /** Format: int64 */
+      id: number
+      url: string
+      /**
+       * Format: date-time
+       * @description null は終わっていない
+       */
+      finished_at: string | null
+      /**
+       * Format: int32
+       * @description 読み取れた件数。null は終わっていないか、失敗した
+       */
+      item_count: number | null
+      /** @description 読み取れた記事の題名。先頭の20件まで */
+      titles: string[]
+      /** @description 失敗した理由。null は失敗していない */
+      error: string | null
+    }
+    /** @description 省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する */
+    'Source.UpdateSourceRequest': {
+      name?: components['schemas']['Source.SourceName']
+      url?: components['schemas']['Source.FeedUrl']
+      /**
+       * Format: int32
+       * @description 取得間隔（分）。null は投稿頻度から自動で決める
+       */
+      fetch_interval_minutes?: number | null
+      enabled?: boolean
+    }
     /**
      * @description DB に接続できるか
      * @enum {string}
@@ -47,6 +242,256 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  SourceOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.SourceList']
+        }
+      }
+    }
+  }
+  SourceOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Source.CreateSourceRequest']
+      }
+    }
+    responses: {
+      /** @description The request has succeeded and a new resource has been created as a result. */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.Source']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description The request conflicts with the current state of the server. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SourceOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.Source']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SourceOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Source.UpdateSourceRequest']
+      }
+    }
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.Source']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description The request conflicts with the current state of the server. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SourceOperations_fetch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has been accepted for processing, but processing has not yet completed. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.Source']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  TrialFetchOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Source.CreateTrialFetchRequest']
+      }
+    }
+    responses: {
+      /** @description The request has been accepted for processing, but processing has not yet completed. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.TrialFetch']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  TrialFetchOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.TrialFetch']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
   StatusOperations_show: {
     parameters: {
       query?: never

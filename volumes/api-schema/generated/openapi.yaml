@@ -4,6 +4,188 @@ info:
   version: 0.1.0
 tags: []
 paths:
+  /api/v1/source/sources:
+    get:
+      operationId: SourceOperations_index
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.SourceList'
+    post:
+      operationId: SourceOperations_create
+      description: 409 は同じ URL が登録済みのとき
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.Source'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Source.CreateSourceRequest'
+  /api/v1/source/sources/{id}:
+    get:
+      operationId: SourceOperations_show
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.Source'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+    patch:
+      operationId: SourceOperations_update
+      description: 409 は同じ URL が登録済みのとき
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.Source'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Source.UpdateSourceRequest'
+  /api/v1/source/sources/{id}/fetch:
+    post:
+      operationId: SourceOperations_fetch
+      description: 次の予定を待たずに取得する。取得を待っている間は何もしない。400 は休止中のとき
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '202':
+          description: The request has been accepted for processing, but processing has not yet completed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.Source'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+  /api/v1/source/trial_fetches:
+    post:
+      operationId: TrialFetchOperations_create
+      description: 取得は非同期に行う。結果は返した id で読む
+      parameters: []
+      responses:
+        '202':
+          description: The request has been accepted for processing, but processing has not yet completed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.TrialFetch'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Source.CreateTrialFetchRequest'
+  /api/v1/source/trial_fetches/{id}:
+    get:
+      operationId: TrialFetchOperations_show
+      description: 作ってから1日で消える
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.TrialFetch'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
   /api/v1/status:
     get:
       operationId: StatusOperations_show
@@ -24,6 +206,202 @@ paths:
                 $ref: '#/components/schemas/Status.Status'
 components:
   schemas:
+    Common.Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          $ref: '#/components/schemas/Common.ErrorDetail'
+      additionalProperties: false
+    Common.ErrorDetail:
+      type: object
+      required:
+        - code
+        - message
+        - details
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: HTTP ステータスと同じ値
+        message:
+          type: string
+        details:
+          type: array
+          items: {}
+      additionalProperties: false
+    Source.CreateSourceRequest:
+      type: object
+      required:
+        - name
+        - url
+      properties:
+        name:
+          $ref: '#/components/schemas/Source.SourceName'
+        url:
+          $ref: '#/components/schemas/Source.FeedUrl'
+        fetch_interval_minutes:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 30
+          maximum: 1440
+          description: 取得間隔（分）。null は投稿頻度から自動で決める
+          default: null
+        enabled:
+          type: boolean
+          default: true
+      additionalProperties: false
+    Source.CreateTrialFetchRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          $ref: '#/components/schemas/Source.FeedUrl'
+      additionalProperties: false
+    Source.FeedUrl:
+      type: string
+      minLength: 1
+      maxLength: 2000
+      description: http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する
+    Source.Source:
+      type: object
+      required:
+        - id
+        - name
+        - url
+        - fetch_interval_minutes
+        - enabled
+        - fetching
+        - next_fetch_at
+        - last_succeeded_at
+        - item_count
+        - new_item_count
+        - all_items_new
+        - failure_count
+        - last_error
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        url:
+          type: string
+        fetch_interval_minutes:
+          type: integer
+          format: int32
+          nullable: true
+          description: 取得間隔（分）。null は投稿頻度から自動で決める
+        enabled:
+          type: boolean
+          description: false は休止中
+        fetching:
+          type: boolean
+          description: 登録済みの取得が終わっていないか
+        next_fetch_at:
+          type: string
+          format: date-time
+          description: 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る
+        last_succeeded_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない
+        item_count:
+          type: integer
+          format: int32
+          nullable: true
+          description: 最後に読み取れた件数。null は、いまの URL で読み取れたことがない
+        new_item_count:
+          type: integer
+          format: int32
+          nullable: true
+          description: 最後に読み取れた取得での新着の件数。変更がなければ 0
+        all_items_new:
+          type: boolean
+          description: 最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか
+        failure_count:
+          type: integer
+          format: int32
+          description: 連続で失敗した回数
+        last_error:
+          type: string
+          nullable: true
+          description: 最後の取得が失敗した理由。null は失敗していない
+      additionalProperties: false
+    Source.SourceList:
+      type: object
+      required:
+        - sources
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source.Source'
+          description: 登録した順
+      additionalProperties: false
+    Source.SourceName:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: 前後の空白を除いて保存する
+    Source.TrialFetch:
+      type: object
+      required:
+        - id
+        - url
+        - finished_at
+        - item_count
+        - titles
+        - error
+      properties:
+        id:
+          type: integer
+          format: int64
+        url:
+          type: string
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: null は終わっていない
+        item_count:
+          type: integer
+          format: int32
+          nullable: true
+          description: 読み取れた件数。null は終わっていないか、失敗した
+        titles:
+          type: array
+          items:
+            type: string
+          description: 読み取れた記事の題名。先頭の20件まで
+        error:
+          type: string
+          nullable: true
+          description: 失敗した理由。null は失敗していない
+      description: 登録前の試し取得。情報源と記事は保存しない
+      additionalProperties: false
+    Source.UpdateSourceRequest:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/Source.SourceName'
+        url:
+          $ref: '#/components/schemas/Source.FeedUrl'
+        fetch_interval_minutes:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 30
+          maximum: 1440
+          description: 取得間隔（分）。null は投稿頻度から自動で決める
+        enabled:
+          type: boolean
+      description: 省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する
+      additionalProperties: false
     Status.DatabaseState:
       type: string
       enum:
