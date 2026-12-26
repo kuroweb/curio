@@ -29,10 +29,7 @@ module Api
         end
 
         def deletion_preview
-          source = ::Source.find(params.expect(:id))
-          deleted = ::Article.only_in_source(source.id).count
-          kept = ::Article.in_source(source.id).count - deleted
-          render json: { deleted_article_count: deleted, kept_article_count: kept }
+          render json: ::Source::Aggregation::DeletionPreview.call(::Source.find(params.expect(:id)))
         end
 
         def fetch
