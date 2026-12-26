@@ -46,7 +46,7 @@ git の作業ツリーごとに、コンテナ、DB、ポートが分かれる�
 
 | 変数 | 値 |
 | --- | --- |
-| `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない。`curio-` で始まらない値があれば、この値に変える |
+| `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。ディレクトリ名は小文字にし、英数字、`_`、`-` だけを残す。何も残らなければ、代わりに番号を付ける。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない。`curio-` で始まらない値があれば、この値に変える |
 | `CURIO_PORT` | 8481 から順に、本体、他の作業ツリー、起動中のアプリが使っていない番号 |
 
 作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `just setup` を実行する。just がないときは、`.env` に上の2つを手で書く。
@@ -98,9 +98,9 @@ flowchart LR
 | API 定義を変えたあと、OpenAPI と TypeScript の型を作り直す | `just api-schema` |
 | Gemfile や package.json を変えたあと、依存を入れ直して起動する | `just reinstall` |
 
-テストは対象を絞れる（例: `just rspec-backend spec/requests`、`just test-frontend tests/StatusPanel.test.tsx`）。
+テストは対象を絞れる（例: `just rspec-backend spec/requests`、`just test-frontend tests/features/status/components/StatusPanel.test.tsx`）。
 
-CI は同じコマンドに加えて、次の2つを実行する。どちらもファイルを作り直して git の差分を見るので、手元ではコミットしたあとに実行する。
+CI は同じコマンドに加えて、[本番用のイメージ](#本番用のイメージ)の作成と、次の2つを実行する。次の2つは、どちらもファイルを作り直して git の差分を見るので、手元ではコミットしたあとに実行する。
 
 | 確かめること | コマンド |
 | --- | --- |
