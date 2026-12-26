@@ -61,7 +61,7 @@ describe('SourceList', () => {
 
     render(<SourceList />)
 
-    expect(await screen.findByText(/連続2回.*HTTP 404/)).toBeInTheDocument()
+    expect(await screen.findByText(/相手サイトの失敗が連続2回.*HTTP 404/)).toBeInTheDocument()
     expect(screen.getByText(/取りこぼした記事/)).toBeInTheDocument()
   })
 

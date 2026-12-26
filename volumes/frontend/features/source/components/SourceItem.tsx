@@ -87,7 +87,8 @@ export function SourceItem({ source, onChange, onDelete }: Props) {
       {source.lastError !== null && (
         <p className='mt-3 text-sm wrap-anywhere text-error'>
           取得に失敗しています
-          {source.failureCount > 0 && `（連続${source.failureCount}回）`}: {source.lastError}
+          {source.failureCount > 0 && `（相手サイトの失敗が連続${source.failureCount}回）`}:{' '}
+          {source.lastError}
         </p>
       )}
       {source.allItemsNew && (
