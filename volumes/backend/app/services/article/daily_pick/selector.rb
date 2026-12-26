@@ -1,8 +1,6 @@
 class Article
   module DailyPick
     class Selector
-      MAX_AGE = 7.days
-
       def self.call(...)
         new(...).call
       end
@@ -22,7 +20,7 @@ class Article
       private
 
       def rank(source_id)
-        articles = Article.unread.in_source(source_id).where(posted_at: MAX_AGE.ago..).where.not(id: picked_ids)
+        articles = Article.unread.recent.in_source(source_id).where.not(id: picked_ids)
         articles.newest_first.limit(@limit).select(:id, :posted_at).each_with_index.map do |article, index|
           [picked_counts.fetch(source_id, 0) + index, article]
         end

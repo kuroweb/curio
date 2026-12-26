@@ -10,6 +10,14 @@ fill_daily_picks:
   class: Article::DailyPick::FillJob
   schedule: every minute
 
+fill_article_previews:
+  class: Article::Preview::FillJob
+  schedule: every minute
+
+enqueue_article_preview_sync:
+  class: Article::Crawling::EnqueueSyncPreviewJob
+  schedule: every minute
+
 clean_fetch_results:
   class: FetchResult::CleanJob
   schedule: every day at 3:27am
