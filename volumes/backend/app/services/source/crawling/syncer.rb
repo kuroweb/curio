@@ -2,6 +2,7 @@ class Source
   module Crawling
     class Syncer
       EMPTY_LIMIT = 3
+      PROXY_RETRY_INTERVAL = 10.minutes
 
       def self.call(...)
         new(...).call
@@ -19,6 +20,8 @@ class Source
         save_result(document) if changed
         items = Parser.call(document) if changed
         record { succeed(document, items) }
+      rescue ProxyError => e
+        fail_by_proxy(e.message)
       rescue Error => e
         fail_with(e.message, retry_at: e.retry_at)
       end
@@ -82,6 +85,14 @@ class Source
         @source.assign_attributes(failure_count: @source.failure_count + 1, last_error: message)
         @source.next_fetch_at = [Time.current + Interval.call(@source), retry_at].compact.max
         add_history("failed", error: message, **counts)
+      end
+
+      # 相手サイトの失敗ではないので、連続で失敗した回数に数えず、次回までの間隔も延ばさない。
+      def fail_by_proxy(message)
+        record do
+          @source.assign_attributes(last_error: message, next_fetch_at: PROXY_RETRY_INTERVAL.from_now)
+          add_history("failed", error: message)
+        end
       end
 
       def add_history(result, **attributes)

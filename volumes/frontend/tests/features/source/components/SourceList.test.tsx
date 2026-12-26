@@ -65,6 +65,16 @@ describe('SourceList', () => {
     expect(screen.getByText(/取りこぼした記事/)).toBeInTheDocument()
   })
 
+  it('プロキシの失敗だけのときは、連続の回数を付けずに理由を表示すること', async () => {
+    stubApi([{ ...SOURCE, last_error: 'プロキシに接続できませんでした' }])
+
+    render(<SourceList />)
+
+    expect(
+      await screen.findByText('取得に失敗しています: プロキシに接続できませんでした'),
+    ).toBeInTheDocument()
+  })
+
   it('0件のときは、読み込みの失敗と区別して表示すること', async () => {
     stubApi([])
 

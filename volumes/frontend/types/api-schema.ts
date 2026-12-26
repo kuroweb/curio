@@ -315,7 +315,7 @@ export interface components {
       all_items_new: boolean
       /**
        * Format: int32
-       * @description 連続で失敗した回数
+       * @description 連続で失敗した回数。プロキシの失敗は数えない
        */
       failure_count: number
       /** @description 最後の取得が失敗した理由。null は失敗していない */

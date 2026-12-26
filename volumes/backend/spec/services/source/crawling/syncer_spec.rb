@@ -5,6 +5,7 @@ RSpec.describe Source::Crawling::Syncer do
 
   before do
     stub_resolver
+    stub_proxies
     travel_to(now)
   end
 
@@ -82,6 +83,18 @@ RSpec.describe Source::Crawling::Syncer do
     expect(sync).to have_attributes(failure_count: 2, next_fetch_at: now + 2.hours)
     expect(source.fetch_histories.pluck(:result)).to eq(%w[failed failed])
     expect(sync).to have_attributes(failure_count: 0, next_fetch_at: now + 1.hour, last_error: nil)
+  end
+
+  it "プロキシの失敗は、連続で失敗した回数を変えず、10分後に取り直すこと" do
+    source.update!(failure_count: 6)
+    allow(Source::Crawling::Proxy::List.instance).to receive(:sample)
+      .and_raise(Source::Crawling::ProxyError, "プロキシが未設定です")
+
+    2.times do
+      expect(sync).to have_attributes(failure_count: 6, next_fetch_at: now + 10.minutes, fetch_queued_at: nil,
+                                      last_error: "プロキシが未設定です")
+    end
+    expect(source.fetch_histories.pluck(:result, :error)).to eq([%w[failed プロキシが未設定です]] * 2)
   end
 
   it "429 の Retry-After が通常の間隔より長ければ、それまで待つこと" do

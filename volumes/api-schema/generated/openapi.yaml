@@ -585,7 +585,7 @@ components:
         failure_count:
           type: integer
           format: int32
-          description: 連続で失敗した回数
+          description: 連続で失敗した回数。プロキシの失敗は数えない
         last_error:
           type: string
           nullable: true

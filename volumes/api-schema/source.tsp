@@ -47,7 +47,7 @@ model Source {
   @doc("最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか")
   all_items_new: boolean;
 
-  @doc("連続で失敗した回数")
+  @doc("連続で失敗した回数。プロキシの失敗は数えない")
   failure_count: int32;
 
   @doc("最後の取得が失敗した理由。null は失敗していない")
