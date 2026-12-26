@@ -18,8 +18,8 @@
 | fetch_queued_at | timestamp(6) with time zone |  | true |  | 終わっていない取得のジョブが動く予定の時刻。NULL は待っている取得がない |
 | last_succeeded_at | timestamp(6) with time zone |  | true |  | いまの URL で最後に取得に成功した時刻。変更がなかった取得も含む |
 | item_count | integer |  | true |  | 最後に読み取れた件数。NULL は、いまの URL で読み取れたことがない |
-| new_item_count | integer |  | true |  | 最後に成功した取得での新着の件数 |
-| all_items_new | boolean | false | false |  | 最後に成功した取得が全件新着で、取りこぼした疑いがあるか |
+| new_item_count | integer |  | true |  | 最後に読み取れた取得での新着の件数。変更がなければ 0 |
+| all_items_new | boolean | false | false |  | 最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか |
 | failure_count | integer | 0 | false |  | 連続で失敗した回数。プロキシの失敗は数えない |
 | empty_count | integer | 0 | false |  | 0件が連続した回数 |
 | last_error | text |  | true |  | 最後の取得が失敗した理由。NULL は失敗していない |
