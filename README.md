@@ -5,26 +5,65 @@
 
 ## 起動する
 
-Docker と Docker Compose が要る。Docker 29.4 と Docker Compose 5.1 で動作を確かめている。
+Docker、Docker Compose と [just](https://just.systems/man/en/packages.html) が要る。Docker 29.4、Docker Compose 5.1、just 1.57 で動作を確かめている。
 
 ```bash
 git clone https://github.com/kuroweb/curio.git
 cd curio
-docker compose up -d --build --wait
+just prepare
 ```
 
+`just prepare` は、DB を作ってから全体を起動する。2回目からは `just up` で起動する。
+画面が開くまで数秒かかることがある。
 http://localhost:8480 を開くと、DB に接続できるかと、worker が最後に定期タスクを処理した時刻が表示される。
 時刻は1分ごとに進む。起動した直後は「まだ処理していません」と表示される。
 
 | やること | コマンド |
 | --- | --- |
-| 止める（DB は残る） | `docker compose down` |
-| DB ごと消す | `docker compose down -v` |
-| ログを見る | `docker compose logs -f api worker` |
+| 起動する | `just up` |
+| 止める（DB は残る） | `just down` |
+| 状態を見る | `just ps` |
+| ログを見る | `just logs` |
+| 環境名と URL を見る | `just url` |
+| 再起動する | `just restart-all`、`just restart api` |
+| コンテナの標準入出力につなぐ | `just attach api` |
 
+- 起動してもマイグレーションは適用されない。ブランチを切り替えたあとは、必要なら `just migrate` を実行する
+- `just prepare` の前に `just up` を実行すると、画面は開くが、API がエラーを返し、worker は終了する。`just up` 自体は成功するので、`just ps` に worker があるかを確かめる。`just prepare` を実行すれば直る
 - ポートを変えるときは、`.env.example` を `.env` に写して `CURIO_PORT` を変える
-- 2つ目の作業ツリーで同時に動かすときは、`.env` に `COMPOSE_PROJECT_NAME` と別の `CURIO_PORT` を書く。DB も別になる
 - ホストに公開するのは、`127.0.0.1` のプロキシのポートだけである
+
+just がないときは、`justfile` にあるコマンドをそのまま実行する。初回の準備と起動は次のとおり。
+
+```bash
+docker compose run --rm api bin/rails db:prepare
+docker compose up -d
+```
+
+## 並列に開発する
+
+git の作業ツリーごとに、コンテナ、DB、ポートが分かれる。[Orca](https://github.com/stablyai/orca) で作業ツリーを作ると、`orca.yaml` の setup が `.env` に次の2つを書く。すでにある値は変えない。本体の `.env` はコピーしない。
+
+| 変数 | 値 |
+| --- | --- |
+| `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない |
+| `CURIO_PORT` | 8481 から順に、本体、他の作業ツリー、起動中のアプリが使っていない番号 |
+
+作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `scripts/worktree.sh setup` を実行する。
+
+setup の前に起動すると、環境名はディレクトリ名、ポートは本体と同じ 8480 になる。
+`docker compose` では、シェルの `COMPOSE_PROJECT_NAME` と `COMPOSE_FILE` が `.env` より優先される。`just` はこれらを無視する。
+
+| やること | コマンド |
+| --- | --- |
+| 作業ツリーのコンテナと DB を消す | `just archive` |
+| 消えた作業ツリーの環境を一覧にする | `just orphans` |
+| 一覧の環境のコンテナを消す（DB は残る） | `just down-orphans` |
+
+- Orca で作業ツリーを消すと、`just archive` が実行される。本体や、他と環境名が重なる作業ツリーでは、何も消さずに失敗する
+- `just archive` を通さずに作業ツリーを消したときは、`just orphans` で一覧を確かめてから `just down-orphans` を実行する
+- 残った DB は自動では消さない。`just down-orphans` と `just orphans` が、消すコマンドを表示する
+- イメージはどのコマンドでも消えない。不要なら `docker image rm` で消す
 
 ## 構成
 
@@ -43,30 +82,30 @@ flowchart LR
 | `volumes/backend` | Rails の API とジョブ。api と worker は同じイメージを別のコマンドで動かす |
 | `volumes/api-schema` | TypeSpec で書いた API 定義。`generated/` は生成物 |
 | `containers` | 開発用の `Dockerfile`、本番用の `Dockerfile.production`、nginx の設定 |
+| `scripts` | 作業ツリーごとの環境の準備と片付け |
 | `docs` | 構想と設計 |
 
 ジョブはアプリと同じ DB に置く。定期タスクは `volumes/backend/config/recurring.yml` に書く。
 
 ## よく使うコマンド
 
-```bash
-# backend の lint とテスト
-docker compose run --rm --no-deps api sh -c 'bin/rubocop && bin/brakeman -q --no-pager'
-docker compose run --rm -e RAILS_ENV=test api sh -c 'bin/rails db:test:prepare && bundle exec rspec'
+| やること | コマンド |
+| --- | --- |
+| lint、型検査、テストをまとめて実行する | `just check` |
+| backend の lint、脆弱性の検査、テスト | `just rubocop-backend`、`just brakeman-backend`、`just rspec-backend` |
+| frontend の lint、型検査、テスト | `just lint-frontend`、`just typecheck-frontend`、`just test-frontend` |
+| マイグレーションを適用し、`schema.rb` を更新する | `just migrate` |
+| API 定義を変えたあと、OpenAPI と TypeScript の型を作り直す | `just api-schema` |
+| Gemfile や package.json を変えたあと、依存を入れ直して起動する | `just reinstall` |
 
-# frontend の lint、型検査、テスト
-docker compose run --rm --no-deps frontend sh -c 'npm run lint && npm run typecheck && npm test'
+テストは対象を絞れる（例: `just rspec-backend spec/requests`、`just test-frontend tests/StatusPanel.test.tsx`）。
 
-# マイグレーションを適用し、schema.rb を更新する
-docker compose run --rm migrate bin/rails db:migrate
+CI は同じコマンドに加えて、次の2つを実行する。どちらもファイルを作り直して git の差分を見るので、手元ではコミットしたあとに実行する。
 
-# API 定義を変えたあと、OpenAPI と TypeScript の型を作り直す
-docker compose run --rm --build api-schema sh -c 'npm run format && npm run build'
-docker compose run --rm --no-deps frontend npm run generate:api-types
-
-# Gemfile や package.json を変えたあと、依存を入れ直して起動する
-docker compose up -d --build --renew-anon-volumes --wait
-```
+| 確かめること | コマンド |
+| --- | --- |
+| `schema.rb` が、最初から適用したマイグレーションと一致する | `just check-schema-backend` |
+| 生成物が API 定義と一致する | `just check-api-schema` |
 
 ## 他サイトからの操作への守り
 
@@ -76,14 +115,16 @@ docker compose up -d --build --renew-anon-volumes --wait
 - GET、HEAD、OPTIONS 以外の要求は、`Sec-Fetch-Site` と `Origin` が同じオリジンを示すときだけ通す。両方ないときも拒否する
 - CORS は許可しない。GET では状態を変えない
 
-ブラウザは変更の要求に必ず `Origin` を付けるので、両方ない要求は画面からの操作ではない。`curl` で変更の API を試すときは、`-H 'Origin: http://localhost:8480'` を付ける。
+ブラウザは変更の要求に必ず `Origin` を付けるので、両方ない要求は画面からの操作ではない。`curl` で変更の API を試すときは、`-H 'Origin: http://localhost:8480'` を付ける。ポートは `just url` で確かめる。
 
 ## 本番用のイメージ
 
 ```bash
-docker build -t curio-backend -f containers/backend/Dockerfile.production volumes/backend
-docker build -t curio-frontend -f containers/frontend/Dockerfile.production volumes/frontend
+just build-production-image backend
+just build-production-image frontend
 ```
+
+`curio-backend:production` と `curio-frontend:production` ができる。
 
 どちらも UID 1000 で動き、3000 番で待ち受ける。frontend に設定は要らない。backend には次の環境変数を渡す。
 

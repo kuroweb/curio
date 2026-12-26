@@ -20,17 +20,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build
-        run: docker compose build api
-      - name: Lint
-        run: docker compose run --rm --no-deps api sh -c 'bin/rubocop && bin/brakeman -q --no-pager'
-      # 空の DB に最初からマイグレーションを適用し、schema.rb と食い違わないことを確かめる。
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.57.0
+      - name: RuboCop
+        run: just rubocop-backend
+      - name: Brakeman
+        run: just brakeman-backend
       - name: Check schema.rb
-        run: |
-          docker compose run --rm migrate bin/rails db:create db:migrate
-          git diff --exit-code -- volumes/backend/db/schema.rb
+        run: just check-schema-backend
       - name: Test
-        run: docker compose run --rm -e CI=true -e RAILS_ENV=test api sh -c 'bin/rails db:test:prepare && bundle exec rspec'
+        run: just rspec-backend
 
   frontend:
     runs-on: ubuntu-24.04
@@ -39,10 +39,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build
-        run: docker compose build frontend
-      - name: Lint, typecheck and test
-        run: docker compose run --rm --no-deps frontend sh -c 'npm run lint && npm run typecheck && npm test'
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.57.0
+      - name: Lint
+        run: just lint-frontend
+      - name: Typecheck
+        run: just typecheck-frontend
+      - name: Test
+        run: just test-frontend
 
   generated_files:
     runs-on: ubuntu-24.04
@@ -51,15 +56,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Generate
-        run: |
-          docker compose build api-schema frontend
-          docker compose run --rm api-schema sh -c 'npm run format:check && npm run build'
-          docker compose run --rm --no-deps frontend npm run generate:api-types
-      - name: Check diff
-        run: |
-          git add -N volumes/api-schema/generated volumes/frontend/types
-          git diff --exit-code -- volumes/api-schema/generated volumes/frontend/types
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.57.0
+      - name: Generate and check diff
+        run: just check-api-schema
 
   production_image:
     runs-on: ubuntu-24.04
@@ -72,5 +73,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.57.0
       - name: Build
-        run: docker build -f containers/${{ matrix.app }}/Dockerfile.production volumes/${{ matrix.app }}
+        run: just build-production-image ${{ matrix.app }}
