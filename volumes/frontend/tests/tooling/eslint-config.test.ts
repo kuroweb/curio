@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+// 最初の1件は ESLint のプラグインの読み込みを含み、負荷が高いと既定の5秒を超える。
+vi.setConfig({ testTimeout: 30_000 })
 
 const eslint = new ESLint()
 const filePath = 'components/LintExample.tsx'
