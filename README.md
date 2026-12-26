@@ -58,7 +58,7 @@ flowchart LR
 | `volumes/backend` | Rails の API とジョブ。api と worker は同じイメージを別のコマンドで動かす |
 | `volumes/api-schema` | TypeSpec で書いた API 定義。`generated/` は生成物 |
 | `containers` | 開発用の `Dockerfile`、本番用の `Dockerfile.production`、nginx の設定 |
-| `docs` | 構想と設計 |
+| `docs` | 構想、コーディング規約、開発と運用の手順 |
 
 ジョブはアプリと同じ DB に置く。定期タスクは `volumes/backend/config/recurring.yml` に書く。
 
@@ -81,3 +81,19 @@ CI は同じコマンドに加えて、[本番用のイメージ](docs/developme
 | --- | --- |
 | `schema.rb` が、最初から適用したマイグレーションと一致する | `just check-schema-backend` |
 | 生成物が API 定義と一致する | `just check-api-schema` |
+
+## 文書の一覧
+
+| 知りたいこと | 文書 |
+| --- | --- |
+| 構想、設計の決めごと、今後の予定 | [concept.md](docs/concept.md) |
+| 必ず守る制約、コマンドの実行場所、変更後の確認 | [AGENTS.md](AGENTS.md) |
+| コンポーネントをまたぐ名前、コメント、テストの説明文の決まり | [共通のコーディング規約](docs/development/common/coding-conventions.md) |
+| Rails の API とジョブの書き方 | [backend のコーディング規約](docs/development/backend/coding-conventions.md) |
+| Next.js の画面の書き方 | [frontend のコーディング規約](docs/development/frontend/coding-conventions.md) |
+| TypeSpec での API の定義の仕方 | [API の定義ルール](docs/development/api/coding-conventions.md) |
+| テーブルとカラムの定義の仕方 | [DB の定義ルール](docs/development/database/coding-conventions.md) |
+| 作業ツリーごとの環境の準備と片付け | [作業ツリーで並列に開発する](docs/development/orca/worktree.md) |
+| 変更の API が 403 を返す条件と、`curl` での試し方 | [他サイトからの操作への守り](docs/development/backend/request-protection.md) |
+| PR の自動レビューの起動条件と準備 | [PR の自動レビュー](docs/development/cicd/code-review.md) |
+| 本番用のイメージの作り方と動かし方 | [本番用のイメージ](docs/development/operations/production-image.md) |
