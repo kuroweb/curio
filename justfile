@@ -20,14 +20,67 @@ down:
 ps:
     docker compose ps
 
-orphans:
-    @scripts/worktree.sh orphans
+setup:
+    #!/bin/sh
+    set -eu
+    # .git は、作業ツリーではファイル、本体ではディレクトリになる。
+    [ -f .git ] || exit 0
+    # リンク先は本体の .env でありうる。
+    [ ! -L .env ] || { echo 'setup: .env がシンボリックリンクなので、設定を書き込まない' >&2; exit 1; }
 
-down-orphans:
-    @scripts/worktree.sh down-orphans
+    # Orca は作業ツリーを同時に作るので、1つずつ実行する。このロックは、強制終了しても OS が外す。
+    exec 9> "$(git rev-parse --git-common-dir)/curio-setup.lock"
+    perl -MFcntl=:flock -e 'flock(STDIN, LOCK_EX) or die $!' <&9
+
+    if ! grep -qs '^[^#]*CURIO_PORT=.' .env; then
+        used=$(git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r dir; do
+            grep -hs CURIO_PORT "$dir/.env" || true
+        done)
+        port=8481
+        while echo "$used" | grep -qw "$port" || nc -z 127.0.0.1 "$port" 2>/dev/null; do
+            port=$((port + 1))
+        done
+        printf '\nCURIO_PORT=%s\n' "$port" >> .env
+    fi
+
+    if [ -z "$(just _worktree-project)" ]; then
+        name=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
+        # 日本語だけのディレクトリ名では name が空になる。
+        printf '\nCOMPOSE_PROJECT_NAME=curio-%s\n' "${name:-$$}" >> .env
+    fi
+
+_worktree-project:
+    #!/bin/sh
+    # .env に環境名がないと、Compose はディレクトリ名を使う。
+    if grep -qs COMPOSE_PROJECT_NAME .env; then
+        docker compose config | sed -n 's/^name: \(curio-..*\)/\1/p'
+    fi
 
 archive:
-    @scripts/worktree.sh archive
+    #!/bin/sh
+    set -eu
+    project=$(just _worktree-project)
+    if [ ! -f .git ] || [ -L .env ] || [ -z "$project" ]; then
+        echo 'archive: setup をした作業ツリーではないので、何も消さない' >&2
+        exit 1
+    fi
+    docker compose -p "$project" down -v --remove-orphans
+
+orphans:
+    #!/bin/sh
+    set -eu
+    docker ps -a --format '{{{{.Label "com.docker.compose.project"}}|{{{{.Label "com.docker.compose.project.working_dir"}}' \
+        | sort -u | while IFS='|' read -r project dir; do
+            # 消えたディレクトリは Docker がマウント元として空で作り直すことがあるので、ファイルの有無で見る。
+            case $project in curio-*) [ -f "$dir/docker-compose.yml" ] || echo "$project" ;; esac
+        done
+
+down-orphans:
+    #!/bin/sh
+    set -eu
+    for project in $(just orphans); do
+        docker compose -p "$project" down --remove-orphans
+    done
 
 url:
     @docker compose config | sed -n -e 's/^name: /project: /p' -e 's|^ *published: "\(.*\)"|app:     http://localhost:\1/|p'
