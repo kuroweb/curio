@@ -136,8 +136,8 @@ api-schema:
 check-api-schema:
     docker compose run --rm --build api-schema sh -c 'npm run format:check && npm run build'
     docker compose run --rm --no-deps frontend npm run generate:api-types
-    git add -N volumes/api-schema/generated volumes/frontend/types
-    git diff --exit-code -- volumes/api-schema/generated volumes/frontend/types
+    git add -N volumes/api-schema/generated volumes/frontend/types docs/development/api/schema
+    git diff --exit-code -- volumes/api-schema/generated volumes/frontend/types docs/development/api/schema
 
 table-docs:
     docker compose run --rm -e RAILS_ENV=test api bin/rails db:test:prepare

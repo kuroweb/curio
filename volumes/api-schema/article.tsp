@@ -51,6 +51,7 @@ model DailyPick {
   articles: Article[];
 }
 
+@tag("Article")
 @route("/api/v1/article/articles")
 interface ArticleOperations {
   @get
@@ -69,6 +70,7 @@ interface ArticleOperations {
   ): ArticleList | Common.BadRequest;
 }
 
+@tag("Article")
 @route("/api/v1/article/daily_pick")
 interface DailyPickOperations {
   @get

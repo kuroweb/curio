@@ -84,6 +84,7 @@ services:
     volumes:
       - ./volumes/api-schema:/app
       - /app/node_modules
+      - ./docs/development/api/schema:/docs
 
   tbls:
     profiles: [tools]

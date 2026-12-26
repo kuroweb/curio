@@ -28,6 +28,7 @@ model CreateReactionRequest {
   kind: ReactionKind;
 }
 
+@tag("Feedback")
 @route("/api/v1/feedback/reactions")
 interface ReactionOperations {
   @doc("記録を1件足す。opened と read で既読に、unread で未読になる")
