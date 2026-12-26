@@ -1,16 +1,18 @@
-# 開発用。ここにあるパスワードは手元の DB だけで使い、本番には使わない。
-name: curio
+# ボリュームには付けない。定義が変わると、Compose が既存の DB を作り直そうとする。
+x-labels: &labels
+  com.github.kuroweb.curio: development
 
 x-backend: &backend
-  # api、worker、migrate で同じイメージを使う。作業ツリーごとに分かれるよう、プロジェクト名を付ける。
-  image: ${COMPOSE_PROJECT_NAME:-curio}-backend
+  image: ${COMPOSE_PROJECT_NAME}-backend
+  labels: *labels
   build:
     context: volumes/backend
     dockerfile: ../../containers/backend/Dockerfile
-  environment: &backend-environment
+  environment:
     APP_HOST: localhost
     DB_HOST: db
     DB_USER: curio
+    # 手元の DB だけで使うので、公開リポジトリに書いてよい。
     DB_PASSWORD: development-only
   volumes:
     - ./volumes/backend:/app
@@ -19,6 +21,7 @@ x-backend: &backend
 services:
   proxy:
     image: nginx:1.30.9-alpine
+    labels: *labels
     ports:
       - "127.0.0.1:${CURIO_PORT:-8480}:80"
     volumes:
@@ -30,6 +33,7 @@ services:
         condition: service_started
 
   frontend:
+    labels: *labels
     build:
       context: volumes/frontend
       dockerfile: ../../containers/frontend/Dockerfile
@@ -38,19 +42,11 @@ services:
       - /app/node_modules
       - ./volumes/api-schema/generated:/api-schema/generated:ro
 
-  # 本番と同じく、アプリより先にマイグレーションを適用する。
-  migrate:
-    <<: *backend
-    command: bin/rails db:prepare
-    depends_on:
-      db:
-        condition: service_healthy
-
   api:
     <<: *backend
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
       interval: 10s
@@ -63,11 +59,12 @@ services:
     <<: *backend
     command: bin/jobs
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      db:
+        condition: service_healthy
 
   db:
     image: postgres:18.7-trixie
+    labels: *labels
     environment:
       POSTGRES_USER: curio
       POSTGRES_PASSWORD: development-only
@@ -81,9 +78,9 @@ services:
       start_period: 60s
       start_interval: 1s
 
-  # docker compose run でだけ使う。
   api-schema:
     profiles: [tools]
+    labels: *labels
     build:
       context: volumes/api-schema
       dockerfile: ../../containers/api-schema/Dockerfile

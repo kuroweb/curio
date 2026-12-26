@@ -37,4 +37,6 @@
 
 ## 変更したら確かめること
 
-README の「よく使うコマンド」にある lint、型検査、テスト、生成を実行する。CI も同じコマンドで確かめる。
+`just check` で lint、型検査、テストを実行する。API 定義を変えたら `just api-schema`、マイグレーションを足したら `just migrate` も実行する。CI も同じ `just` のコマンドで確かめる。
+
+作業ツリーの環境は `just` で操作する。`docker compose` に `-p` や `COMPOSE_PROJECT_NAME` を渡して、他の環境を操作しない。
