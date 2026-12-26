@@ -18,9 +18,11 @@ class Source
         new(...).call
       end
 
-      def initialize(url, etag: nil, last_modified: nil)
+      def initialize(url, etag: nil, last_modified: nil, accept: Client::ACCEPT, max_bytes: Client::MAX_BYTES)
         @url = url
-        @headers = { "If-None-Match" => etag, "If-Modified-Since" => last_modified }.compact
+        @validators = { "If-None-Match" => etag, "If-Modified-Since" => last_modified }.compact
+        @accept = accept
+        @max_bytes = max_bytes
         @remaining_time = TIME_LIMIT
         @reservations = {}
         @proxy = Proxy.new
@@ -45,10 +47,15 @@ class Source
         host = Site.host_of(url)
         @reservations[host] ||= Site::Reservation.acquire(host)
         started_at = monotonic_time
-        response = Client.call(url, proxy: @proxy, headers: @headers, time_limit: @remaining_time)
+        response = request(url)
         @remaining_time -= monotonic_time - started_at
         reject_retry_later(response, @reservations[host])
         response
+      end
+
+      def request(url)
+        headers = { "Accept" => @accept, **@validators }
+        Client.call(url, proxy: @proxy, headers:, time_limit: @remaining_time, max_bytes: @max_bytes)
       end
 
       def reject_retry_later(response, reservation)
@@ -78,7 +85,7 @@ class Source
 
       def document_body(response)
         return response.body if response.status.between?(200, 299)
-        return if response.status == 304 && @headers.any?
+        return if response.status == 304 && @validators.any?
 
         raise Error, "相手サイトがエラーを返しました（HTTP #{response.status}）"
       end
