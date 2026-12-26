@@ -7,7 +7,7 @@ frontend のコードとテストを書く開発者と AI エージェント向�
 | レイヤー | 書くもの | 書かないもの（置くレイヤー） |
 | --- | --- | --- |
 | page（`app/`） | 画面の入口。layout と component の組み立て | 画面の部品と状態（component）、データの取得（component から api を呼ぶ） |
-| layout（`components/layouts/`） | 全画面に共通の枠（ヘッダー、サイドバー） | 画面ごとの部品と状態（component） |
+| layout（`components/layouts/`） | 全画面に共通の枠（ヘッダー、ナビゲーション） | 画面ごとの部品と状態（component） |
 | component（`features/<機能>/components/`・`hooks/`） | 画面の部品、その画面だけの状態、api の呼び出し、読み込み中と失敗の表示 | HTTP の呼び出しと API のパス（api） |
 | api（`features/<機能>/api/`） | HTTP の呼び出し、要求と応答の型 | 画面の表示や状態の都合の処理（component） |
 | 共通部品（`components/ui/`・`lib/`） | 機能に依らない部品と関数 | 機能ごとの条件分岐（component） |
@@ -45,7 +45,7 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 
 - HTTP は `lib/http-client.ts` の `http` で呼ぶ。ブラウザから、同じホストの `/api` を呼ぶ。
 - 要求と応答の型は、`features/<機能>/api/types.ts` で、OpenAPI から生成した型に `lib/api-schema.ts` の `ApiSchema<'<namespace>.<モデル>'>` で名前を付ける。`http` が応答のキーを snake_case から camelCase に変えるので、`ApiSchema` は OpenAPI の型のキーを camelCase にする。
-- 要求の本文とクエリパラメータは camelCase で渡し、`http` で snake_case に変える。クエリパラメータの型は `ApiQuery<'<operationId>'>` で付ける。`ApiQuery` は、最初に要る API と一緒に足す。
+- 要求の本文とクエリパラメータは camelCase で渡し、`http` で snake_case に変える。クエリパラメータの型は `ApiQuery<'<operationId>'>` で付ける。
 - component と hook からは `features/<機能>/api/` の関数と型だけを使い、`lib/http-client.ts` を直接呼ばない。
 - api の関数は、`http` が `error` を返したら例外を投げる。
 
@@ -53,6 +53,11 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 
 - データはブラウザから取るので、読み込み中と失敗は component の中で表示する。失敗は `role='alert'` で出す。
 - 取得できて対象が0件のときは、取得の失敗と区別して、0件であることを表示する。
+
+## 見た目
+
+- Tailwind CSS のクラスと daisyUI の部品で書く。配色は `app/globals.css` の2つのテーマにまとめ、部品では `text-error` のような役割の名前の色だけを使う。
+- 画面の見出し、読み込み中、0件、失敗の表示は `components/ui/` の部品で揃える。
 
 ## テスト
 
