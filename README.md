@@ -31,6 +31,7 @@ http://localhost:8480 を開くと、DB に接続できるかと、worker が最
 - 起動してもマイグレーションは適用されない。ブランチを切り替えたあとは、必要なら `just migrate` を実行する
 - `just prepare` の前に `just up` を実行すると、画面は開くが、API がエラーを返し、worker は終了する。`just up` 自体は成功するので、`just ps` に worker があるかを確かめる。`just prepare` を実行すれば直る
 - ポートを変えるときは、`.env.example` を `.env` に写して `CURIO_PORT` を変える
+- git の作業ツリーごとに環境を分けて並列に開発するときは、[作業ツリーで並列に開発する](docs/development/orca/worktree.md) の手順で準備する
 - ホストに公開するのは、`127.0.0.1` のプロキシのポートだけである
 
 just がないときは、`justfile` にあるコマンドをそのまま実行する。初回の準備と起動は次のとおり。
@@ -39,32 +40,6 @@ just がないときは、`justfile` にあるコマンドをそのまま実行�
 docker compose run --rm api bin/rails db:prepare
 docker compose up -d
 ```
-
-## 並列に開発する
-
-git の作業ツリーごとに、コンテナ、DB、ポートが分かれる。[Orca](https://github.com/stablyai/orca) で作業ツリーを作ると、`orca.yaml` の setup が `.env` に次の2つを書く。再実行しても値は変わらない。本体の `.env` はコピーしない。
-
-| 変数 | 値 |
-| --- | --- |
-| `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。ディレクトリ名は小文字にし、英数字、`_`、`-` だけを残す。何も残らなければ、代わりに番号を付ける。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない。`curio-` で始まらない値があれば、この値に変える |
-| `CURIO_PORT` | 8481 から順に、本体、他の作業ツリー、起動中のアプリが使っていない番号 |
-
-作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `just setup` を実行する。just がないときは、`.env` に上の2つを手で書く。
-
-setup の前に起動すると、環境名はディレクトリ名、ポートは本体と同じ 8480 になる。
-`docker compose` では、シェルの `COMPOSE_PROJECT_NAME` と `COMPOSE_FILE` が `.env` より優先される。`just` はこれらを無視する。
-
-| やること | コマンド |
-| --- | --- |
-| 作業ツリーのコンテナと DB を消す | `just archive` |
-| 消えた作業ツリーの環境を一覧にする | `just orphans` |
-| 一覧の環境のコンテナを消す（DB は残る） | `just down-orphans` |
-
-- Orca で作業ツリーを消すと、`just archive` が実行される。本体と、setup をしていない作業ツリーでは、何も消さずに失敗する
-- `just archive` を通さずに作業ツリーを消したときは、`just orphans` で一覧を確かめてから `just down-orphans` を実行する
-- 残った DB は自動では消さない。`docker volume ls` で探し、`docker volume rm <環境名>_db` で消す
-- 環境は名前だけで見分ける。同じディレクトリ名の作業ツリーを別の場所に作ったり、`.env` を別の作業ツリーから写したりすると、DB を共有し、`just archive` で両方の DB が消える
-- イメージはどのコマンドでも消えない。不要なら `docker image rm` で消す
 
 ## 構成
 
