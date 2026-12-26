@@ -19,27 +19,41 @@ class Article
         fetch_thumbnail if @preview.image_url
       rescue Thumbnail::Converter::Error => e
         save(next_fetch_at: nil, last_error: e.message)
+      rescue Source::Crawling::ProxyError => e
+        postpone(Source::Crawling::Syncer::PROXY_RETRY_INTERVAL.from_now, last_error: e.message)
       rescue Source::Crawling::Error => e
-        save(last_error: e.message)
+        fail_with(e.message)
       end
 
-      def postpone(time)
-        save(next_fetch_at: time, attempt_count: @preview.attempt_count - 1)
+      # 相手サイトの失敗ではないので、試した回数に数えない。
+      def postpone(time, **attributes)
+        save(next_fetch_at: time, attempt_count: @preview.attempt_count - 1, **attributes)
       end
 
       private
+
+      # 次の予定がなければ最後の回なので、記事のページはあきらめ、RSS が示した画像だけでも取る。
+      def fail_with(message)
+        return save(last_error: message) unless @preview.page_needed? && @preview.next_fetch_at.nil?
+
+        finish_page(last_error: message)
+      end
+
+      def finish_page(**attributes)
+        save(page_read_at: Time.current, attempt_count: 0, **attributes) do
+          yield if block_given?
+          @preview.next_fetch_at = @preview.image_url && Time.current
+        end
+      end
 
       def read_page
         article = @preview.article
         page = PageParser.call(fetch(article.url, PAGE_REQUEST))
         excerpt = Preview::Excerpt.call(page.text, title: article.title)
-        save(page_read_at: Time.current, attempt_count: 0, last_error: nil) { supplement(excerpt, page.image_url) }
-      end
-
-      def supplement(excerpt, image_url)
-        @preview.excerpt ||= excerpt
-        @preview.image_url ||= image_url
-        @preview.next_fetch_at = @preview.image_url && Time.current
+        finish_page(last_error: nil) do
+          @preview.excerpt ||= excerpt
+          @preview.image_url ||= page.image_url
+        end
       end
 
       def fetch_thumbnail

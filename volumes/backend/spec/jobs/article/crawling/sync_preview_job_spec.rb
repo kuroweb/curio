@@ -57,6 +57,30 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(preview.reload).to have_attributes(last_error: /HTTP 404/, next_fetch_at: now + 1.hour, page_read_at: nil)
   end
 
+  it "最後の回でも記事のページを取れなければ、RSS が示した画像だけを取ること" do
+    preview.update!(image_url:, attempt_count: 2, next_fetch_at: nil)
+    stub_page(status: 403)
+    stub_request(:get, image_url).to_return(body: png)
+
+    described_class.perform_now(preview.id)
+    expect(preview.reload).to have_attributes(last_error: /HTTP 403/, page_read_at: now, attempt_count: 0,
+                                              next_fetch_at: now)
+
+    open_sites
+    described_class.perform_now(preview.id)
+    expect(ArticleThumbnail.sole.article).to eq(article)
+  end
+
+  it "プロキシを使えなければ、試した回数に数えずに、10分後に取り直すこと" do
+    allow(Source::Crawling::Proxy::List.instance).to receive(:sample)
+      .and_raise(Source::Crawling::ProxyError, "プロキシが未設定です")
+
+    described_class.perform_now(preview.id)
+
+    expect(preview.reload).to have_attributes(attempt_count: 0, next_fetch_at: now + 10.minutes, page_read_at: nil,
+                                              last_error: "プロキシが未設定です")
+  end
+
   it "使えない画像なら、もう一度取りに行かないこと" do
     preview.update!(excerpt: "冒頭", image_url:)
     stub_request(:get, image_url).to_return(body: "<svg/>")

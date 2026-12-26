@@ -26,7 +26,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000014) do
     t.bigint "article_id", null: false, comment: "冒頭の文章を出す記事"
     t.text "excerpt", comment: "冒頭の文章。HTML のタグを除いたテキスト。NULL は取れていない"
     t.text "image_url", comment: "RSS か記事のページが示した画像の URL。NULL は見つかっていない"
-    t.datetime "page_read_at", comment: "記事のページを読み取った日時。NULL は読み取っていない"
+    t.datetime "page_read_at", comment: "記事のページを読み終えた日時。読み取れずにあきらめたときも入る。NULL は読み終えていない"
     t.datetime "next_fetch_at", comment: "次に記事のページか画像を取りに行く時刻。NULL は取りに行くものがない"
     t.integer "attempt_count", default: 0, null: false, comment: "いま取りに行っている記事のページか画像を試した回数"
     t.text "last_error", comment: "最後に記事のページか画像を取れなかった理由。NULL は失敗していない"

@@ -12,7 +12,7 @@
 | article_id | bigint |  | false | [public.articles](public.articles.md) | 冒頭の文章を出す記事 |
 | excerpt | text |  | true |  | 冒頭の文章。HTML のタグを除いたテキスト。NULL は取れていない |
 | image_url | text |  | true |  | RSS か記事のページが示した画像の URL。NULL は見つかっていない |
-| page_read_at | timestamp(6) with time zone |  | true |  | 記事のページを読み取った日時。NULL は読み取っていない |
+| page_read_at | timestamp(6) with time zone |  | true |  | 記事のページを読み終えた日時。読み取れずにあきらめたときも入る。NULL は読み終えていない |
 | next_fetch_at | timestamp(6) with time zone |  | true |  | 次に記事のページか画像を取りに行く時刻。NULL は取りに行くものがない |
 | attempt_count | integer | 0 | false |  | いま取りに行っている記事のページか画像を試した回数 |
 | last_error | text |  | true |  | 最後に記事のページか画像を取れなかった理由。NULL は失敗していない |
