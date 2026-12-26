@@ -105,4 +105,5 @@ CI は同じコマンドに加えて、[本番用のイメージ](docs/developme
 | 知りたいこと | 文書 |
 | --- | --- |
 | 機能、設計、開発、運用の文書の一覧 | [文書の索引](docs/overview.md) |
+| プロジェクトの用語 | [GLOSSARY.md](GLOSSARY.md) |
 | 必ず守る制約、コマンドの実行場所、変更後の確認 | [AGENTS.md](AGENTS.md) |

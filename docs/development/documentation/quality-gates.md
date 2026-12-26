@@ -60,4 +60,4 @@ public.articles.title: column comment required.
 | リンク・見出しへのリンクの検査 | 今は切れが 0 件。変更時は [文書の書き方](writing.md#更新) に従い、旧リンクを検索して直す |
 | markdownlint | 書式の問題が見つかっていない |
 | Mermaid の構文検査 | 構文の誤りが見つかっていない |
-| textlint | 表記の問題が見つかっていない |
+| textlint | 表記の問題が見つかっていない。用語は [GLOSSARY.md](../../../GLOSSARY.md) にそろえる |
