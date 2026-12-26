@@ -1,6 +1,7 @@
 # AGENTS.md
 
 起動手順、構成、コマンドは [README.md](README.md)、設計の決めごとは [docs/concept.md](docs/concept.md)、いまの機能の動きは [docs/features/](docs/overview.md#機能) を読む。文書の一覧は [docs/overview.md](docs/overview.md) にある。
+リリースの確認や不具合の調査で production の状態が要るときは、人に頼まず、[MCP の `ai-viewer` で見る](docs/development/operations/deploy.md#production-の状態を見る)。
 設計を変えるとき、または実装と食い違うときは、勝手に進めず確認する。
 
 ## 守ること
