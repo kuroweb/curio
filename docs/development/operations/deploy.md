@@ -42,7 +42,7 @@ Application は namespace `argocd` の `curio-production`、ほかはすべて n
 
 ### リリースが反映されたか確かめる
 
-1. Application が `Synced` と `Healthy` になっている。`Revision` は k8s リポジトリのコミットで、curio の SHA ではない
+1. Application の `Revision` が、CD がタグを更新した k8s リポジトリのコミットかそれより新しく、`Synced` と `Healthy` になっている。Argo CD が変更に気づくまでは、前のリリースのまま `Synced` と `Healthy` が出るので、`Revision` も見る
 2. Job `backend-migrate-<backend のタグ>` が `Complete` になっている
 3. CD が作ったイメージの Deployment で、イメージのタグがデプロイした curio の SHA になり、Pod がすべて Ready になっている。作らなかったイメージのタグは、前の SHA のまま変わらない
 
