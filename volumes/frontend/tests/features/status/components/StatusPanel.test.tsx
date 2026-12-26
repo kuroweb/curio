@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
 import { StatusPanel } from '@/features/status/components/StatusPanel'
+import { formatDateTime } from '@/lib/format'
 import type { components } from '@/types/api-schema'
 
 function stubStatus(body: components['schemas']['Status.Status'], status = 200) {
@@ -11,14 +12,24 @@ function stubStatus(body: components['schemas']['Status.Status'], status = 200) 
   )
 }
 
-test('worker が最後に処理した時刻を表示すること', async () => {
-  const processedAt = '2026-01-02T03:04:05.000Z'
+test('worker が動いていることと、最後に処理した時刻を表示すること', async () => {
+  const processedAt = new Date().toISOString()
   stubStatus({ database: 'ok', worker_last_processed_at: processedAt })
 
   render(<StatusPanel />)
 
   expect(await screen.findByText('接続できています')).toBeInTheDocument()
-  expect(screen.getByText(new Date(processedAt).toLocaleString('ja-JP'))).toBeInTheDocument()
+  expect(screen.getByText('動いています')).toBeInTheDocument()
+  expect(screen.getByText(`最後に処理した時刻: ${formatDateTime(processedAt)}`)).toBeInTheDocument()
+})
+
+test('worker が3分を超えて処理していなければ、止まっている可能性を表示すること', async () => {
+  const processedAt = new Date(Date.now() - 181_000).toISOString()
+  stubStatus({ database: 'ok', worker_last_processed_at: processedAt })
+
+  render(<StatusPanel />)
+
+  expect(await screen.findByText('止まっている可能性があります')).toBeInTheDocument()
 })
 
 test('worker がまだ処理していないことを表示すること', async () => {

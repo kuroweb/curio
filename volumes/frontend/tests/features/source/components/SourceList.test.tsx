@@ -1,8 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { SourceList } from '@/features/source/components/SourceList'
+import { formatDateTime } from '@/lib/format'
 import type { components } from '@/types/api-schema'
 
 type Source = components['schemas']['Source.Source']
@@ -31,6 +32,17 @@ function stubApi(sources: Source[], change?: () => Response) {
   return fetchMock
 }
 
+// jsdom は dialog の開閉を実装していない。
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+})
+
 describe('SourceList', () => {
   it('取得の状況を表示すること', async () => {
     stubApi([SOURCE])
@@ -40,12 +52,8 @@ describe('SourceList', () => {
     const item = within(await screen.findByRole('region', { name: 'Ruby' }))
     expect(item.getByText('自動')).toBeInTheDocument()
     expect(item.getByText('20件（新着 3件）')).toBeInTheDocument()
-    expect(
-      item.getByText(new Date(SOURCE.last_succeeded_at!).toLocaleString('ja-JP')),
-    ).toBeInTheDocument()
-    expect(
-      item.getByText(new Date(SOURCE.next_fetch_at).toLocaleString('ja-JP')),
-    ).toBeInTheDocument()
+    expect(item.getByText(formatDateTime(SOURCE.last_succeeded_at!))).toBeInTheDocument()
+    expect(item.getByText(formatDateTime(SOURCE.next_fetch_at))).toBeInTheDocument()
   })
 
   it('失敗の理由と、取りこぼしの疑いを表示すること', async () => {
@@ -115,5 +123,59 @@ describe('SourceList', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('休止中の情報源は取得できません')
     await waitFor(() => expect(screen.getByRole('button', { name: '今すぐ取得' })).toBeEnabled())
+  })
+
+  describe('削除', () => {
+    function stubDeletion(deleteResponse: () => Response) {
+      const fetchMock = vi.fn<typeof fetch>(async (path, init) => {
+        if (init?.method === 'DELETE') return deleteResponse()
+        if (String(path).endsWith('/deletion_preview')) {
+          return Response.json({ deleted_article_count: 12, kept_article_count: 3 })
+        }
+        return Response.json({ sources: [SOURCE] })
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      return () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')
+    }
+
+    it('消える記事と残る記事の件数を示し、確かめてから消すこと', async () => {
+      const deletions = stubDeletion(() => new Response(null, { status: 204 }))
+      render(<SourceList />)
+
+      await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+      const dialog = within(screen.getByRole('dialog', { name: '「Ruby」を削除しますか？' }))
+      expect(await dialog.findByText('12件')).toBeInTheDocument()
+      expect(dialog.getByText(/3件は残ります/)).toBeInTheDocument()
+      expect(deletions()).toHaveLength(0)
+      await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
+
+      expect(await screen.findByText('「Ruby」を削除しました')).toHaveFocus()
+      expect(screen.queryByRole('region', { name: 'Ruby' })).not.toBeInTheDocument()
+      expect(deletions().map(([path]) => path)).toEqual(['/api/v1/source/sources/1'])
+    })
+
+    it('キャンセルしたら、消さずに閉じること', async () => {
+      const deletions = stubDeletion(() => new Response(null, { status: 204 }))
+      render(<SourceList />)
+
+      await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+      await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(deletions()).toHaveLength(0)
+    })
+
+    it('削除に失敗したら、理由を表示して情報源を残すこと', async () => {
+      const error = { code: 503, message: '失敗', details: [] }
+      stubDeletion(() => Response.json({ error }, { status: 503 }))
+      render(<SourceList />)
+
+      await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+      await screen.findByText('12件')
+      await userEvent.click(screen.getByRole('button', { name: '削除する' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('削除できませんでした: 失敗')
+      expect(screen.getByRole('region', { name: 'Ruby' })).toBeInTheDocument()
+    })
   })
 })

@@ -1,34 +1,52 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+
+import { notFound } from 'next/navigation'
+
+import { ErrorAlert } from '@/components/ui/ErrorAlert'
+import { ListSkeleton } from '@/components/ui/ListSkeleton'
+import { errorMessage } from '@/lib/format'
 
 import { fetchSource } from '../api/sources'
-import { errorMessage } from '../lib/format'
 
 import { SourceForm } from './SourceForm'
 
 import type { Source } from '../api/types'
 
 export function SourceEditor({ id }: { id: number }) {
-  const [source, setSource] = useState<Source | null>(null)
+  const [source, setSource] = useState<Source | 'loading' | 'missing'>('loading')
   const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      try {
+        const next = await fetchSource(id, signal)
+        if (signal.aborted) return
+        setSource(next ?? 'missing')
+        setError(null)
+      } catch (error) {
+        if (!signal.aborted) setError(errorMessage(error))
+      }
+    },
+    [id],
+  )
 
   useEffect(() => {
     const controller = new AbortController()
-    const load = async () => {
-      try {
-        const next = await fetchSource(id, controller.signal)
-        if (!controller.signal.aborted) setSource(next)
-      } catch (error) {
-        if (!controller.signal.aborted) setError(errorMessage(error))
-      }
-    }
-
-    void load()
+    void load(controller.signal)
     return () => controller.abort()
-  }, [id])
+  }, [load])
 
-  if (error !== null) return <p role='alert'>情報源を読み込めません: {error}</p>
-  if (source === null) return <p>読み込み中</p>
+  if (source === 'missing') notFound()
+  if (error !== null) {
+    return (
+      <ErrorAlert
+        message={`情報源を読み込めません: ${error}`}
+        onRetry={() => void load(new AbortController().signal)}
+      />
+    )
+  }
+  if (source === 'loading') return <ListSkeleton />
   return <SourceForm source={source} />
 }
