@@ -6,6 +6,7 @@ require "webmock/rspec"
 require_relative "support/committee"
 require_relative "support/fake_proxy"
 require_relative "support/feed_helper"
+require_relative "support/image_helper"
 require_relative "support/json_log_helper"
 
 ActiveRecord::Migration.maintain_test_schema!
