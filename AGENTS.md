@@ -29,11 +29,11 @@
 
 | 触るコード | 読む規約 |
 | --- | --- |
-| `volumes/backend/` | [docs/development/backend/coding-conventions.md](docs/development/backend/coding-conventions.md)<br>[docs/development/coding-conventions.md](docs/development/coding-conventions.md) |
-| `volumes/frontend/` | [docs/development/frontend/coding-conventions.md](docs/development/frontend/coding-conventions.md)<br>[docs/development/coding-conventions.md](docs/development/coding-conventions.md) |
-| `volumes/api-schema/` | [docs/development/api/coding-conventions.md](docs/development/api/coding-conventions.md)<br>[docs/development/coding-conventions.md](docs/development/coding-conventions.md) |
-| migration（`db/migrate`、`schema.rb`） | [docs/development/database/coding-conventions.md](docs/development/database/coding-conventions.md)<br>[docs/development/coding-conventions.md](docs/development/coding-conventions.md) |
-| `containers/` | [docs/development/coding-conventions.md](docs/development/coding-conventions.md) |
+| `volumes/backend/` | [docs/development/backend/coding-conventions.md](docs/development/backend/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| `volumes/frontend/` | [docs/development/frontend/coding-conventions.md](docs/development/frontend/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| `volumes/api-schema/` | [docs/development/api/coding-conventions.md](docs/development/api/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| migration（`db/migrate`、`schema.rb`） | [docs/development/database/coding-conventions.md](docs/development/database/coding-conventions.md)<br>[docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
+| `containers/` | [docs/development/common/coding-conventions.md](docs/development/common/coding-conventions.md) |
 
 - コードを書く・直す前に、上の表で当たる規約を必ず読み、規約に合う既存実装を見本にする。規約は既存コードや自分の好みより優先し、規約に合わない既存コードを真似しない
 - 規約で決まっていないことや、規約と食い違う依頼は、自分で判断せずに確認する

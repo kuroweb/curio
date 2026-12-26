@@ -1,12 +1,12 @@
 # コーディング規約
 
 backend と frontend のコードを書く開発者と AI エージェント向けに、コンポーネントをまたいで当てはまる名前、コメント、テストの説明文、変更の範囲の決まりを定める。
-必ず守る制約は [AGENTS.md](../../AGENTS.md)、構成の決めごとは [concept.md](../concept.md) にあり、規約と食い違うときはそちらを優先する。
+必ず守る制約は [AGENTS.md](../../../AGENTS.md)、構成の決めごとは [concept.md](../../concept.md) にあり、規約と食い違うときはそちらを優先する。
 
 ## 機能の名前
 
 - 機能ごとに英語の名前を1つ決め、backend・frontend・DB・API のどこでも同じ名前を使う。稼働状況は、API が `Curio.Status` と `/api/v1/status`、backend が `Api::V1::StatusController`、frontend が `features/status/` である。
-- [BE の内部構成](../concept.md#beの内部構成) のモジュールに当たる機能は、その表の名前（`source`、`article` など）を使う。
+- [BE の内部構成](../../concept.md#beの内部構成) のモジュールに当たる機能は、その表の名前（`source`、`article` など）を使う。
 
 ## コメント
 
