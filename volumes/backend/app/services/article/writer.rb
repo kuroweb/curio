@@ -38,6 +38,7 @@ class Article
 
     def update_article(article, item)
       article.update!(title: item.title, published_at: item.published_at || article.published_at)
+      Preview::Writer.call(article, body: item.body, image_url: item.image_url)
       return unless item.body
 
       ArticleContent.upsert({ article_id: article.id, body: item.body }, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 別の情報源と同時に保存しても1行にする

@@ -5,6 +5,8 @@ RSpec.describe Source::Remover do
   it "その情報源だけから集めた記事を、反応や選んだ記録と一緒に消すこと" do
     article = create_article(source)
     ArticleContent.create!(article:, body: "本文")
+    ArticlePreview.create!(article:)
+    ArticleThumbnail.create!(article:, image: "a", original_digest: "a")
     Feedback::Reaction::Writer.call(article_id: article.id, kind: "opened")
     DailyPick.create!(article:, picked_on: DailyPick.today, position: 1)
     source.fetch_results.create!(url: source.url, body: "a", content_digest: "a", fetched_at: Time.current)
@@ -12,7 +14,8 @@ RSpec.describe Source::Remover do
 
     described_class.call(source)
 
-    expect([Source, Entry, Article, ArticleContent, Reaction, DailyPick, FetchResult, FetchHistory].map(&:count))
+    expect([Source, Entry, Article, ArticleContent, ArticlePreview, ArticleThumbnail, Reaction, DailyPick, FetchResult,
+            FetchHistory].map(&:count))
       .to all(eq(0))
   end
 

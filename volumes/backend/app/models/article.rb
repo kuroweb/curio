@@ -1,5 +1,11 @@
 class Article < ApplicationRecord
+  RECENT_PERIOD = 7.days
+
   has_one :content, class_name: "ArticleContent", dependent: :restrict_with_exception
+  has_one :preview, class_name: "ArticlePreview", dependent: :restrict_with_exception
+  has_one :thumbnail, -> { distinctive.select(:id, :article_id) }, class_name: "ArticleThumbnail",
+                                                                   inverse_of: :article,
+                                                                   dependent: :restrict_with_exception
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
   has_many :daily_picks, class_name: "::DailyPick", dependent: :restrict_with_exception
@@ -8,9 +14,14 @@ class Article < ApplicationRecord
 
   scope :newest_first, -> { order(posted_at: :desc, id: :desc) }
   scope :unread, -> { where(read_at: nil) }
+  scope :recent, -> { where(posted_at: RECENT_PERIOD.ago..) }
   scope :in_source, ->(source_id) { where(id: Entry.where(source_id:).select(:article_id)) }
   scope :only_in_source, lambda { |source_id|
     others = Entry.where.not(source_id:).where("entries.article_id = articles.id")
     in_source(source_id).where.not(others.arel.exists)
   }
+
+  def url
+    entries.sort_by(&:id).filter_map(&:url).first
+  end
 end
