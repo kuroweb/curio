@@ -5,22 +5,30 @@ import { describe, expect, it, vi } from 'vitest'
 import { TodayPanel } from '@/features/article/components/TodayPanel'
 import { formatDate } from '@/lib/format'
 
-import { apiError, article } from '../articles'
+import { apiError, article, edition, topic } from '../articles'
 
 const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
 const TILE = { selector: '[aria-hidden=true] *' }
 
 interface Stub {
   articles?: ReturnType<typeof article>[]
+  edition?: ReturnType<typeof edition> | null
+  status?: string
   sources?: object[]
   react?: () => Response
 }
 
-function stubApi({ articles = [], sources = [], react = () => Response.json({}) }: Stub) {
+function stubApi({
+  articles = [],
+  edition = null,
+  status = edition ? 'published' : 'waiting',
+  sources = [],
+  react = () => Response.json({}),
+}: Stub) {
   const fetchMock = vi.fn<typeof fetch>(async (path, init) => {
     if (init?.method === 'POST') return react()
     if (path === '/api/v1/source/sources') return Response.json({ sources })
-    return Response.json({ date: '2026-01-02', articles })
+    return Response.json({ date: '2026-01-02', articles, edition, edition_status: status })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -181,5 +189,143 @@ describe('TodayPanel', () => {
 
     expect(await screen.findByText('残り 1件')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['waiting', /まだ組んでいません/],
+    ['composing', /組んでいる途中/],
+    ['not_configured', /設定されていない/],
+    ['limit_reached', /上限額を超える/],
+    ['failed', /失敗した/],
+  ])('紙面が %s なら、新着順の記事と理由を表示すること', async (status, reason) => {
+    stubApi({ articles: [article(1)], status })
+
+    render(<TodayPanel />)
+
+    expect(await screen.findByText(reason)).toHaveTextContent('新着順で表示しています')
+    expect(screen.getByRole('link', { name: /記事1/ })).toBeInTheDocument()
+  })
+
+  it('紙面を返さない古い API でも、新着順の記事を表示すること', async () => {
+    const fetchMock = stubApi({})
+    fetchMock.mockResolvedValue(Response.json({ date: '2026-01-02', articles: [article(1)] }))
+
+    render(<TodayPanel />)
+
+    expect(await screen.findByRole('link', { name: /記事1/ })).toBeInTheDocument()
+  })
+
+  describe('紙面', () => {
+    it('一面、主な話題、短信、載せなかった記事を分けて表示し、新着順の記事を出さないこと', async () => {
+      const topics = [
+        topic(1, [article(1)], { section: 'front' }),
+        topic(2, [article(2, { read: true })]),
+        topic(3, [article(3)], { section: 'brief', summary: null, reason: null }),
+      ]
+      stubApi({
+        articles: [article(9)],
+        edition: edition({
+          candidate_count: 4,
+          omitted_count: 2,
+          topics,
+          dropped_articles: [article(4)],
+        }),
+      })
+
+      render(<TodayPanel />)
+
+      const front = within(await screen.findByRole('region', { name: '一面' }))
+      expect(front.getByRole('heading', { name: /見出し1/ })).toBeInTheDocument()
+      expect(front.getByText('要約1')).toBeInTheDocument()
+      expect(front.getByText('理由1')).toBeInTheDocument()
+      expect(
+        within(screen.getByRole('region', { name: '主な話題' })).getByText('見出し2'),
+      ).toBeInTheDocument()
+      expect(
+        within(screen.getByRole('region', { name: '短信' })).getByText('見出し3'),
+      ).toBeInTheDocument()
+      expect(screen.getByText('残り 2件')).toBeInTheDocument()
+      expect(screen.getByText(/4件の記事から/)).toBeInTheDocument()
+      expect(screen.getByText(/ほかに2件/)).toBeInTheDocument()
+      expect(screen.queryByText('記事9')).not.toBeInTheDocument()
+      expect(screen.queryByText(/新着順で表示/)).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByText('載せなかった記事 1件'))
+      expect(screen.getByRole('link', { name: /記事4/ })).toBeVisible()
+    })
+
+    it('話題を押すと代表の記事を開いて既読にし、ほかの記事は未読のまま残すこと', async () => {
+      const topics = [topic(1, [article(1), article(2)])]
+      const fetchMock = stubApi({ edition: edition({ topics }) })
+      render(<TodayPanel />)
+
+      const link = await screen.findByRole('link', { name: /見出し1/ })
+      expect(link).toHaveAttribute('href', 'https://example.com/1')
+      expect(screen.getByRole('link', { name: /記事2/ })).toHaveAttribute(
+        'href',
+        'https://example.com/2',
+      )
+      await userEvent.click(link)
+
+      expect(screen.getByRole('button', { name: '未読に戻す: 見出し1' })).toBeInTheDocument()
+      expect(screen.queryByText('（既読）')).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('link', { name: /記事2/ }))
+      expect(screen.getByText('（既読）')).toBeInTheDocument()
+      expect(reactions(fetchMock).map(([, body]) => body)).toEqual([
+        { article_id: 1, kind: 'opened' },
+        { article_id: 2, kind: 'opened' },
+      ])
+    })
+
+    it('開かずに既読にでき、保存できなければ未読に戻して理由を表示すること', async () => {
+      stubApi({
+        edition: edition({ topics: [topic(1, [article(1)])] }),
+        react: () => apiError('見つかりません', 404),
+      })
+      render(<TodayPanel />)
+
+      await userEvent.click(await screen.findByRole('button', { name: '既読にする: 見出し1' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('見つかりません')
+      expect(screen.getByRole('button', { name: '既読にする: 見出し1' })).toBeInTheDocument()
+    })
+
+    it('LLM の文に HTML があっても、文字として表示すること', async () => {
+      const headline = '<img src=x onerror=alert(1)>'
+      stubApi({ edition: edition({ topics: [topic(1, [article(1)], { headline })] }) })
+
+      render(<TodayPanel />)
+
+      expect(await screen.findByText(headline)).toBeInTheDocument()
+    })
+
+    it('一面がなければ、そのことを表示すること', async () => {
+      stubApi({ edition: edition({ topics: [topic(1, [article(1)])] }) })
+
+      render(<TodayPanel />)
+
+      expect(await screen.findByText(/一面にするほどの大きな出来事が/)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: '一面' })).not.toBeInTheDocument()
+    })
+
+    it('載せる話題がなければ、そのことを表示し、進み具合を出さないこと', async () => {
+      stubApi({ edition: edition({ dropped_articles: [article(1)] }) })
+
+      render(<TodayPanel />)
+
+      expect(await screen.findByText(/載せる話題がありませんでした/)).toBeInTheDocument()
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    })
+
+    it('候補が0件なら、新しい記事がないことを表示すること', async () => {
+      stubApi({ edition: edition({ candidate_count: 0 }), sources: [{ id: 1, name: 'Ruby' }] })
+
+      render(<TodayPanel />)
+
+      expect(
+        await screen.findByText('今日の紙面に載せる新しい記事はありません'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'すべての記事を見る' })).toBeInTheDocument()
+    })
   })
 })
