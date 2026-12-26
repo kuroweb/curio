@@ -6,7 +6,7 @@ RSpec.describe Source::Remover do
     article = create_article(source)
     ArticleContent.create!(article:, body: "本文")
     ArticlePreview.create!(article:)
-    ArticleThumbnail.create!(article:, image: "a", original_digest: "a")
+    ArticleThumbnail.create!(article:, image: "a")
     Feedback::Reaction::Writer.call(article_id: article.id, kind: "opened")
     DailyPick.create!(article:, picked_on: DailyPick.today, position: 1)
     source.fetch_results.create!(url: source.url, body: "a", content_digest: "a", fetched_at: Time.current)

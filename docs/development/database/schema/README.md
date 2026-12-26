@@ -6,7 +6,7 @@
 | ---- | ------- | ------- | ---- |
 | [public.article_contents](public.article_contents.md) | 5 | 記事の本文 | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
-| [public.article_thumbnails](public.article_thumbnails.md) | 6 | 記事のサムネイル。使い回しの画像も、見分けるために残す | BASE TABLE |
+| [public.article_thumbnails](public.article_thumbnails.md) | 6 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 9 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.daily_picks](public.daily_picks.md) | 5 | その日に読む分として選んだ記事 | BASE TABLE |
 | [public.entries](public.entries.md) | 10 | 情報源への記事の掲載。同じ記事が複数の情報源に載ることがある | BASE TABLE |

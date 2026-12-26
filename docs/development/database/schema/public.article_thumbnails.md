@@ -2,7 +2,7 @@
 
 ## Description
 
-記事のサムネイル。使い回しの画像も、見分けるために残す
+記事のサムネイル
 
 ## Columns
 
@@ -11,7 +11,7 @@
 | id | bigint | nextval('article_thumbnails_id_seq'::regclass) | false |  |  |
 | article_id | bigint |  | false | [public.articles](public.articles.md) | 画像を示した記事 |
 | image | bytea |  | false |  | 縮小した WebP の画像 |
-| original_digest | varchar |  | false |  | 縮小する前の画像の SHA-256（16進） |
+| original_digest | varchar | ''::character varying | false |  | 縮小する前の画像の SHA-256（16進）。空文字は記録していない |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 

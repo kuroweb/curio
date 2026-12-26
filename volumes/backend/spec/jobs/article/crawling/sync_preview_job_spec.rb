@@ -27,7 +27,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     open_sites
     2.times { described_class.perform_now(preview.id) && open_sites }
     expect(preview.reload).to have_attributes(next_fetch_at: nil, last_error: nil)
-    expect(ArticleThumbnail.sole).to have_attributes(article:, original_digest: Digest::SHA256.hexdigest(png))
+    expect(ArticleThumbnail.sole.article).to eq(article)
     expect(a_request(:get, article.url)).to have_been_made.once
   end
 
