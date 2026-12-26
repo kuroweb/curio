@@ -11,7 +11,6 @@
 | id | bigint | nextval('article_thumbnails_id_seq'::regclass) | false |  |  |
 | article_id | bigint |  | false | [public.articles](public.articles.md) | 画像を示した記事 |
 | image | bytea |  | false |  | 縮小した WebP の画像 |
-| original_digest | varchar | ''::character varying | false |  | 縮小する前の画像の SHA-256（16進）。空文字は記録していない |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 
@@ -23,7 +22,6 @@
 | article_thumbnails_created_at_not_null | n | NOT NULL created_at |
 | article_thumbnails_id_not_null | n | NOT NULL id |
 | article_thumbnails_image_not_null | n | NOT NULL image |
-| article_thumbnails_original_digest_not_null | n | NOT NULL original_digest |
 | article_thumbnails_updated_at_not_null | n | NOT NULL updated_at |
 | article_thumbnails_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 | fk_rails_f2b548b463 | FOREIGN KEY | FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE |
@@ -34,7 +32,6 @@
 | ---- | ---------- |
 | article_thumbnails_pkey | CREATE UNIQUE INDEX article_thumbnails_pkey ON public.article_thumbnails USING btree (id) |
 | index_article_thumbnails_on_article_id | CREATE UNIQUE INDEX index_article_thumbnails_on_article_id ON public.article_thumbnails USING btree (article_id) |
-| index_article_thumbnails_on_original_digest | CREATE INDEX index_article_thumbnails_on_original_digest ON public.article_thumbnails USING btree (original_digest) |
 
 ## Relations
 
