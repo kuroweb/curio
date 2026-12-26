@@ -10,8 +10,8 @@ class Source
 
     def call
       @source.with_lock do
-        article_ids = lock_articles
-        delete_articles(Article.where(id: article_ids).only_in_source(@source.id).ids)
+        lock_articles
+        delete_articles(Article.only_in_source(@source.id).ids)
         [Entry, FetchResult, FetchHistory].each { |model| model.where(source_id: @source.id).delete_all }
         @source.destroy!
       end
@@ -19,9 +19,9 @@ class Source
 
     private
 
-    # ほかの情報源にも載った記事までロックしないと、両方の情報源を同時に消したときに、掲載のない記事が残る。
+    # 記事ごとのロックでは、記事の保存や別の情報源の削除と重なったときに、デッドロックや消し残しが起きる。
     def lock_articles
-      Article.in_source(@source.id).in_lock_order.lock.pluck(:id)
+      Article.connection.execute("LOCK TABLE articles IN EXCLUSIVE MODE")
     end
 
     def delete_articles(ids)

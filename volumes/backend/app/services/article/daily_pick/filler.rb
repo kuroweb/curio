@@ -24,7 +24,7 @@ class Article
 
       # 選んだ直後に、情報源と一緒に消された記事は除かれる。
       def lock_articles(ids)
-        Article.where(id: ids).in_lock_order.lock("FOR KEY SHARE").pluck(:id)
+        Article.where(id: ids).lock("FOR KEY SHARE").pluck(:id)
       end
 
       def insert(article_ids, positions)
