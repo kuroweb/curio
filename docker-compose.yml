@@ -57,6 +57,9 @@ services:
     environment:
       <<: *backend-environment
       DYNAMIC_PROXY_LIST_URL: ${DYNAMIC_PROXY_LIST_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_DAILY_LIMIT_USD: ${LLM_DAILY_LIMIT_USD:-}
+      EDITION_FIELDS: ${EDITION_FIELDS:-}
     depends_on:
       db:
         condition: service_healthy

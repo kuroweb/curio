@@ -258,7 +258,45 @@
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | date | date | 日本時間の今日の日付 | Yes |
-| articles | [ [Article.Article](#articlearticle-schema) ] | 今日読む分として選んだ順。20件まで。読んだ記事も含む | Yes |
+| articles | [ [Article.Article](#articlearticle-schema) ] | 今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す | Yes |
+| edition_status | [Article.EditionStatus](#articleeditionstatus-schema) |  | Yes |
+| edition | [Article.Edition](#articleedition-schema) or null | 今日の紙面。null は、edition_status が published でない | Yes |
+
+#### Article.Edition Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| candidate_count | integer | LLM に渡した候補の件数 | Yes |
+| omitted_count | integer | 候補が多すぎて、LLM に渡さなかった記事の件数 | Yes |
+| topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 | Yes |
+| dropped_articles | [ [Article.Article](#articlearticle-schema) ] | 候補のうち、載せなかった記事 | Yes |
+
+#### Article.EditionSection Schema
+
+front は一面、main は主な話題、brief は短信
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Article.EditionSection | string, <br>**Available values:** "front", "main", "brief" | front は一面、main は主な話題、brief は短信 |  |
+
+#### Article.EditionStatus Schema
+
+waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Article.EditionStatus | string, <br>**Available values:** "waiting", "composing", "published", "not_configured", "limit_reached", "failed" | waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した |  |
+
+#### Article.EditionTopic Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long |  | Yes |
+| section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
+| headline | string | LLM が書いた見出し | Yes |
+| summary | string or null | LLM が書いた要約。null は短信 | Yes |
+| reason | string or null | LLM が書いた、重要と見た理由。null は短信 | Yes |
+| articles | [ [Article.Article](#articlearticle-schema) ] | 話題にまとめた記事。先頭が代表の記事で、1件以上ある | Yes |
 
 #### Common.Error Schema
 

@@ -48,13 +48,68 @@ model ArticleList {
   next_cursor: string | null;
 }
 
+@doc("waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した")
+enum EditionStatus {
+  waiting,
+  composing,
+  published,
+  not_configured,
+  limit_reached,
+  failed,
+}
+
+@doc("front は一面、main は主な話題、brief は短信")
+enum EditionSection {
+  front,
+  main,
+  brief,
+}
+
+@extension("additionalProperties", false)
+model EditionTopic {
+  id: int64;
+  section: EditionSection;
+
+  @doc("LLM が書いた見出し")
+  headline: string;
+
+  @doc("LLM が書いた要約。null は短信")
+  summary: string | null;
+
+  @doc("LLM が書いた、重要と見た理由。null は短信")
+  reason: string | null;
+
+  @doc("話題にまとめた記事。先頭が代表の記事で、1件以上ある")
+  articles: Article[];
+}
+
+@extension("additionalProperties", false)
+model Edition {
+  @doc("LLM に渡した候補の件数")
+  candidate_count: int32;
+
+  @doc("候補が多すぎて、LLM に渡さなかった記事の件数")
+  omitted_count: int32;
+
+  @doc("載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順")
+  topics: EditionTopic[];
+
+  @doc("候補のうち、載せなかった記事")
+  dropped_articles: Article[];
+}
+
 @extension("additionalProperties", false)
 model DailyPick {
   @doc("日本時間の今日の日付")
   date: plainDate;
 
-  @doc("今日読む分として選んだ順。20件まで。読んだ記事も含む")
+  @doc("今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す")
   articles: Article[];
+
+  edition_status: EditionStatus;
+
+  @doc("今日の紙面。null は、edition_status が published でない")
+  edition: Edition | null;
 }
 
 @tag("Article")

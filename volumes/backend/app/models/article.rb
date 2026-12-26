@@ -9,6 +9,7 @@ class Article < ApplicationRecord
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
   has_many :daily_picks, class_name: "::DailyPick", dependent: :restrict_with_exception
+  has_many :edition_articles, dependent: :restrict_with_exception
 
   validates :title, presence: true
 

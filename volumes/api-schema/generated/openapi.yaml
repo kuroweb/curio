@@ -467,6 +467,8 @@ components:
       required:
         - date
         - articles
+        - edition_status
+        - edition
       properties:
         date:
           type: string
@@ -476,7 +478,91 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Article'
-          description: 今日読む分として選んだ順。20件まで。読んだ記事も含む
+          description: 今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す
+        edition_status:
+          $ref: '#/components/schemas/Article.EditionStatus'
+        edition:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Article.Edition'
+          nullable: true
+          description: 今日の紙面。null は、edition_status が published でない
+      additionalProperties: false
+    Article.Edition:
+      type: object
+      required:
+        - candidate_count
+        - omitted_count
+        - topics
+        - dropped_articles
+      properties:
+        candidate_count:
+          type: integer
+          format: int32
+          description: LLM に渡した候補の件数
+        omitted_count:
+          type: integer
+          format: int32
+          description: 候補が多すぎて、LLM に渡さなかった記事の件数
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.EditionTopic'
+          description: 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順
+        dropped_articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Article'
+          description: 候補のうち、載せなかった記事
+      additionalProperties: false
+    Article.EditionSection:
+      type: string
+      enum:
+        - front
+        - main
+        - brief
+      description: front は一面、main は主な話題、brief は短信
+    Article.EditionStatus:
+      type: string
+      enum:
+        - waiting
+        - composing
+        - published
+        - not_configured
+        - limit_reached
+        - failed
+      description: waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した
+    Article.EditionTopic:
+      type: object
+      required:
+        - id
+        - section
+        - headline
+        - summary
+        - reason
+        - articles
+      properties:
+        id:
+          type: integer
+          format: int64
+        section:
+          $ref: '#/components/schemas/Article.EditionSection'
+        headline:
+          type: string
+          description: LLM が書いた見出し
+        summary:
+          type: string
+          nullable: true
+          description: LLM が書いた要約。null は短信
+        reason:
+          type: string
+          nullable: true
+          description: LLM が書いた、重要と見た理由。null は短信
+        articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Article'
+          description: 話題にまとめた記事。先頭が代表の記事で、1件以上ある
       additionalProperties: false
     Common.Error:
       type: object

@@ -1,0 +1,58 @@
+class Article
+  module Edition
+    class Prompt
+      BODY_LENGTH = 800
+      TITLE_LENGTH = 300
+      SOURCE_LIMIT = 5
+      TEMPLATE = Rails.root.join("app/services/article/edition/system_prompt.txt").read.freeze
+
+      IDS = { type: "array", items: { type: "integer" } }.freeze
+      BRIEF = { type: "object", properties: { headline: { type: "string" }, article_ids: IDS },
+                required: %w[headline article_ids], additionalProperties: false }.freeze
+      TOPIC = { type: "object",
+                properties: { headline: { type: "string" }, summary: { type: "string" }, reason: { type: "string" },
+                              article_ids: IDS },
+                required: %w[headline summary reason article_ids], additionalProperties: false }.freeze
+      SCHEMA = { type: "object",
+                 properties: { front: { anyOf: [TOPIC, { type: "null" }] }, main: { type: "array", items: TOPIC },
+                               briefs: { type: "array", items: BRIEF }, dropped: IDS },
+                 required: %w[front main briefs dropped], additionalProperties: false }.freeze
+
+      def initialize(articles)
+        @articles = articles
+      end
+
+      def to_h
+        { system:, content:, schema: SCHEMA }
+      end
+
+      # 指示文を直したときに、版の書き換えを忘れないよう、中身から作る。
+      def version
+        Digest::SHA256.hexdigest(system + SCHEMA.to_json).first(12)
+      end
+
+      private
+
+      # 関心事は公開リポジトリに置かないので、環境変数で受け取る。
+      def system
+        fields = ENV["EDITION_FIELDS"].presence
+        format(TEMPLATE, fields: fields ? "分野は「#{fields}」です。" : "分野は、候補の情報源と記事から読み取ります。")
+      end
+
+      def content
+        "紙面の候補:\n#{JSON.generate(@articles.map { |article| candidate(article) })}"
+      end
+
+      def candidate(article)
+        { id: article.id, title: article.title.first(TITLE_LENGTH),
+          sources: article.entries.sort_by(&:id).map { |entry| entry.source.name }.uniq.first(SOURCE_LIMIT),
+          published_at: article.posted_at.in_time_zone(::DailyPick::TIME_ZONE).strftime("%Y-%m-%d %H:%M"),
+          body: body_of(article) }
+      end
+
+      def body_of(article)
+        (article.content&.body || article.preview&.excerpt).to_s.squish.first(BODY_LENGTH)
+      end
+    end
+  end
+end

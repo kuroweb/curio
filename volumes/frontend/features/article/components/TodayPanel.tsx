@@ -8,14 +8,22 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchDailyPick } from '../api/dailyPick'
-import { withRead } from '../lib/read'
+import { withReadInDailyPick } from '../lib/read'
 
 import { ArticleList } from './ArticleList'
+import { EditionNotice } from './EditionNotice'
+import { EditionView } from './EditionView'
 import { NoArticles } from './NoArticles'
+import { ReadingProgress } from './ReadingProgress'
 
-import type { DailyPick } from '../api/types'
+import type { DailyPick, Edition } from '../api/types'
 
 const REFRESH_INTERVAL_MS = 60_000
+
+interface ContentProps<T> {
+  data: T
+  onReadChange: (id: number, read: boolean) => void
+}
 
 function dateLabel(date: string): string {
   return new Date(date).toLocaleDateString('ja-JP', {
@@ -26,37 +34,58 @@ function dateLabel(date: string): string {
   })
 }
 
-function Progress({ articles }: { articles: DailyPick['articles'] }) {
-  const total = articles.length
-  const readCount = articles.filter((article) => article.read).length
-  const remaining = total - readCount
+function AllArticlesLink() {
+  return (
+    <Link href='/article' className='btn btn-primary'>
+      すべての記事を見る
+    </Link>
+  )
+}
+
+function EditionContent({ data: edition, onReadChange }: ContentProps<Edition>) {
+  const { candidateCount, omittedCount, topics } = edition
+
+  if (candidateCount + omittedCount === 0) {
+    return (
+      <NoArticles
+        title='今日の紙面に載せる新しい記事はありません'
+        description='前の紙面のあとに届いた記事がありませんでした。これから届く記事は、次の紙面の候補になります。'
+      >
+        <AllArticlesLink />
+      </NoArticles>
+    )
+  }
+  return (
+    <>
+      <p className='mb-4 text-sm text-base-content/75'>
+        LLM が、{candidateCount}件の記事から重要度を判断して組んだ紙面です。
+      </p>
+      {topics.length > 0 && <ReadingProgress articles={topics.map((topic) => topic.articles[0])} />}
+      <EditionView edition={edition} onReadChange={onReadChange} />
+    </>
+  )
+}
+
+function NewestContent({ data, onReadChange }: ContentProps<DailyPick>) {
+  const { articles, editionStatus } = data
 
   return (
-    <div className='mb-6'>
-      <div className='mb-2 flex items-baseline justify-between gap-4'>
-        <p role='status' className='font-semibold'>
-          {remaining === 0 ? '今日の分を読み終わりました' : `残り ${remaining}件`}
-        </p>
-        <p className='text-sm text-base-content/75 tabular-nums'>
-          {total}件中 {readCount}件が既読
-        </p>
-      </div>
-      <progress
-        className='progress block h-1.5 progress-primary'
-        value={readCount}
-        max={total}
-        aria-label='今日の分の進み具合'
-      />
-      {remaining === 0 && (
-        <p className='mt-3 text-sm text-base-content/75'>
-          続けて読むなら、
-          <Link href='/article?unread=true' className='link'>
-            ほかの未読の記事
-          </Link>
-          へ。
-        </p>
+    <>
+      {editionStatus !== 'published' && <EditionNotice status={editionStatus} />}
+      {articles.length === 0 ? (
+        <NoArticles
+          title='今日読む記事はまだありません'
+          description='この7日以内に公開された未読の記事が見つかると、ここに出ます。'
+        >
+          <AllArticlesLink />
+        </NoArticles>
+      ) : (
+        <>
+          <ReadingProgress articles={articles} />
+          <ArticleList label='今日の記事' articles={articles} onReadChange={onReadChange} />
+        </>
       )}
-    </div>
+    </>
   )
 }
 
@@ -64,7 +93,7 @@ export function TodayPanel() {
   const { data, error, refresh, update } = usePolledData(fetchDailyPick, REFRESH_INTERVAL_MS)
 
   const changeRead = (id: number, read: boolean) =>
-    update((current) => ({ ...current, articles: withRead(current.articles, id, read) }))
+    update((current) => withReadInDailyPick(current, id, read))
 
   return (
     <>
@@ -84,22 +113,12 @@ export function TodayPanel() {
         </div>
       )}
       {data === null && error === null && <ListSkeleton />}
-      {data?.articles.length === 0 && (
-        <NoArticles
-          title='今日読む記事はまだありません'
-          description='この7日以内に公開された未読の記事が見つかると、ここに出ます。'
-        >
-          <Link href='/article' className='btn btn-primary'>
-            すべての記事を見る
-          </Link>
-        </NoArticles>
-      )}
-      {data && data.articles.length > 0 && (
-        <>
-          <Progress articles={data.articles} />
-          <ArticleList label='今日の記事' articles={data.articles} onReadChange={changeRead} />
-        </>
-      )}
+      {data &&
+        (data.edition ? (
+          <EditionContent data={data.edition} onReadChange={changeRead} />
+        ) : (
+          <NewestContent data={data} onReadChange={changeRead} />
+        ))}
     </>
   )
 }
