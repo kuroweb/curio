@@ -122,8 +122,8 @@ model CreateSourceRequest {
 
   enabled?: boolean = true;
 
-  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
-  read_article_pages?: boolean = true;
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false")
+  read_article_pages?: boolean;
 }
 
 @doc("省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する")

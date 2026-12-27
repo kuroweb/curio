@@ -380,7 +380,7 @@ opened は元のページを開いた、read は開かずに既読にした、un
 | min_points | [Source.MinPoints](#sourceminpoints-schema) | hacker_news では必須。rss では指定できない | No |
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean, <br>**Default:** true |  | No |
-| read_article_pages | boolean, <br>**Default:** true | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false | No |
 
 #### Source.CreateTrialFetchRequest Schema
 

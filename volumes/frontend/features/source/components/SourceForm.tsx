@@ -14,7 +14,7 @@ import { formatInterval } from '../lib/format'
 
 import { TrialFetchPanel } from './TrialFetchPanel'
 
-import type { Source } from '../api/types'
+import type { CreateSourceRequest, Source } from '../api/types'
 
 const INTERVAL_OPTIONS = [30, 60, 120, 180, 360, 720, 1440]
 
@@ -40,7 +40,7 @@ export function SourceForm({ source }: { source?: Source }) {
     setError(null)
     try {
       const body = { name, url, fetchIntervalMinutes: interval, enabled, readArticlePages }
-      await (source ? updateSource(source.id, body) : createSource(body))
+      await (source ? updateSource(source.id, body) : createSource(body as CreateSourceRequest))
       router.push('/source')
     } catch (error) {
       setError(errorMessage(error))

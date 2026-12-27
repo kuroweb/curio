@@ -370,11 +370,8 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @default true */
       enabled: boolean
-      /**
-       * @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
-       * @default true
-       */
-      read_article_pages: boolean
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false */
+      read_article_pages?: boolean
     }
     'Source.CreateTrialFetchRequest': {
       /** @default rss */
