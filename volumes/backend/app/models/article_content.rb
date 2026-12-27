@@ -1,7 +1,5 @@
 class ArticleContent < ApplicationRecord
   MAX_READABLE_LENGTH = 20_000
-  # 段落の行頭には \ を付けるので、画像の行だけに当てはまる。
-  IMAGE_LINE = /\A!\[/
   # コードの中の行は、画像の行と同じ形でも、画像ではない。
   CODE_OR_IMAGE = /^(?<fence>`{3,})$.*?(?:^\k<fence>$|\z)|^!\[[^\n]*\n?/m
 
