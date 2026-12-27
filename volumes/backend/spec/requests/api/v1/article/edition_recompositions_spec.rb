@@ -72,6 +72,16 @@ RSpec.describe "/api/v1/article/edition_recompositions", type: :request do
     expect(EditionRecomposition.order(:id).map(&:status)).to eq(%w[failed queued])
   end
 
+  it "順番を長く待ってから始まった組み直しは、受け付けてから30分が過ぎても、止まったとみなさないこと" do
+    EditionRecomposition.create!(issued_on: "2026-01-01", started_at: 29.minutes.from_now)
+    travel_to(31.minutes.from_now)
+
+    request_recomposition("2026-01-01")
+
+    expect(error_message).to eq("この日付の紙面は、いま組んでいます")
+    expect(EditionRecomposition.sole.status).to eq("running")
+  end
+
   it "GET は、新しい順に10件と、残りの回数を返すこと" do
     EditionRecomposition.create!(issued_on: "2025-12-01", error: "失敗", finished_at: Time.current)
     9.times { |n| EditionRecomposition.create!(issued_on: Date.new(2025, 12, 2) + n, finished_at: Time.current) }

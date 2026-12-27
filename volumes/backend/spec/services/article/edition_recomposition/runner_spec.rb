@@ -125,6 +125,17 @@ RSpec.describe Article::EditionRecomposition::Runner do
     expect(recomposition.reload.failure).to include("1日5回まで")
   end
 
+  it "30分より長く順番を待ったら、始めないこと" do
+    add_article
+    recomposition
+    travel_to(31.minutes.from_now)
+
+    described_class.call(recomposition)
+
+    expect(LlmCall.count).to eq(0)
+    expect(recomposition.reload.failure).to eq("途中で止まりました")
+  end
+
   it "2回動いても、1回しか呼ばないこと" do
     article = add_article
     stub_llm(llm_result(edition_output(dropped: [article.id])))
