@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   title: curio API
   version: 0.1.0
-  description: 登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す
+  description: 登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。403 の本文は Common.Error ではなく、error に文字列の cross_site_request だけを入れる。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す
 tags:
   - name: Article
     description: 集めた記事、分野、紙面、話題の深掘りを読む。記事を「あとで読む」に取っておく

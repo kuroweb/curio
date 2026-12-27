@@ -8,7 +8,7 @@ import "./status.tsp";
 using Http;
 using OpenAPI;
 
-@doc("登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す")
+@doc("登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。403 の本文は Common.Error ではなく、error に文字列の cross_site_request だけを入れる。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す")
 @service(#{ title: "curio API" })
 @info(#{ version: "0.1.0" })
 @tagMetadata(#[
