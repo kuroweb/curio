@@ -1,0 +1,38 @@
+.figure {
+  margin-inline: 0;
+
+  figcaption {
+    margin-top: var(--mantine-spacing-xs);
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+    line-height: 1.6;
+  }
+}
+
+.button {
+  display: block;
+  max-width: 100%;
+  cursor: zoom-in;
+}
+
+/* 透過画像は、白い地に濃い文字や線で描いたものが多い。 */
+.image,
+.largeImage {
+  display: block;
+  height: auto;
+  background: var(--mantine-color-white);
+}
+
+.image {
+  max-width: 100%;
+}
+
+.large {
+  overflow-x: auto;
+}
+
+/* 狭い画面では、図の文字が読める大きさのまま、横に動かして見る。 */
+.largeImage {
+  max-width: max(100%, 1200px);
+  margin-inline: auto;
+}

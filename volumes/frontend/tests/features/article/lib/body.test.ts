@@ -34,11 +34,34 @@ describe('parseBody', () => {
   })
 
   it('\\ を付けた行を、印と同じ文字で始まる段落として読むこと', () => {
-    const lines = ['# of users', '- 注意', '1. はじめに', '| a |', '```', '\\# a']
+    const lines = ['# of users', '- 注意', '1. はじめに', '| a |', '```', '![a', ': 注', '\\# a']
 
     expect(parseBody([...lines.map((line) => `\\${line}`), '\\a'].join('\n'))).toEqual(
       [...lines, '\\a'].map((text) => ({ type: 'paragraph', text })),
     )
+  })
+
+  it('画像と、次の行の説明を読み、途中で切れた画像を除くこと', () => {
+    const text = [
+      '![図 [1] (甲)](https://example.com/a_(1).png){width=800 height=600}',
+      ': 図1 流れ',
+      '![](http://example.com/b.png)',
+      '![](javascript:alert(1))',
+      '![図](https://example.com/c.pn',
+    ]
+
+    expect(parseBody(text.join('\n'))).toEqual([
+      {
+        type: 'image',
+        url: 'https://example.com/a_(1).png',
+        alt: '図 [1] (甲)',
+        width: 800,
+        height: 600,
+        caption: '図1 流れ',
+      },
+      { type: 'image', url: 'http://example.com/b.png', alt: '', caption: null },
+      { type: 'paragraph', text: '![](javascript:alert(1))' },
+    ])
   })
 
   it('見出しの行がない表と、途中で切れたコードを読むこと', () => {

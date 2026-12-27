@@ -428,7 +428,7 @@ export interface components {
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
-      /** @description 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表に Markdown の印を付け、コード以外は1行に1つずつ書く。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられない */
+      /** @description 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表、画像に Markdown の印を付け、コードと、説明のある画像のほかは、1行に1つずつ書く。画像の URL は http か https だけで、元のサイトを指す。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられない */
       body: string | null
       /** @description 本文が長く、20,000文字で切ったか */
       body_truncated: boolean
