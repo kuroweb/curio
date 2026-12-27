@@ -69,6 +69,7 @@ class Source
 
       def save_items(items)
         new_item_count = Article::Writer.call(@source, items, seen_at: @started_at)
+        Article::Crawling::FailureReporter.call(@source) if new_item_count.positive?
         first_time = @source.content_digest.nil?
         all_items_new = !first_time && items.any? && new_item_count == items.size
         { item_count: items.size, new_item_count:, all_items_new: }

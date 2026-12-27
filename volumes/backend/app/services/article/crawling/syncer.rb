@@ -20,7 +20,7 @@ class Article
         sync
       rescue Thumbnail::Converter::Error, Source::Crawling::Error => e
         save_failure(e)
-        Rails.logger.warn("#{failure}（article_id: #{@preview.article_id}）: #{e.message}")
+        Rails.logger.add(severity_of(e), "#{failure}（article_id: #{@preview.article_id}）: #{e.message}")
       end
 
       # 相手サイトの失敗ではないので、試した回数に数えない。
@@ -34,6 +34,12 @@ class Article
         return read_page if @preview.page_needed?
 
         fetch_thumbnail if @preview.image_url
+      end
+
+      # 相手サイトが断っただけの記事で警告が積もると、本当の異常が埋もれる。続くときは FailureReporter が警告する。
+      def severity_of(error)
+        expected = error.is_a?(Source::Crawling::UnreadableError) || error.instance_of?(Thumbnail::Converter::Error)
+        expected ? Logger::INFO : Logger::WARN
       end
 
       def save_failure(error)
@@ -67,7 +73,7 @@ class Article
         excerpt = Preview::Excerpt.call(page.lead, title: article.title)
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
-          @preview.image_url ||= page.image_url
+          assign_image(page) unless @preview.image_url
           save_page_body(page.text.first(MAX_PAGE_BODY_LENGTH)) if page.text
         end
       end
@@ -77,6 +83,10 @@ class Article
 
         document = fetch(article.url, PAGE_REQUEST) { |headers| PageParser.check_headers(headers) }
         PageParser.call(document)
+      end
+
+      def assign_image(page)
+        @preview.assign_attributes(image_url: page.image_url, last_error: page.image_error)
       end
 
       def save_page_body(page_body)
