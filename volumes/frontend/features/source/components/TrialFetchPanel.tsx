@@ -1,11 +1,13 @@
-import { List, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Box, List, Text } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { PendingButton } from '@/components/ui/PendingButton'
 
 import { useTrialFetch } from '../hooks/useTrialFetch'
 
-import type { CreateTrialFetchRequest } from '../api/types'
+import classes from './SourceForm.module.css'
+
+import type { CreateTrialFetchRequest, TrialFetch } from '../api/types'
 
 interface Props {
   target: CreateTrialFetchRequest
@@ -16,9 +18,10 @@ export function TrialFetchPanel({ target, validate }: Props) {
   const { state, start } = useTrialFetch()
 
   return (
-    <Stack gap='sm' align='flex-start'>
+    <div>
       <PendingButton
         variant='default'
+        className={classes.button}
         pending={state.phase === 'running'}
         onClick={() => {
           if (validate()) void start(target)
@@ -26,36 +29,43 @@ export function TrialFetchPanel({ target, validate }: Props) {
       >
         試しに取得する
       </PendingButton>
-      <div aria-live='polite' style={{ width: '100%' }}>
-        {state.phase === 'running' && <Text size='sm'>取得しています</Text>}
-        {state.phase === 'done' && (
-          <Paper withBorder p='md'>
-            <Text size='sm' fw={600}>
-              {state.result.itemCount}件の記事を読み取れました
-            </Text>
-            <List
-              size='sm'
-              mt='xs'
-              mah={288}
-              style={{ overflow: 'auto', overflowWrap: 'anywhere' }}
-            >
-              {state.result.titles.map((title, index) => (
-                // eslint-disable-next-line @eslint-react/no-array-index-key -- 題名は重複することがあり、並びは変わらない
-                <List.Item key={index}>{title}</List.Item>
-              ))}
-            </List>
-            {state.result.itemCount !== null &&
-              state.result.itemCount > state.result.titles.length && (
-                <Text size='sm' mt='xs' c='dimmed'>
-                  ほか{state.result.itemCount - state.result.titles.length}件
-                </Text>
-              )}
-          </Paper>
+      <div aria-live='polite'>
+        {state.phase === 'running' && (
+          <Text size='sm' mt='sm'>
+            取得しています
+          </Text>
         )}
+        {state.phase === 'done' && <TrialFetchResult result={state.result} />}
       </div>
       {state.phase === 'failed' && (
-        <ErrorAlert message={`取得できませんでした: ${state.message}`} />
+        <Box mt='sm'>
+          <ErrorAlert message={`取得できませんでした: ${state.message}`} />
+        </Box>
       )}
-    </Stack>
+    </div>
+  )
+}
+
+function TrialFetchResult({ result }: { result: TrialFetch }) {
+  const itemCount = result.itemCount ?? 0
+  const restCount = itemCount - result.titles.length
+  if (itemCount === 0) {
+    return <Alert role='note' color='yellow' mt='sm' title='記事が見つかりませんでした' />
+  }
+
+  return (
+    <Alert role='note' color='green' mt='sm' title={`${itemCount}件の記事を読み取れました`}>
+      <List size='sm' mah={288} style={{ overflow: 'auto', overflowWrap: 'anywhere' }}>
+        {result.titles.map((title, index) => (
+          // eslint-disable-next-line @eslint-react/no-array-index-key -- 題名は重複することがあり、並びは変わらない
+          <List.Item key={index}>{title}</List.Item>
+        ))}
+      </List>
+      {restCount > 0 && (
+        <Text size='sm' mt='xs' c='dimmed'>
+          ほか{restCount}件
+        </Text>
+      )}
+    </Alert>
   )
 }
