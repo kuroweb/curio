@@ -10,8 +10,7 @@ export function formatInterval(minutes: number | null): string {
   return minutes % 60 === 0 ? `${minutes / 60}時間` : `${minutes}分`
 }
 
-export function formatTarget(source: Source): string {
-  if (source.fetchMethod === 'rss') return source.url
+export function formatSearch(source: Source): string {
   const query = source.searchQuery === null ? 'すべての投稿' : `検索語: ${source.searchQuery}`
   return `${query}、${source.minPoints}ポイント以上`
 }
