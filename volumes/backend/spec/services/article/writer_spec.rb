@@ -29,6 +29,31 @@ RSpec.describe Article::Writer do
     expect(Entry.sole).to have_attributes(title: "新しい題名", first_seen_at: seen_at)
   end
 
+  it "情報源ごとに公開日時が違うとき、取得の順によらず、いちばん早い日時を記事の公開日時にすること" do
+    other = create_source(url: "https://example.org/feed")
+    early = item(published_at: seen_at - 2.days)
+    late = item(published_at: seen_at - 1.day)
+
+    [[source, late], [other, early], [source, late]].each do |from, found|
+      described_class.call(from, [found], seen_at:)
+    end
+
+    expect(Article.sole.published_at).to eq(early.published_at)
+    expect(Entry.pluck(:published_at)).to contain_exactly(early.published_at, late.published_at)
+  end
+
+  it "情報源が公開日時を遅い日時に訂正したら、記事の公開日時も訂正すること" do
+    [2.days, 1.day].each { |age| described_class.call(source, [item(published_at: seen_at - age)], seen_at:) }
+
+    expect(Article.sole.published_at).to eq(seen_at - 1.day)
+  end
+
+  it "情報源が公開日時を示さなくなっても、記事の公開日時を消さないこと" do
+    [seen_at - 1.day, nil].each { |published_at| described_class.call(source, [item(published_at:)], seen_at:) }
+
+    expect(Article.sole.published_at).to eq(seen_at - 1.day)
+  end
+
   it "記事のページの本文を、RSS の本文で書き換えないこと" do
     described_class.call(source, [item], seen_at:)
     ArticleContent.sole.update!(page_body: "ページの本文")
@@ -51,5 +76,36 @@ RSpec.describe Article::Writer do
     2.times { described_class.call(source, [item(url: nil, normalized_url: nil)], seen_at:) }
 
     expect(Article.sole.normalized_url).to be_nil
+  end
+
+  context "別の情報源の保存と重なるとき" do
+    self.use_transactional_tests = false
+
+    after { [ArticleSearchText, ArticleContent, ArticlePreview, Entry, Article, Source].each(&:delete_all) }
+
+    it "先に保存した情報源の確定を待ち、いちばん早い日時を記事の公開日時にすること" do
+      other = create_source(url: "https://example.org/feed")
+      described_class.call(source, [item(published_at: seen_at)], seen_at:)
+      late = nil
+
+      Article.transaction do
+        described_class.call(other, [item(published_at: seen_at - 2.days)], seen_at:)
+        late = Thread.new { save_in_other_connection(item(published_at: seen_at - 1.day)) }
+        Timeout.timeout(10) { sleep 0.1 until waiting_for_lock? }
+      end
+      late.value
+
+      expect(Article.sole.published_at).to eq(seen_at - 2.days)
+    end
+
+    def save_in_other_connection(found)
+      Article.connection_pool.with_connection do
+        Article.transaction { described_class.call(source, [found], seen_at:) }
+      end
+    end
+
+    def waiting_for_lock?
+      Article.uncached { Article.connection.select_value("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)") }
+    end
   end
 end

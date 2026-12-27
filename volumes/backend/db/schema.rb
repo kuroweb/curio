@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_600001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_500005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -20,7 +20,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_600001) do
     t.text "body", comment: "取得した応答にあった本文か要約。HTML のタグを除いたテキスト。NULL は応答になかった"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.text "page_body", comment: "記事のページから抜き出した段落。長いページでは途中まで。NULL は、読んでいないか、段落が見つかっていない"
+    t.text "page_body", comment: "記事のページから抜き出した本文。長いページでは途中まで。NULL は、読んでいないか、本文が見つかっていない"
     t.index ["article_id"], name: "index_article_contents_on_article_id", unique: true
   end
 
@@ -115,6 +115,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_600001) do
     t.index ["edition_topic_id"], name: "index_edition_articles_on_edition_topic_id"
   end
 
+  create_table "edition_recompositions", comment: "紙面の手動の組み直しの1回ごとの記録", force: :cascade do |t|
+    t.date "issued_on", null: false, comment: "組む紙面の日付。日本時間"
+    t.text "error", comment: "組めなかった理由。NULL は失敗していない"
+    t.datetime "started_at", comment: "NULL は始まっていない"
+    t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issued_on"], name: "index_edition_recompositions_on_issued_on", unique: true, where: "(finished_at IS NULL)"
+  end
+
   create_table "edition_topics", comment: "紙面に載せた話題", force: :cascade do |t|
     t.bigint "edition_id", null: false, comment: "話題を載せた紙面"
     t.string "section", null: false, comment: "front は一面、main は主な話題、brief はその他の話題"
@@ -183,7 +193,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_600001) do
   end
 
   create_table "llm_calls", comment: "LLM の呼び出しの1回ごとの記録", force: :cascade do |t|
-    t.bigint "edition_id", comment: "組もうとした紙面。NULL は紙面を組む呼び出しではない"
+    t.bigint "edition_id", comment: "組もうとした紙面。NULL は定期の実行で紙面を組む呼び出しではない"
     t.string "model", null: false, comment: "モデルの ID"
     t.string "prompt_version", null: false, comment: "system prompt と JSON Schema の SHA-256（16進）の先頭12文字"
     t.decimal "cost_usd", precision: 10, scale: 6, comment: "Claude Code が見積もった金額（米ドル）。請求される額ではない。NULL は応答がない"
@@ -193,8 +203,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_600001) do
     t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り"
-    t.bigint "edition_topic_id", comment: "深掘りしようとした話題。NULL は深掘りではない"
+    t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り"
+    t.bigint "edition_topic_id", comment: "深掘りしようとした話題。NULL は深掘りではないか、紙面の組み直しで話題が消えた"
     t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
     t.index ["edition_topic_id"], name: "index_llm_calls_on_edition_topic_id", unique: true
     t.check_constraint "purpose::text <> 'edition'::text OR edition_id IS NOT NULL", name: "llm_calls_edition_id_required_for_edition"

@@ -72,7 +72,7 @@ class Article
       end
 
       def fill_from(page)
-        excerpt = Preview::Excerpt.call(page.text, title: @preview.article.title)
+        excerpt = Preview::Excerpt.call(page.lead, title: @preview.article.title)
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
           @preview.image_url ||= page.image_url

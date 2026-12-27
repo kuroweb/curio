@@ -8,7 +8,7 @@ RSpec.describe Article::Crawling::PageParser do
     )
   end
 
-  it "本文の段落と、共有用の画像の絶対 URL を読み取ること" do
+  it "冒頭の文章にする段落と、共有用の画像の絶対 URL を読み取ること" do
     page = parse(<<~HTML)
       <head><meta name="description" content="A Blog post by someone"><meta property="og:image" content="../b c.png"></head>
       <body><p>#{'本文の外の段落' * 10}</p><article><header><p>#{'題名の下の段落' * 10}</p></header>
@@ -16,7 +16,8 @@ RSpec.describe Article::Crawling::PageParser do
       <p>#{sentence}</p><p>2つ目。<b>#{sentence}</b></p><script>alert(1)</script></article></body>
     HTML
 
-    expect(page).to have_attributes(text: "#{sentence} 2つ目。#{sentence}", image_url: "https://example.com/b%20c.png")
+    expect(page).to have_attributes(lead: "#{sentence} 2つ目。#{sentence}",
+                                    text: "#{sentence}\n2つ目。#{sentence}", image_url: "https://example.com/b%20c.png")
   end
 
   it "article がなければ main、それもなければ body から読み取ること" do
@@ -24,8 +25,27 @@ RSpec.describe Article::Crawling::PageParser do
     expect(parse("<nav><p>外#{sentence}</p></nav><p>#{sentence}</p>").text).to eq(sentence)
   end
 
+  it "外側の article が枠だけなら、中の article から、コメントを除いて読み取ること" do
+    comment = "<article><p>コメント。#{sentence}</p></article>"
+    page = parse("<article><h1>題名</h1><article><p>#{sentence}</p>#{comment}</article></article>")
+
+    expect(page).to have_attributes(text: "# 題名\n#{sentence}", lead: sentence)
+  end
+
+  it "article に段落がなければ、項目があっても、段落のある main から読み取ること" do
+    page = parse("<main><p>#{sentence}</p><p>#{sentence}</p><article><ul><li>分類</li></ul></article></main>")
+
+    expect(page.text).to start_with("#{sentence}\n#{sentence}")
+  end
+
   it "本文の段落も画像もなければ、どちらも nil にすること" do
-    expect(parse("<p>短い</p>")).to have_attributes(text: nil, image_url: nil)
+    expect(parse("<p>短い</p>")).to have_attributes(text: nil, lead: nil, image_url: nil)
+  end
+
+  it "見出しと箇条書きを、本文には入れ、冒頭の文章にする段落には入れないこと" do
+    page = parse("<article><h2>変更点</h2><ul><li>速くした</li></ul><p>#{sentence}</p></article>")
+
+    expect(page).to have_attributes(text: "## 変更点\n- 速くした\n#{sentence}", lead: sentence)
   end
 
   it "公開日時を meta 要素から、なければ JSON-LD から読み取ること" do

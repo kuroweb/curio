@@ -44,6 +44,32 @@
 | 200 | 幅352、高さ198ピクセルの WebP の画像 | **image/webp**: binary<br> |
 | 404 | 記事がないか、記事の thumbnail_url が null | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/edition_recompositions
+最近の組み直しと、今日の残りの回数を返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 組み直しの状況 | **application/json**: [Article.EditionRecompositionList](#articleeditionrecompositionlist-schema)<br> |
+
+### [POST] /api/v1/article/edition_recompositions
+紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.CreateEditionRecompositionRequest](#articlecreateeditionrecompositionrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 202 | 受け付けた組み直し | **application/json**: [Article.EditionRecomposition](#articleeditionrecomposition-schema)<br> |
+| 400 | 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切った | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ日付の要求が重なった | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/editions
 組み終えた紙面を、日付の新しい順に返す
 
@@ -84,6 +110,22 @@
 | ---- | ----------- | ------ |
 | 200 | その日の紙面 | **application/json**: [Article.Edition](#articleedition-schema)<br> |
 | 404 | その日に組み終えた紙面がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [GET] /api/v1/article/editions/{issued_on}/candidates
+この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| issued_on | path | 紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる | Yes | date |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 候補の記事 | **application/json**: [Article.EditionCandidateList](#articleeditioncandidatelist-schema)<br> |
+| 400 | 組めない日付 | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive
 話題と、その深掘りを返す
@@ -412,6 +454,14 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | id | long | 情報源の ID。記事の一覧の source_id に渡せる | Yes |
 | name | string | 利用者が付けた名前 | Yes |
 
+#### Article.CreateEditionRecompositionRequest Schema
+
+組み直しの始め方
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| issued_on | date | 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる | Yes |
+
 #### Article.DeepDive Schema
 
 話題の記事を LLM が読み比べて書いた深掘り
@@ -444,6 +494,15 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | next_issued_on | date or null | 1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない | Yes |
 | topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 | Yes |
 
+#### Article.EditionCandidateList Schema
+
+手動で組むときの、紙面の候補
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| articles | [ [Article.Article](#articlearticle-schema) ] | LLM に渡す記事。posted_at の新しい順。60件まで | Yes |
+| omitted_count | integer | 候補が多すぎて、LLM に渡さない記事の件数 | Yes |
+
 #### Article.EditionList Schema
 
 組み終えた紙面の、1回分
@@ -452,6 +511,35 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | ---- | ---- | ----------- | -------- |
 | editions | [ [Article.EditionSummary](#articleeditionsummary-schema) ] | 組み終えた紙面。issued_on の新しい順。50件まで | Yes |
 | next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
+
+#### Article.EditionRecomposition Schema
+
+日付を指定した、紙面の手動の組み直し
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long | 組み直しの ID。受け付けた順に増える | Yes |
+| issued_on | date | 組む紙面の日付。日本時間 | Yes |
+| status | [Article.EditionRecompositionStatus](#articleeditionrecompositionstatus-schema) |  | Yes |
+| error | string or null | 組めなかった理由。null は失敗していない | Yes |
+| created_at | dateTime | 組み直しを受け付けた日時 | Yes |
+
+#### Article.EditionRecompositionList Schema
+
+組み直しの状況と、今日の残りの回数
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| recompositions | [ [Article.EditionRecomposition](#articleeditionrecomposition-schema) ] | 新しい順。10件まで | Yes |
+| remaining_count | integer | 日本時間の今日、あと何回 LLM を呼べるか | Yes |
+
+#### Article.EditionRecompositionStatus Schema
+
+queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Article.EditionRecompositionStatus | string, <br>**Available values:** "queued", "running", "succeeded", "failed" | queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった |  |
 
 #### Article.EditionSection Schema
 
@@ -589,7 +677,7 @@ opened は元のページを開いた、read は開かずに既読にした、un
 | min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。ほかでは指定できない | No |
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean, <br>**Default:** true | false は、休止中のまま登録する | No |
-| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、hacker_news は false、ほかは true | No |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか。省略すると、hacker_news は false、ほかは true | No |
 
 #### Source.CreateTrialFetchRequest Schema
 
@@ -668,7 +756,7 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | min_points | [Source.MinPoints](#sourceminpoints-schema) or null | 投稿のポイントの下限。null は hacker_news でない | Yes |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | Yes |
 | enabled | boolean | false は休止中 | Yes |
-| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | Yes |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | Yes |
 | fetching | boolean | 取得を待っているか、取得しているか | Yes |
 | next_fetch_at | dateTime | 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る | Yes |
 | last_succeeded_at | dateTime or null | いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない | Yes |
@@ -720,7 +808,7 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news でだけ指定できる | No |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean | false は休止する。true にすると、休止前の次回の予定に戻る | No |
-| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | No |
 
 #### Status.DatabaseState Schema
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge, Box, Group, Paper, Text } from '@mantine/core'
+import { Badge, Group, Paper, Stack, Text } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
@@ -90,16 +90,16 @@ export function StatusPanel() {
           <Text component='dt' fw={600}>
             {item.name}
           </Text>
-          <Box component='dd' m={0}>
+          <Stack component='dd' gap={4} align='flex-end' ta='right' m={0} ml='auto'>
             <Badge size='lg' variant='light' color={item.color}>
               {item.state}
             </Badge>
             {item.detail && (
-              <Text size='sm' c='dimmed' mt={4}>
+              <Text size='sm' c='dimmed'>
                 {item.detail}
               </Text>
             )}
-          </Box>
+          </Stack>
         </Group>
       ))}
     </Paper>
