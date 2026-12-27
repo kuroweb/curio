@@ -1,6 +1,6 @@
 class Article
   module Translation
-    # 1行に1ブロックを書いた本文を、訳す行と、そのまま残すコードに分ける。
+    # 1行に1ブロックを書いた本文を、訳す行と、そのまま残すコードと画像に分ける。
     class SourceText
       Block = Data.define(:number, :kind, :text) do
         def mark_pattern
@@ -22,8 +22,8 @@ class Article
       end
 
       FENCE = /\A`{3,}\z/
-      MARKS = [/\A\#{1,6} /, /\A *- /, /\A *\d+\. /].freeze
-      ESCAPE = /\A\\(?=[-#\d|`\\])/
+      MARKS = [/\A\#{1,6} /, /\A *- /, /\A *\d+\. /, /\A: /].freeze
+      ESCAPE = /\A\\(?=[-#\d|`\\!:])/
       SEPARATOR = /(?<!\\)\|/
 
       attr_reader :blocks
@@ -59,7 +59,7 @@ class Article
       end
 
       def line(text)
-        [text.match?(/\p{L}/) ? :text : :symbol, text]
+        [text.match?(/\p{L}/) && !text.match?(Crawling::ReadableBlock::IMAGE) ? :text : :symbol, text]
       end
     end
   end

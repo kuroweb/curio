@@ -10,6 +10,12 @@ RSpec.describe Article::Translation::SourceText do
                                [:text, "| Name | Speed |"], [:symbol, "| --- | --- |"], [:symbol, "| 1 | 2 |"]])
   end
 
+  it "画像の行は訳さず、画像の説明は、印を除いて訳す行にすること" do
+    body = "![Flow](https://example.com/a.png){width=800 height=600}\n: Figure 1\n![Cut](https://exam"
+
+    expect(kinds(body)).to eq([[:symbol, body.lines.first.chomp], [:text, ": Figure 1"], [:symbol, "![Cut](https://exam"]])
+  end
+
   it "コードの中の短い囲みで、コードを終わらせないこと" do
     expect(kinds("````\n```\na\n```\n````\nb")).to eq([[:code, "````\n```\na\n```\n````"], [:text, "b"]])
   end
