@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ActionIcon, ActionIconGroup, Group } from '@mantine/core'
+import { ActionIcon, ActionIconGroup, Group, Tooltip } from '@mantine/core'
 import Link from 'next/link'
 
 import { NextIcon, PreviousIcon } from '@/components/ui/icons'
@@ -27,17 +27,18 @@ function DayButton({ day, issuedOn, rel, children }: DayButtonProps) {
   }
 
   return (
-    <ActionIcon
-      component={Link}
-      href={`${EDITION_PATH}/${issuedOn}`}
-      rel={rel}
-      variant='default'
-      size={44}
-      title={formatDay(issuedOn)}
-      aria-label={`${day}（${formatDay(issuedOn)}）の紙面へ`}
-    >
-      {children}
-    </ActionIcon>
+    <Tooltip label={formatDay(issuedOn)} events={{ hover: true, focus: true, touch: false }}>
+      <ActionIcon
+        component={Link}
+        href={`${EDITION_PATH}/${issuedOn}`}
+        rel={rel}
+        variant='default'
+        size={44}
+        aria-label={`${day}（${formatDay(issuedOn)}）の紙面へ`}
+      >
+        {children}
+      </ActionIcon>
+    </Tooltip>
   )
 }
 

@@ -47,6 +47,18 @@ describe('PastEditionPanel', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/article/editions/2026-01-02')
   })
 
+  it('キーボードでボタンへ移ると、行き先の日付を表示すること', async () => {
+    stubApi(() => Response.json(edition([], { previous_issued_on: '2025-12-30' })))
+    render(<PastEditionPanel date='2026-01-02' />)
+    await screen.findAllByRole('link', { name: /^前の日/ })
+
+    await userEvent.tab()
+
+    expect(
+      await screen.findByText(formatDay('2025-12-30'), { selector: '[role=tooltip]' }),
+    ).toBeInTheDocument()
+  })
+
   it('既読にできること', async () => {
     stubApi(() => Response.json(edition([topic(1, [article(1)])])))
     render(<PastEditionPanel date='2026-01-02' />)
