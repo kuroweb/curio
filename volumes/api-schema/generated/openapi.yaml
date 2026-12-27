@@ -650,7 +650,6 @@ components:
       type: object
       required:
         - issued_on
-        - headline
         - topics
         - lead_article
       properties:
@@ -658,10 +657,6 @@ components:
           type: string
           format: date
           description: 紙面の日付。日本時間
-        headline:
-          type: string
-          nullable: true
-          description: 先頭の話題の見出し。null は話題がない
         topics:
           type: array
           items:

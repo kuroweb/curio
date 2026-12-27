@@ -120,9 +120,6 @@ model EditionSummary {
   @doc("紙面の日付。日本時間")
   issued_on: plainDate;
 
-  @doc("先頭の話題の見出し。null は話題がない")
-  headline: string | null;
-
   @doc("先頭の話題から5件まで。紙面の順。空は話題がない")
   topics: EditionTopicSummary[];
 

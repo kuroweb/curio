@@ -99,27 +99,27 @@ RSpec.describe "/api/v1/article/editions", type: :request do
       count
     end
 
-    it "紙面の日付、先頭の見出し、話題、代表の記事を返すこと" do
+    it "紙面の日付、話題、代表の記事を返すこと" do
       topics, lead_article = create_edition(date)
 
       get "/api/v1/article/editions"
 
       assert_schema_conform(200)
       expect(response.parsed_body["editions"].sole).to match(
-        "issued_on" => "2026-01-02", "headline" => "front",
+        "issued_on" => "2026-01-02",
         "topics" => topics.map { |topic| topic.slice(:id, :section, :headline) },
         "lead_article" => include("id" => lead_article.id, "excerpt" => "冒頭", "url" => lead_article.url)
       )
     end
 
-    it "話題がない紙面では、見出しと代表の記事を null、話題を空で返すこと" do
+    it "話題がない紙面では、代表の記事を null、話題を空で返すこと" do
       Edition.create!(issued_on: date, status: :published)
 
       get "/api/v1/article/editions"
 
       assert_schema_conform(200)
       expect(response.parsed_body)
-        .to eq("editions" => [{ "issued_on" => "2026-01-02", "headline" => nil, "topics" => [],
+        .to eq("editions" => [{ "issued_on" => "2026-01-02", "topics" => [],
                                 "lead_article" => nil }], "next_cursor" => nil)
     end
 

@@ -177,7 +177,7 @@ flowchart LR
 | API | 役割 |
 | --- | --- |
 | [`GET /api/v1/article/editions/latest`](../../development/api/schema/README.md#get-apiv1articleeditionslatest) | 「今日」で、最新の紙面を読む |
-| [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「紙面一覧」で、紙面の日付、先頭の見出し、話題の先頭5件、先頭の話題の代表の記事を、50件ずつ読む |
+| [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「紙面一覧」で、紙面の日付、先頭から最大5件の話題、先頭の話題の代表の記事を、50件ずつ読む |
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
