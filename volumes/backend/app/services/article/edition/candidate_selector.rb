@@ -2,6 +2,12 @@ class Article
   module Edition
     class CandidateSelector
       SIZE = 60
+      PERIOD = 24.hours
+      # 初めての取得で見つけた公開日時のない記事は、過去の記事かもしれない。
+      DATED_OR_FOUND_LATER = <<~SQL.squish.freeze
+        articles.published_at IS NOT NULL OR entries.first_seen_at >
+          (SELECT MIN(first_seen_at) FROM entries AS source_entries WHERE source_entries.source_id = entries.source_id)
+      SQL
 
       Selection = Data.define(:articles, :omitted_ids)
 
@@ -25,7 +31,8 @@ class Article
 
       def ranked
         order = "PARTITION BY entries.source_id ORDER BY articles.posted_at DESC, articles.id DESC"
-        Article.recent.where.not(id: EditionArticle.select(:article_id)).joins(:entries)
+        Article.where(posted_at: PERIOD.ago..).where.not(id: EditionArticle.select(:article_id))
+               .joins(:entries).where(DATED_OR_FOUND_LATER)
                .select(:id, :posted_at, "ROW_NUMBER() OVER (#{order}) AS source_rank")
       end
     end

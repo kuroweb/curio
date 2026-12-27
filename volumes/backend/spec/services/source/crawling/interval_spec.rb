@@ -1,5 +1,5 @@
 RSpec.describe Source::Crawling::Interval do
-  let(:now) { Time.utc(2026, 6, 1) }
+  let(:now) { Time.utc(2026, 5, 31, 20) }
 
   before { travel_to(now) }
 
@@ -40,6 +40,33 @@ RSpec.describe Source::Crawling::Interval do
     add_entries(source, now + 1.year)
 
     expect(described_class.call(source)).to eq(30.minutes)
+  end
+
+  it "朝5時（日本時間）をまたぐ間隔は、朝5時までに縮めること" do
+    daily = create_source(fetch_interval_minutes: 1440)
+    frequent = create_source(url: "https://example.org/feed", fetch_interval_minutes: 60)
+    travel_to(now - 2.hours)
+
+    expect(described_class.call(daily)).to eq(2.hours)
+    expect(described_class.call(frequent)).to eq(1.hour)
+  end
+
+  it "1秒未満の端数があっても、朝5時より前にしないこと" do
+    from = now - 2.hours + 0.123456r
+
+    expect(from + described_class.call(create_source(fetch_interval_minutes: 1440), from:)).to be >= now
+  end
+
+  it "朝5時の直前でも、30分は空けること" do
+    travel_to(now - 10.minutes)
+
+    expect(described_class.call(create_source(fetch_interval_minutes: 1440))).to eq(30.minutes)
+  end
+
+  it "失敗が続いている間は、朝5時に合わせて縮めないこと" do
+    travel_to(now - 2.hours)
+
+    expect(described_class.call(create_source(fetch_interval_minutes: 1440, failure_count: 1))).to eq(24.hours)
   end
 
   it "失敗が続くと間隔を倍に延ばし、7日で止めること" do

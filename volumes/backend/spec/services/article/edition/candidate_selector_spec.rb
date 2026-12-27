@@ -3,16 +3,31 @@ RSpec.describe Article::Edition::CandidateSelector do
 
   before { freeze_time }
 
-  it "7日以内の記事のうち、まだ紙面の候補にしていないものを、既読も含めて古い順に選ぶこと" do
+  it "24時間以内の記事のうち、まだ紙面の候補にしていないものを、既読も含めて古い順に選ぶこと" do
     newer = create_article(source, published_at: 1.hour.ago, read_at: Time.current)
-    older = create_article(source, published_at: 7.days.ago)
-    unknown_date = create_article(source, first_seen_at: 2.hours.ago)
-    create_article(source, published_at: 7.days.ago - 1.second)
+    older = create_article(source, published_at: 24.hours.ago)
+    create_article(source, published_at: 24.hours.ago - 1.second)
     used = create_article(source, published_at: 1.hour.ago)
     edition = Edition.create!(issued_on: 1.day.ago, status: :published)
     edition.edition_articles.create!(article: used)
 
-    expect(described_class.call).to have_attributes(articles: [older, unknown_date, newer], omitted_ids: [])
+    expect(described_class.call).to have_attributes(articles: [older, newer], omitted_ids: [])
+  end
+
+  it "公開日時のない記事は、初めて見た日時で比べること" do
+    create_article(source, first_seen_at: 3.days.ago)
+    create_article(source, first_seen_at: 2.days.ago)
+    found_yesterday = create_article(source, first_seen_at: 2.hours.ago)
+
+    expect(described_class.call.articles).to eq([found_yesterday])
+  end
+
+  it "公開日時のない記事のうち、情報源の初めての取得で見つけたものは選ばないこと" do
+    first_fetched_at = 2.hours.ago
+    2.times { create_article(source, first_seen_at: first_fetched_at) }
+    found_later = create_article(source, first_seen_at: 1.hour.ago)
+
+    expect(described_class.call.articles).to eq([found_later])
   end
 
   it "多すぎるときは、情報源ごとに新しいものから順番に取り、残りを別に返すこと" do
@@ -28,7 +43,7 @@ RSpec.describe Article::Edition::CandidateSelector do
   end
 
   it "複数の情報源に載った記事を、1回だけ選ぶこと" do
-    article = create_article(source, create_source(url: "https://example.org/feed"))
+    article = create_article(source, create_source(url: "https://example.org/feed"), published_at: 1.hour.ago)
 
     expect(described_class.call.articles).to eq([article])
   end

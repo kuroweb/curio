@@ -5,6 +5,7 @@ class Source
       MAX = 24.hours
       MAX_AFTER_FAILURES = 7.days
       SAMPLE_SIZE = 20
+      HOUR_BEFORE_EDITION = Article::Edition::Composer::OPENING_HOUR - 1
       # 公開日は未来や不明のことがあるので、初めて見た日時を上限にする。
       POSTED_AT = Arel.sql("LEAST(COALESCE(published_at, first_seen_at), first_seen_at)")
 
@@ -12,15 +13,25 @@ class Source
         new(...).call
       end
 
-      def initialize(source)
+      def initialize(source, from: Time.current)
         @source = source
+        @from = from
       end
 
       def call
-        [base * (2**[@source.failure_count - 1, 0].max), MAX_AFTER_FAILURES].min
+        return [base, limit].min if @source.failure_count.zero?
+
+        [base * (2**(@source.failure_count - 1)), MAX_AFTER_FAILURES].min
       end
 
       private
+
+      # 紙面を組む前に取得を済ませる。
+      def limit
+        fetch_at = @from.in_time_zone(::Edition::TIME_ZONE).change(hour: HOUR_BEFORE_EDITION)
+        fetch_at += 1.day if fetch_at <= @from
+        [(fetch_at - @from).ceil, MIN].max
+      end
 
       def base
         @source.fetch_interval_minutes&.minutes || automatic

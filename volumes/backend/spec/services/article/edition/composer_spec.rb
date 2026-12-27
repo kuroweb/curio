@@ -66,6 +66,16 @@ RSpec.describe Article::Edition::Composer do
     expect(LlmCall.count).to eq(0)
   end
 
+  it "候補が1件だけの日も、短い紙面を組むこと" do
+    article = add_article
+    stub_llm(llm_result(edition_output(briefs: [edition_topic(article.id).slice(:headline, :article_ids)])))
+
+    described_class.call
+
+    expect(edition).to be_published
+    expect(edition.topics.sole).to have_attributes(section: "brief", articles: [article])
+  end
+
   it "トークンがなければ LLM を呼ばず、設定したあとに組むこと" do
     article = add_article
     stub_llm(llm_result(edition_output(dropped: [article.id])))
@@ -118,15 +128,16 @@ RSpec.describe Article::Edition::Composer do
     expect(edition.reload).to be_composing
   end
 
-  it "あきらめた日の記事を、次の紙面の候補にすること" do
-    article = add_article
+  it "あきらめた日の記事のうち、24時間以内のものだけを、次の紙面の候補にすること" do
+    add_article
     Edition.create!(issued_on: Edition.today, status: :failed)
     travel_to(morning + 1.day)
+    article = create_article(source, published_at: 23.hours.ago)
     stub_llm(llm_result(edition_output(dropped: [article.id])))
 
     described_class.call
 
-    expect(EditionArticle.sole.article).to eq(article)
+    expect(Edition.published.sole.edition_articles.sole.article).to eq(article)
   end
 
   it "呼び出しの途中なら待ち、途中で止まったまま10分が過ぎたら組み直すこと" do
