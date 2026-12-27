@@ -37,7 +37,7 @@ export function EditionRecompositionList({
                 <Text fw={600}>{formatDay(issuedOn)}の紙面</Text>
               )}
               <Text size='sm' c='dimmed'>
-                {formatDateTime(createdAt)}に開始
+                {formatDateTime(createdAt)}に受付
               </Text>
             </div>
             <Badge size='lg' variant='light' color={STATES[status].color}>
