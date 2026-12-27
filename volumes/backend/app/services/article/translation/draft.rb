@@ -4,19 +4,17 @@ class Article
     class Draft
       LINE = /\A\[(\d+)\] ?(.*)\z/
       URL = %r{https?://[\w./?=&%#~+-]*[\w/]}
+      ESCAPED_AT_SIGN = '\u0040'.freeze
       # 日本語訳は原文より短くなる。これより長い行には、原文にない文が足されている。
       MAX_LENGTH_RATIO = 2
       LENGTH_MARGIN = 50
 
       def initialize(output, source:)
         @source = source
-        @codes = source.blocks.select { |block| block.kind == :code }.map(&:number)
-        @urls = source.blocks.flat_map { |block| block.text.scan(URL) }
         pairs = parse(output.to_s)
         validate_numbers(pairs.map(&:first))
-        @translations = pairs.to_h
-        source.translated_blocks.each { |block| validate_block(block, @translations.fetch(block.number)) }
-        raise invalid("日本語になっていません") unless Prompt.japanese?(@translations.values.join)
+        @translations = restore_at_signs(pairs.to_h)
+        validate_translations
       end
 
       def to_h
@@ -31,10 +29,11 @@ class Article
 
       # コードは原文のものを使うので、LLM が返しても読み飛ばす。
       def parse(output)
+        codes = @source.code_numbers
         in_code = false
         output.lines(chomp: true).compact_blank.filter_map do |line|
           number, text = LINE.match(line)&.captures
-          in_code = @codes.include?(number.to_i) if number
+          in_code = codes.include?(number.to_i) if number
           next if in_code
           raise invalid("訳の行が原文と合いません") unless number
 
@@ -48,11 +47,28 @@ class Article
         raise invalid("訳の行が原文と合いません") if numbers != expected
       end
 
+      # Prompt が「@」を書き換えた \u0040 を、LLM が戻さずに返すことがある。原文に元からある行は、そのまま残す。
+      def restore_at_signs(translations)
+        escaped = @source.translated_blocks.select { |block| block.text.include?(ESCAPED_AT_SIGN) }.map(&:number)
+        translations.to_h do |number, text|
+          [number, escaped.include?(number) ? text : text.gsub(ESCAPED_AT_SIGN, "@")]
+        end
+      end
+
+      def validate_translations
+        @source.translated_blocks.each { |block| validate_block(block, @translations.fetch(block.number)) }
+        raise invalid("原文にない URL があります") if added_urls.any?
+        raise invalid("日本語になっていません") unless Prompt.japanese?(@translations.values.join)
+      end
+
       def validate_block(block, text)
         raise invalid("訳していない行があります") if text.empty?
         raise invalid("表の列が原文と合いません") if block.table? && !same_columns?(block, text)
         raise invalid("原文にない文があります") if text.length > (block.text.length * MAX_LENGTH_RATIO) + LENGTH_MARGIN
-        raise invalid("原文にない URL があります") if (text.scan(URL) - @urls).any?
+      end
+
+      def added_urls
+        @translations.values.join("\n").scan(URL) - @source.blocks.map(&:text).join("\n").scan(URL)
       end
 
       def same_columns?(block, text)

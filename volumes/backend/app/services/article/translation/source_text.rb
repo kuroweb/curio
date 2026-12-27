@@ -32,6 +32,10 @@ class Article
         blocks.select { |block| block.kind == :text }
       end
 
+      def code_numbers
+        blocks.select { |block| block.kind == :code }.map(&:number)
+      end
+
       private
 
       def split(lines)

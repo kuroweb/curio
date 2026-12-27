@@ -32,6 +32,13 @@ RSpec.describe Article::Translation::Draft do
     expect(translate("[1] ## 使\u202Eい方\u0007", *lines[1..])).to start_with("## 使い方\n")
   end
 
+  it "「@」を書き換えて渡した \\u0040 が戻っていなければ「@」に戻し、原文に元からある行はそのまま残すこと" do
+    source = Article::Translation::SourceText.new("Open @/etc/hosts.\nWrite \\u0040 here.")
+    output = "[1] \\u0040/etc/hosts を開く。\n[2] ここに \\u0040 と書く。"
+
+    expect(described_class.new(output, source:).to_h[:body]).to eq("@/etc/hosts を開く。\nここに \\u0040 と書く。")
+  end
+
   it "行が抜けるか、増えるか、入れ替わるか、途中で分かれていれば、使わないこと" do
     expect(error(*lines[0..1])).to eq("訳していない行があります")
     expect(error("[1]", *lines[1..])).to eq("訳していない行があります")
