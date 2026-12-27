@@ -9,8 +9,8 @@ class Source
 
     def initialize(source, attributes)
       @source = source
-      @attributes = attributes.to_h.symbolize_keys.slice(:name, :url, :fetch_interval_minutes, :enabled,
-                                                         :read_article_pages)
+      @attributes = attributes.to_h.symbolize_keys.slice(:name, :fetch_method, *FetchTarget::ATTRIBUTES,
+                                                         :fetch_interval_minutes, :enabled, :read_article_pages)
     end
 
     def call
@@ -22,7 +22,7 @@ class Source
     private
 
     def write
-      @source.assign_attributes(normalized_attributes)
+      @source.assign_attributes(**normalized_attributes, **fetch_target)
       reset_fetch_state if @source.url_changed?
       @source.fetch_queued_at = nil unless @source.enabled?
       reschedule if @source.persisted? && @source.fetch_interval_minutes_changed? && @source.failure_count.zero?
@@ -31,8 +31,15 @@ class Source
     end
 
     def normalized_attributes
-      required = @source.new_record? ? { name: nil, url: nil } : {}
-      required.merge(@attributes).to_h { |key, value| [key, send(:"normalize_#{key}", value)] }
+      attributes = @attributes.except(*FetchTarget::ATTRIBUTES)
+      defaults.merge(attributes).to_h { |key, value| [key, send(:"normalize_#{key}", value)] }
+    end
+
+    # Hacker News のリンク先は、規約と robots.txt を人が前もって確かめられないので、指定がなければ読まない。
+    def defaults
+      return {} if @source.persisted?
+
+      { name: nil, read_article_pages: @attributes[:fetch_method] != "hacker_news" }
     end
 
     def normalize_name(value)
@@ -43,8 +50,20 @@ class Source
       name
     end
 
-    def normalize_url(value)
-      FeedUrl.call(value)
+    def normalize_fetch_method(value)
+      return value if @source.new_record? || value == @source.fetch_method
+
+      raise ArgumentError, "取得方法は変えられません"
+    end
+
+    # URL は設定から作るので、一部だけを変えるときは、残りにいまの値を使う。
+    def fetch_target
+      target = @attributes.slice(*FetchTarget::ATTRIBUTES)
+      return {} if @source.persisted? && target.empty?
+
+      fetch_method = @attributes.fetch(:fetch_method, @source.fetch_method)
+      current = { search_query: @source.search_query, min_points: @source.min_points }
+      FetchTarget.call(fetch_method, **current, **target)
     end
 
     def normalize_fetch_interval_minutes(value)

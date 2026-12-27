@@ -25,12 +25,54 @@ RSpec.describe Source::Writer do
     [{ fetch_interval_minutes: 29 }, /30分から24時間/],
     [{ fetch_interval_minutes: 1441 }, /30分から24時間/],
     [{ enabled: nil }, /休止/],
+    [{ fetch_method: "html" }, /取得方法/],
+    [{ min_points: 100 }, /Hacker News でだけ/],
     [{ read_article_pages: nil }, /記事のページ/]
   ].each do |attributes, message|
     it "#{attributes.inspect.truncate(60)} は登録しないこと" do
       valid = { name: "a", url: "https://example.com" }
 
       expect { described_class.call(Source.new, valid.merge(attributes)) }.to raise_error(ArgumentError, message)
+    end
+  end
+
+  context "Hacker News の情報源のとき" do
+    def create_hacker_news(attributes = {})
+      described_class.call(Source.new, { name: "HN", fetch_method: "hacker_news", min_points: 100 }.merge(attributes))
+    end
+
+    it "記事のページを読まない設定で登録し、指定すれば読むこと" do
+      expect(create_hacker_news).to have_attributes(fetch_method: "hacker_news", search_query: nil, min_points: 100,
+                                                    read_article_pages: false)
+      expect(create_hacker_news(min_points: 200, read_article_pages: true).read_article_pages).to be(true)
+    end
+
+    it "条件の一部を変えると、残りの条件を保ち、取得の状況を消してすぐに取得すること" do
+      source = create_hacker_news(search_query: "ruby")
+      old_url = source.url
+      source.update!(fetched)
+
+      described_class.call(source, min_points: 50)
+
+      expect(source.reload).to have_attributes(search_query: "ruby", min_points: 50, next_fetch_at: now,
+                                               content_digest: nil, item_count: nil)
+      expect(source.url).to eq(old_url.sub("100&query", "50&query"))
+    end
+
+    it "条件のほかを変えても、取得の状況を残すこと" do
+      source = create_hacker_news(search_query: "ruby")
+      source.update!(fetched)
+
+      described_class.call(source, name: "新しい名前", enabled: false)
+
+      expect(source.reload).to have_attributes(name: "新しい名前", search_query: "ruby", content_digest: "b")
+    end
+
+    it "取得方法と URL は変えられないこと" do
+      source = create_hacker_news
+
+      expect { described_class.call(source, fetch_method: "rss") }.to raise_error(ArgumentError, /取得方法は変えられません/)
+      expect { described_class.call(source, url: "https://example.com") }.to raise_error(ArgumentError, /URL を指定できません/)
     end
   end
 

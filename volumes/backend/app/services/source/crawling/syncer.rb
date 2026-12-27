@@ -18,7 +18,7 @@ class Source
         document = Crawler.call(@url, etag: @source.etag, last_modified: @source.last_modified)
         changed = document.body && document.digest != @source.content_digest
         save_result(document) if changed
-        items = Parser.call(document) if changed
+        items = parse(document) if changed
         record { succeed(document, items) }
       rescue ProxyError => e
         fail_by_proxy(e.message)
@@ -31,6 +31,10 @@ class Source
       end
 
       private
+
+      def parse(document)
+        Parser.for(@source.fetch_method).call(document)
+      end
 
       # 解析に失敗しても後で処理し直せるよう、解析の前に応答を残す。
       def save_result(document)
