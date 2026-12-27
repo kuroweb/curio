@@ -14,7 +14,14 @@ RSpec.describe ArticleContent do
 
     expect(content.displayed_body).to eq("ページ")
     expect(described_class.new(body: "1行の長い本文").displayed_body).to be_nil
-    expect(described_class.new(page_body: "## 前に取り出した本文").displayed_body).to eq("## 前に取り出した本文")
+    expect(described_class.new(page_body: "1行の長い本文").displayed_body).to be_nil
+    expect(described_class.new(page_body: "1行の長い本文", readable_body: "短い").displayed_body).to eq("短い")
+  end
+
+  it "X のポストは、記事のページの本文をそのまま画面に出すこと" do
+    article = Article.new(normalized_url: "https://x.com/i/status/1")
+
+    expect(described_class.new(article:, page_body: "著者: 文").displayed_body).to eq("著者: 文")
   end
 
   it "画面に出す本文が上限に達していれば、切れたとみなすこと" do
