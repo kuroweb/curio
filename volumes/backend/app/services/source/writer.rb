@@ -35,11 +35,10 @@ class Source
       defaults.merge(attributes).to_h { |key, value| [key, send(:"normalize_#{key}", value)] }
     end
 
-    # Hacker News のリンク先は、規約と robots.txt を人が前もって確かめられないので、指定がなければ読まない。
     def defaults
       return {} if @source.persisted?
 
-      { name: nil, read_article_pages: @attributes[:fetch_method] != "hacker_news" }
+      { name: nil }
     end
 
     def normalize_name(value)

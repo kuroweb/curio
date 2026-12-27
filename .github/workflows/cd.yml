@@ -21,21 +21,31 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      apps: ${{ github.event_name == 'workflow_dispatch' && 'backend frontend' || join(fromJSON(steps.filter.outputs.changes), ' ') }}
+      apps: ${{ github.event_name == 'workflow_dispatch' && 'backend frontend' || steps.compare.outputs.apps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: filter
-        with:
-          filters: |
-            backend:
-              - 'volumes/backend/!(spec)/**'
-              - 'containers/backend/Dockerfile.production'
-            frontend:
-              - 'volumes/frontend/!(tests)/**'
-              - 'containers/frontend/Dockerfile.production'
+      - name: Compare with deployed images
+        id: compare
+        run: |
+          git clone --depth 1 https://github.com/kuroweb/k8s.git "$RUNNER_TEMP/k8s" || true
+
+          # git diff は、差分があるときも、配備済みの版が分からないときも失敗するので、どちらもデプロイする。
+          unchanged() {
+            app=$1
+            shift
+            deployed=$(awk -v image="curio-$app:placeholder" '$0 ~ image {f=1} f && /newTag:/ {print $2; exit}' "$RUNNER_TEMP/k8s/manifests/curio/production/kustomization.yaml") || true
+            echo "curio-$app: deployed=$deployed"
+            git diff --quiet "$deployed" "$GITHUB_SHA" -- "containers/$app/Dockerfile.production" "volumes/$app" "$@"
+          }
+
+          apps=""
+          unchanged backend ':!volumes/backend/spec' || apps="$apps backend"
+          unchanged frontend ':!volumes/frontend/tests' || apps="$apps frontend"
+          echo "apps:$apps"
+          echo "apps=${apps# }" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: [ci, check_changes]

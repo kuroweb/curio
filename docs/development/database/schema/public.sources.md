@@ -10,7 +10,7 @@
 | ---- | ---- | ------- | -------- | -------- | ------- |
 | id | bigint | nextval('sources_id_seq'::regclass) | false | [public.entries](public.entries.md) [public.fetch_histories](public.fetch_histories.md) [public.fetch_results](public.fetch_results.md) |  |
 | name | varchar |  | false |  | 利用者が付けた名前 |
-| url | text |  | false |  | 取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る |
+| url | text |  | false |  | 取得する URL。フラグメントは除く。Hacker News では、検索の条件から作る |
 | fetch_method | varchar | 'rss'::character varying | false |  | 取得方法。rss は RSS と Atom の両方、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索 |
 | fetch_interval_minutes | integer |  | true |  | 固定した取得間隔（分）。NULL は投稿頻度から自動で決める |
 | enabled | boolean | true | false |  | false は休止中 |
@@ -29,8 +29,9 @@
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 | read_article_pages | boolean | true | false |  | 取得した応答で足りないときに、記事のページも読むか |
-| search_query | varchar |  | true |  | Hacker News の投稿の題名を探す検索語。NULL は、検索語で絞らないか、Hacker News でない |
+| search_query | varchar |  | true |  | Hacker News の投稿を探す検索語。NULL は、検索語で絞らないか、Hacker News でない |
 | min_points | integer |  | true |  | Hacker News の投稿のポイントの下限。NULL は Hacker News でない |
+| search_attribute | varchar | 'title'::character varying | false |  | 検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。Hacker News でなければ使わない |
 | link_selector | varchar |  | true |  | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない |
 
 ## Constraints
@@ -47,6 +48,7 @@
 | sources_name_not_null | n | NOT NULL name |
 | sources_next_fetch_at_not_null | n | NOT NULL next_fetch_at |
 | sources_read_article_pages_not_null | n | NOT NULL read_article_pages |
+| sources_search_attribute_not_null | n | NOT NULL search_attribute |
 | sources_updated_at_not_null | n | NOT NULL updated_at |
 | sources_url_not_null | n | NOT NULL url |
 | sources_pkey | PRIMARY KEY | PRIMARY KEY (id) |

@@ -17,8 +17,7 @@ class Source
       end
 
       def call
-        document = Crawler.call(@url, etag: @source.etag, last_modified: @source.last_modified,
-                                       accept: @parser::ACCEPT)
+        document = Crawler.call(@url, etag: @source.etag, last_modified: @source.last_modified, accept: @parser::ACCEPT)
         changed = document.body && document.digest != @source.content_digest
         save_result(document) if changed
         items = parse(document) if changed

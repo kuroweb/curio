@@ -29,10 +29,16 @@ enum FetchMethod {
 @maxLength(200)
 scalar LinkSelector extends string;
 
-@doc("投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、\"\" で囲むと語の並び、語の前に - を付けると除外")
+@doc("投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、\"\" で囲むと語の並び、語の前に - を付けると除外")
 @minLength(1)
 @maxLength(200)
 scalar SearchQuery extends string;
+
+@doc("検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。検索語がなければ使わない")
+enum SearchAttribute {
+  title,
+  url,
+}
 
 @doc("投稿のポイントの下限")
 @minValue(1)
@@ -50,14 +56,17 @@ model Source {
 
   fetch_method: FetchMethod;
 
-  @doc("取得する URL。html では記事の一覧のページ。hacker_news では、検索語とポイントの下限から作る")
+  @doc("取得する URL。html では記事の一覧のページ。hacker_news では、検索の条件から作る")
   url: string;
 
   @doc("一覧のページにある、記事へのリンクのセレクター。null は html でない")
   link_selector: LinkSelector | null;
 
-  @doc("投稿の題名を探す検索語。null は、hacker_news でないか、検索語で絞らない")
+  @doc("投稿を探す検索語。null は、hacker_news でないか、検索語で絞らない")
   search_query: SearchQuery | null;
+
+  @doc("検索語を探す場所。hacker_news でなければ使わず、title を返す")
+  search_attribute: SearchAttribute;
 
   @doc("投稿のポイントの下限。null は hacker_news でない")
   min_points: MinPoints | null;
@@ -117,7 +126,7 @@ model DeletionPreview {
 }
 
 alias FetchTarget = {
-  @doc("取得方法。url、link_selector、search_query、min_points のどれを使うかが決まる")
+  @doc("取得方法。url、link_selector、search_query、search_attribute、min_points のどれを使うかが決まる")
   fetch_method?: FetchMethod = FetchMethod.rss;
 
   @doc("取得する URL。rss と html では必須。hacker_news では指定できない")
@@ -126,8 +135,11 @@ alias FetchTarget = {
   @doc("一覧のページにある、記事へのリンクのセレクター。html では必須。ほかでは指定できない")
   link_selector?: LinkSelector;
 
-  @doc("投稿の題名を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null = null;
+
+  @doc("検索語を探す場所。hacker_news でだけ指定できる。hacker_news で省略すると title")
+  search_attribute?: SearchAttribute;
 
   @doc("投稿のポイントの下限。hacker_news では必須。ほかでは指定できない")
   min_points?: MinPoints;
@@ -147,11 +159,11 @@ model CreateSourceRequest {
   @doc("false は、休止中のまま登録する")
   enabled?: boolean = true;
 
-  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか。省略すると、hacker_news は false、ほかは true")
-  read_article_pages?: boolean;
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか")
+  read_article_pages?: boolean = true;
 }
 
-@doc("省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる")
+@doc("省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる")
 @extension("additionalProperties", false)
 model UpdateSourceRequest {
   name?: SourceName;
@@ -162,8 +174,11 @@ model UpdateSourceRequest {
   @doc("一覧のページにある、記事へのリンクのセレクター。html でだけ指定できる")
   link_selector?: LinkSelector;
 
-  @doc("投稿の題名を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null;
+
+  @doc("検索語を探す場所。hacker_news でだけ指定できる")
+  search_attribute?: SearchAttribute;
 
   @doc("投稿のポイントの下限。hacker_news でだけ指定できる")
   min_points?: MinPoints;
@@ -186,7 +201,7 @@ model TrialFetch {
   @doc("試し取得の ID。結果を読むときに渡す")
   id: int64;
 
-  @doc("取得する URL。hacker_news では、検索語とポイントの下限から作る")
+  @doc("取得する URL。hacker_news では、検索の条件から作る")
   url: string;
 
   @doc("取得が終わった日時。失敗したときも入る。null は終わっていない")
@@ -234,7 +249,7 @@ interface SourceOperations {
         @body body: Source;
       }
     | Common.BadRequest<"必須の項目がないか、値が正しくないか、取得方法に合わない項目がある">
-    | Common.Conflict<"同じ URL か、同じ検索語とポイントの下限が登録済み">;
+    | Common.Conflict<"同じ URL か、同じ検索の条件が登録済み">;
 
   @doc("情報源の設定を変える。休止と再開にも使う")
   @returnsDoc("変えたあとの情報源")
@@ -249,7 +264,7 @@ interface SourceOperations {
     | Source
     | Common.BadRequest<"値が正しくないか、取得方法を変えようとしたか、取得方法に合わない項目がある">
     | Common.NotFound<"情報源がない">
-    | Common.Conflict<"同じ URL か、同じ検索語とポイントの下限が登録済み">;
+    | Common.Conflict<"同じ URL か、同じ検索の条件が登録済み">;
 
   @doc("情報源を削除する。取り消せない。この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む")
   @returnsDoc("削除した")

@@ -42,6 +42,17 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
     expect(described_class.call).to contain_exactly(waiting, unreadable)
   end
 
+  it "X のポストは、記事のページを読まない設定でも、本文を読むまで待つこと" do
+    post = add_article(body: nil)
+    post.update!(normalized_url: "https://x.com/i/status/20")
+    post.entries.sole.source.update!(read_article_pages: false)
+    ArticlePreview.create!(article: post, next_fetch_at: Time.current)
+
+    expect(described_class.call).to be_empty
+    post.preview.update!(excerpt: "冒頭", page_read_at: Time.current)
+    expect(described_class.call).to eq([post])
+  end
+
   it "記事のページの取得中と再試行を待つ間も待ち、画像だけを待つ記事は選ぶこと" do
     retrying = add_article(body: "短い本文")
     image_only = add_article(body: "あ" * 1000)

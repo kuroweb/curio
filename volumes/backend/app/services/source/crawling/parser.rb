@@ -61,6 +61,9 @@ class Source
       def normalize_url(url)
         return if url.nil?
 
+        x_post_url = XPostUrl.call(url)
+        return x_post_url if x_post_url
+
         uri = Addressable::URI.parse(url)
         parameters = uri.query.to_s.split("&").grep_v(TRACKING_PARAMETER)
         uri.query = parameters.join("&").presence

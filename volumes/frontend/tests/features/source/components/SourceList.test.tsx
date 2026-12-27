@@ -16,6 +16,7 @@ const SOURCE: Source = {
   url: 'https://example.com/feed',
   link_selector: null,
   search_query: null,
+  search_attribute: 'title',
   min_points: null,
   fetch_interval_minutes: null,
   enabled: true,

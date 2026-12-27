@@ -10,7 +10,7 @@ class Article
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
       Page = Data.define(:text, :lead, :image_url, :image_error, :published_at) do
-        def initialize(image_error: nil, **) = super
+        def initialize(image_error: nil, published_at: nil, **) = super
       end
 
       def self.call(...)

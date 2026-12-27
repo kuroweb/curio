@@ -28,8 +28,8 @@ RSpec.describe TrialFetch::Runner do
 
   it "Web ページから、セレクターに当てはまるリンクを読み取ること" do
     trial_fetch.update!(fetch_method: "html", link_selector: "li a")
-    stub_request(:get, trial_fetch.url).with(headers: { "Accept" => %r{\Atext/html} })
-      .to_return(body: '<a href="/">トップ</a><li><a href="/1">記事1</a></li>', headers: { "Content-Type" => "text/html" })
+    page = { body: '<a href="/">トップ</a><li><a href="/1">記事1</a></li>', headers: { "Content-Type" => "text/html" } }
+    stub_request(:get, trial_fetch.url).with(headers: { "Accept" => %r{\Atext/html} }).to_return(page)
 
     described_class.call(trial_fetch)
 

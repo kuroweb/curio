@@ -105,8 +105,8 @@ RSpec.describe Source::Crawling::Syncer do
   it "RSS は RSS を、Web ページは HTML を優先して求めること" do
     html_source = create_source(fetch_method: "html", url: "https://example.org/news", link_selector: "a")
     stub_request(:get, url).with(headers: { "Accept" => %r{\Aapplication/rss\+xml} }).to_return(body: rss(rss_item(1)))
-    stub_request(:get, html_source.url).with(headers: { "Accept" => %r{\Atext/html} })
-                                       .to_return(body: '<a href="/1">記事1</a>', headers: { "Content-Type" => "text/html" })
+    page = { body: '<a href="/1">記事1</a>', headers: { "Content-Type" => "text/html" } }
+    stub_request(:get, html_source.url).with(headers: { "Accept" => %r{\Atext/html} }).to_return(page)
 
     sync
     described_class.call(html_source)

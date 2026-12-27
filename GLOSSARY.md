@@ -13,7 +13,8 @@
 | 一覧のページ | list page | 記事へのリンクが並ぶ Web ページ。取得方法が `html` の情報源の URL が指す |
 | 記事へのリンクのセレクター | link selector | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。`link_selector` に持つ |
 | 投稿 | story | Hacker News に載った、リンクか文。コメントは含まない |
-| 検索語 | search query | Hacker News の投稿を題名で絞る語。`search_query` に持つ |
+| 検索語 | search query | Hacker News の投稿を、題名かリンク先の URL で絞る語。`search_query` に持つ |
+| 検索語を探す場所 | search attribute | 検索語を、投稿の題名（`title`）とリンク先の URL（`url`）のどちらから探すか。`search_attribute` に持つ |
 | ポイントの下限 | min points | 集める Hacker News の投稿の、ポイントの最小値。`min_points` に持つ |
 | 相手サイト | site | 情報源の URL、記事のページ、画像と、そのリダイレクト先を配っているサイト。ホスト名で区別し、同じホスト名への接続の間隔を共有する。`sites` に持つ |
 | 記事のページも読む | read article pages | 情報源の設定。冒頭の文章か画像が取得した応答にないか、本文が短いとき、記事のページを読んで補う。`read_article_pages` に持つ |

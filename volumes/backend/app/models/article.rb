@@ -22,6 +22,7 @@ class Article < ApplicationRecord
   scope :unread, -> { where(read_at: nil) }
   scope :saved, -> { where.not(saved_at: nil) }
   scope :recent, -> { where(posted_at: RECENT_PERIOD.ago..) }
+  scope :x_posts, -> { where("articles.normalized_url LIKE ?", "#{Source::XPostUrl::PREFIX}%") }
   scope :in_source, ->(source_id) { where(id: Entry.where(source_id:).select(:article_id)) }
   scope :of_kind, ->(kind) { where(id: ArticleDigest.where(kind:).select(:article_id)) }
   scope :in_field, ->(field_id) { where(id: ArticleField.where(field_id:).select(:article_id)) }
@@ -32,6 +33,10 @@ class Article < ApplicationRecord
 
   def longest_text
     content&.longest_body || preview&.excerpt
+  end
+
+  def x_post?
+    normalized_url.to_s.start_with?(Source::XPostUrl::PREFIX)
   end
 
   def url
