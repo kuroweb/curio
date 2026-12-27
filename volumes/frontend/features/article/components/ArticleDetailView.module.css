@@ -1,5 +1,6 @@
 .header {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-bottom: var(--mantine-spacing-lg);
   padding-bottom: var(--mantine-spacing-xs);

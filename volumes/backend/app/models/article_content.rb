@@ -17,11 +17,18 @@ class ArticleContent < ApplicationRecord
 
   # 記事を読む画面に出す本文。画像の URL の長さで、文章の短いほうを選ばないようにする。
   def displayed_body
-    [readable_body, page_readable_body || page_body].compact
-                                                    .max_by { |body| self.class.without_images(body).length }
+    [readable_body, page_readable_body || x_post_body].compact
+                                                      .max_by { |body| self.class.without_images(body).length }
   end
 
   def displayed_body_truncated?
     displayed_body.to_s.length >= MAX_READABLE_LENGTH
+  end
+
+  private
+
+  # ポストの文は1つの段落で、LLM に渡す本文でも形が崩れない。
+  def x_post_body
+    page_body if article&.x_post?
   end
 end
