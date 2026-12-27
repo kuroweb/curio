@@ -19,6 +19,7 @@
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 | next_page_url | text |  | true |  | まだ読んでいない、記事の続きのページの URL。NULL は続きがない |
+| reread_requested | boolean | false | false |  | 記事のページを読み直し、本文の HTML だけを入れる予定があるか |
 
 ## Constraints
 
@@ -28,6 +29,7 @@
 | article_previews_attempt_count_not_null | n | NOT NULL attempt_count |
 | article_previews_created_at_not_null | n | NOT NULL created_at |
 | article_previews_id_not_null | n | NOT NULL id |
+| article_previews_reread_requested_not_null | n | NOT NULL reread_requested |
 | article_previews_updated_at_not_null | n | NOT NULL updated_at |
 | article_previews_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 | fk_rails_439d469f0a | FOREIGN KEY | FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE |
