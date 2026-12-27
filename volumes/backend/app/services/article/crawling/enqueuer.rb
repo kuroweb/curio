@@ -21,7 +21,7 @@ class Article
       def candidates
         # 読み直しが、新しい記事を待たせないようにする。
         ArticlePreview.due.joins(:article).order(:reread_requested).merge(Article.newest_first).limit(CANDIDATE_LIMIT)
-                      .preload(article: [:content, :thumbnail, { entries: :source }])
+                      .preload(article: [:content, { entries: :source }])
       end
 
       def host_of(preview)

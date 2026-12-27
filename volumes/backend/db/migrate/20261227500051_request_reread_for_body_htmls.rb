@@ -23,10 +23,13 @@ class RequestRereadForBodyHtmls < ActiveRecord::Migration[8.1]
       WHERE articles.id = article_previews.article_id
         AND article_contents.article_id = article_previews.article_id
         AND articles.posted_at >= CURRENT_TIMESTAMP - INTERVAL '7 days'
-        AND article_previews.page_read_at IS NOT NULL
-        AND article_previews.next_fetch_at IS NULL
+        AND article_previews.page_read_at IS NOT NULL AND article_previews.next_fetch_at IS NULL
         AND article_contents.page_body IS NOT NULL
         AND article_contents.page_body_html IS NULL
+        AND (articles.normalized_url LIKE 'https://x.com/i/status/%' OR NOT EXISTS (
+          SELECT 1 FROM entries INNER JOIN sources ON sources.id = entries.source_id
+          WHERE entries.article_id = articles.id AND NOT sources.read_article_pages
+        ))
     SQL
   end
 end

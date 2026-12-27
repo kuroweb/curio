@@ -15,7 +15,7 @@ class Article
         ArticleContent.upsert(attributes, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 情報源の取得と同時に保存しても1行にする
       end
 
-      def save_html(page)
+      def fill_html(page)
         ArticleContent.find_by!(article_id: @article_id).update!(page_body_html: page.html)
       end
 

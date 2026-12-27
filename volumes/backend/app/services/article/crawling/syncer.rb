@@ -66,9 +66,9 @@ class Article
       end
 
       def finish_page(**attributes)
-        save(page_read_at: Time.current, reread_requested: false, attempt_count: 0, **attributes) do
+        save(page_read_at: Time.current, attempt_count: 0, **attributes) do
           yield if block_given?
-          @preview.next_fetch_at = @preview.target_url && Time.current
+          @preview.plan_next_fetch
         end
       end
 
@@ -100,7 +100,7 @@ class Article
       # 冒頭の文章や LLM に渡す本文が変わらないよう、画面に出す本文だけを入れる。
       def fill_body_html(page)
         finish_page(last_error: nil, next_page_url: page.next_url) do
-          PageBodyWriter.new(@preview.article_id).save_html(page)
+          PageBodyWriter.new(@preview.article_id).fill_html(page)
         end
       end
 

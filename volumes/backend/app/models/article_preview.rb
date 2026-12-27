@@ -23,17 +23,23 @@ class ArticlePreview < ApplicationRecord
   # 次に取りに行く URL。取りに行くものがなければ nil。
   def target_url
     return page_url if page_needed?
-    return next_page_url if next_page_needed?
 
-    image_url unless article.thumbnail
+    next_page_needed? ? next_page_url : image_url
   end
 
   def page_needed?
-    (reread_requested? || (page_read_at.nil? && insufficient?)) && page_readable?
+    unread = reread_requested? ? next_page_url.nil? : page_read_at.nil? && insufficient?
+    unread && page_readable?
   end
 
   def next_page_needed?
     next_page_url.present? && page_readable?
+  end
+
+  # ページを1つ読み終えたあとの予定。読み直しでは、画像を取り直さない。
+  def plan_next_fetch
+    url = reread_requested? ? next_page_url : target_url
+    assign_attributes(next_fetch_at: url && Time.current, reread_requested: reread_requested? && url.present?)
   end
 
   private
