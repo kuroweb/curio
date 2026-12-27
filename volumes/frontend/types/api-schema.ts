@@ -11,6 +11,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /** @description 集めた記事を新着順に返す。条件を組み合わせると、すべてに当てはまる記事に絞る */
     get: operations['ArticleOperations_index']
     put?: never
     post?: never
@@ -27,10 +28,28 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき */
+    /** @description 記事のサムネイルを返す。ブラウザに1日キャッシュさせる */
     get: operations['ThumbnailOperations_show']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/edition_recompositions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 最近の組み直しと、今日の残りの回数を返す */
+    get: operations['EditionRecompositionOperations_index']
+    put?: never
+    /** @description 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す */
+    post: operations['EditionRecompositionOperations_create']
     delete?: never
     options?: never
     head?: never
@@ -44,6 +63,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /** @description 組み終えた紙面を、日付の新しい順に返す */
     get: operations['EditionOperations_index']
     put?: never
     post?: never
@@ -60,6 +80,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /** @description 組み終えた紙面のうち、最も新しいものを返す。今日の紙面がまだなければ、それより前の日のもの */
     get: operations['EditionOperations_latest']
     put?: never
     post?: never
@@ -76,8 +97,25 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 404 は、組み終えた紙面がない日付のとき */
+    /** @description 指定した日付の紙面を返す */
     get: operations['EditionOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/editions/{issued_on}/candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない */
+    get: operations['EditionCandidateOperations_index']
     put?: never
     post?: never
     delete?: never
@@ -93,7 +131,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 404 は、その日の紙面に話題がないか、深掘りがないとき */
+    /** @description 話題と、その深掘りを返す */
     get: operations['DeepDiveOperations_show']
     put?: never
     post?: never
@@ -110,6 +148,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /** @description 記事の絞り込みに使う分野をすべて返す */
     get: operations['FieldOperations_index']
     put?: never
     post?: never
@@ -126,6 +165,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /** @description 「あとで読む」に取っておいた記事を、取っておいた日時の新しい順に返す */
     get: operations['SavedArticleOperations_index']
     put?: never
     post?: never
@@ -143,10 +183,10 @@ export interface paths {
       cookie?: never
     }
     get?: never
-    /** @description 取っておく。取っておいた記事なら何も変えず、並びも変わらない */
+    /** @description 記事を「あとで読む」に取っておく。取っておいた記事なら何も変えず、並びも変わらない */
     put: operations['SavedArticleOperations_update']
     post?: never
-    /** @description 外す。取っておいていない記事なら何も変えない */
+    /** @description 記事を「あとで読む」から外す。取っておいていない記事なら何も変えない */
     delete: operations['SavedArticleOperations_delete']
     options?: never
     head?: never
@@ -162,7 +202,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** @description 記録を1件足す。opened と read で既読に、unread で未読になる */
+    /** @description 記事への反応を1件足す。前の反応は上書きしない。opened と read で既読に、unread で未読になる */
     post: operations['ReactionOperations_create']
     delete?: never
     options?: never
@@ -177,9 +217,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /** @description 情報源をすべて返す */
     get: operations['SourceOperations_index']
     put?: never
-    /** @description 409 は同じ URL か、同じ検索の条件が登録済みのとき */
+    /** @description 情報源を登録し、有効なら1分以内に取得のジョブを入れる。URL の先が RSS か Atom かは確かめない */
     post: operations['SourceOperations_create']
     delete?: never
     options?: never
@@ -194,14 +235,15 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /** @description 情報源の設定と、取得の状況を返す */
     get: operations['SourceOperations_show']
     put?: never
     post?: never
-    /** @description この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む */
+    /** @description 情報源を削除する。取り消せない。この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む */
     delete: operations['SourceOperations_delete']
     options?: never
     head?: never
-    /** @description 409 は同じ URL か、同じ検索の条件が登録済みのとき */
+    /** @description 情報源の設定を変える。休止と再開にも使う */
     patch: operations['SourceOperations_update']
     trace?: never
   }
@@ -212,7 +254,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 消したときの影響を調べる。何も消さない */
+    /** @description 削除すると一緒に消える記事と、残る記事の件数を返す。何も消さない */
     get: operations['SourceOperations_deletion_preview']
     put?: never
     post?: never
@@ -231,7 +273,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** @description 次の予定を待たずに取得する。取得を待っている間は何もしない。400 は休止中のとき */
+    /** @description 次回の予定を待たずに取得を始める。取得を待っているか取得中なら、何もしない */
     post: operations['SourceOperations_fetch']
     delete?: never
     options?: never
@@ -248,7 +290,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** @description 取得は非同期に行う。結果は返した id で読む */
+    /** @description URL か Hacker News の検索を試しに取得する。取得は非同期に行うので、結果は返した id で読む */
     post: operations['TrialFetchOperations_create']
     delete?: never
     options?: never
@@ -263,7 +305,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 作ってから1日で消える */
+    /** @description 試し取得の状況と結果を返す。作ってから1日で消える */
     get: operations['TrialFetchOperations_show']
     put?: never
     post?: never
@@ -280,7 +322,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 503 は DB に接続できないとき */
+    /** @description DB に接続できるか、worker が動いているか、紙面を組めたかを返す */
     get: operations['StatusOperations_show']
     put?: never
     post?: never
@@ -294,10 +336,14 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /** @description 同じ URL の掲載を1つに束ねた記事 */
     'Article.Article': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 記事の ID。既読、「あとで読む」、サムネイルの API に渡す
+       */
       id: number
-      /** @description 元の題名 */
+      /** @description 元の題名。最後に取得したときのもの */
       title: string
       /** @description 元のページの URL。null は URL のない記事 */
       url: string | null
@@ -321,12 +367,14 @@ export interface components {
        * @description 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
        */
       posted_at: string
+      /** @description 最後の反応が opened か read か。反応がなければ false */
       read: boolean
       /** @description 「あとで読む」に取っておいているか。既読とは関係しない */
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
     }
+    /** @description 話題の記事のうち、1つの記事だけに書いてあることや、結論の違い */
     'Article.ArticleDifference': {
       /**
        * Format: int64
@@ -336,6 +384,7 @@ export interface components {
       /** @description LLM が書いた、ほかの記事との違い */
       text: string
     }
+    /** @description LLM が書いた要点と、日本語に訳した題名 */
     'Article.ArticleDigest': {
       /** @description 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名 */
       title: string | null
@@ -348,17 +397,32 @@ export interface components {
      */
     'Article.ArticleKind':
       'release' | 'incident' | 'news' | 'guide' | 'experience' | 'opinion' | 'research' | 'tool'
+    /** @description 条件に合う記事の、1回分 */
     'Article.ArticleList': {
       /** @description posted_at の新しい順。50件まで */
       articles: components['schemas']['Article.Article'][]
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
+    /** @description 記事を載せた情報源 */
     'Article.ArticleSource': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 情報源の ID。記事の一覧の source_id に渡せる
+       */
       id: number
+      /** @description 利用者が付けた名前 */
       name: string
     }
+    /** @description 組み直しの始め方 */
+    'Article.CreateEditionRecompositionRequest': {
+      /**
+       * Format: date
+       * @description 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
+       */
+      issued_on: string
+    }
+    /** @description 話題の記事を LLM が読み比べて書いた深掘り */
     'Article.DeepDive': {
       topic: components['schemas']['Article.EditionTopic']
       /** @description 何が起きたか。1段落以上ある */
@@ -370,12 +434,14 @@ export interface components {
       /** @description 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない */
       differences: components['schemas']['Article.ArticleDifference'][]
     }
+    /** @description 深掘りの1段落 */
     'Article.DeepDiveParagraph': {
       /** @description LLM が書いた文章 */
       text: string
       /** @description もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた */
       article_ids: number[]
     }
+    /** @description 1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む */
     'Article.Edition': {
       /**
        * Format: date
@@ -395,17 +461,65 @@ export interface components {
       /** @description 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 */
       topics: components['schemas']['Article.EditionTopic'][]
     }
+    /** @description 手動で組むときの、紙面の候補 */
+    'Article.EditionCandidateList': {
+      /** @description LLM に渡す記事。posted_at の新しい順。60件まで */
+      articles: components['schemas']['Article.Article'][]
+      /**
+       * Format: int32
+       * @description 候補が多すぎて、LLM に渡さない記事の件数
+       */
+      omitted_count: number
+    }
+    /** @description 組み終えた紙面の、1回分 */
     'Article.EditionList': {
       /** @description 組み終えた紙面。issued_on の新しい順。50件まで */
       editions: components['schemas']['Article.EditionSummary'][]
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
+    /** @description 日付を指定した、紙面の手動の組み直し */
+    'Article.EditionRecomposition': {
+      /**
+       * Format: int64
+       * @description 組み直しの ID。受け付けた順に増える
+       */
+      id: number
+      /**
+       * Format: date
+       * @description 組む紙面の日付。日本時間
+       */
+      issued_on: string
+      status: components['schemas']['Article.EditionRecompositionStatus']
+      /** @description 組めなかった理由。null は失敗していない */
+      error: string | null
+      /**
+       * Format: date-time
+       * @description 組み直しを受け付けた日時
+       */
+      created_at: string
+    }
+    /** @description 組み直しの状況と、今日の残りの回数 */
+    'Article.EditionRecompositionList': {
+      /** @description 新しい順。10件まで */
+      recompositions: components['schemas']['Article.EditionRecomposition'][]
+      /**
+       * Format: int32
+       * @description 日本時間の今日、あと何回 LLM を呼べるか
+       */
+      remaining_count: number
+    }
+    /**
+     * @description queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった
+     * @enum {string}
+     */
+    'Article.EditionRecompositionStatus': 'queued' | 'running' | 'succeeded' | 'failed'
     /**
      * @description front は一面、main は主な話題、brief はその他の話題
      * @enum {string}
      */
     'Article.EditionSection': 'front' | 'main' | 'brief'
+    /** @description 紙面のうち、日付と先頭の話題 */
     'Article.EditionSummary': {
       /**
        * Format: date
@@ -417,8 +531,12 @@ export interface components {
       /** @description 先頭の話題の代表の記事。null は話題がない */
       lead_article: components['schemas']['Article.Article'] | null
     }
+    /** @description 紙面に載せた話題。同じ出来事や連載の記事を1つにまとめる */
     'Article.EditionTopic': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 話題の ID。深掘りの API の topic_id に渡す
+       */
       id: number
       section: components['schemas']['Article.EditionSection']
       /** @description LLM が書いた見出し */
@@ -432,56 +550,86 @@ export interface components {
       /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]
     }
+    /** @description 話題のうち、見出しまでの項目 */
     'Article.EditionTopicSummary': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 話題の ID。深掘りの API の topic_id に渡す
+       */
       id: number
       section: components['schemas']['Article.EditionSection']
       /** @description LLM が書いた見出し */
       headline: string
     }
+    /** @description 記事が何についてのものかを表す分野 */
     'Article.Field': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 分野の ID。記事の一覧の field_id に渡せる
+       */
       id: number
+      /** @description LLM が最初に書いたとおりの名前 */
       name: string
     }
+    /** @description 記事の絞り込みに使う分野 */
     'Article.FieldList': {
       /** @description 公開から30日以内の記事に付いた分野。名前の順 */
       fields: components['schemas']['Article.Field'][]
     }
+    /** @description 最新の紙面 */
     'Article.LatestEdition': {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
       edition: components['schemas']['Article.Edition'] | null
     }
+    /** @description 「あとで読む」に取っておいた記事の、1回分 */
     'Article.SavedArticleList': {
       /** @description 取っておいた日時の新しい順。50件まで */
       articles: components['schemas']['Article.Article'][]
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
+    /** @description 失敗したときの応答 */
     'Common.Error': {
       error: components['schemas']['Common.ErrorDetail']
     }
+    /** @description エラーの内容 */
     'Common.ErrorDetail': {
       /**
        * Format: int32
        * @description HTTP ステータスと同じ値
        */
       code: number
+      /** @description 利用者に見せる日本語の文言 */
       message: string
+      /** @description いつも空 */
       details: unknown[]
     }
+    /** @description 記録する反応 */
     'Feedback.CreateReactionRequest': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 反応を付ける記事の ID
+       */
       article_id: number
       kind: components['schemas']['Feedback.ReactionKind']
     }
+    /** @description 記録した反応 */
     'Feedback.Reaction': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 反応の ID。記録するたびに新しくなる
+       */
       id: number
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 反応を付けた記事の ID
+       */
       article_id: number
       kind: components['schemas']['Feedback.ReactionKind']
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description 反応を記録した日時
+       */
       created_at: string
     }
     /**
@@ -489,20 +637,24 @@ export interface components {
      * @enum {string}
      */
     'Feedback.ReactionKind': 'opened' | 'read' | 'unread'
+    /** @description 登録する情報源の設定 */
     'Source.CreateSourceRequest': {
       name: components['schemas']['Source.SourceName']
-      /** @default rss */
+      /**
+       * @description 取得方法。url を使うか、search_query、search_attribute、min_points を使うかが決まる
+       * @default rss
+       */
       fetch_method: components['schemas']['Source.FetchMethod']
-      /** @description rss では必須。hacker_news では指定できない */
+      /** @description 取得する URL。rss では必須。hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
       /**
-       * @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+       * @description 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
        * @default null
        */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description rss では指定できない。hacker_news で省略すると title */
+      /** @description 検索語を探す場所。rss では指定できない。hacker_news で省略すると title */
       search_attribute?: components['schemas']['Source.SearchAttribute']
-      /** @description hacker_news では必須。rss では指定できない */
+      /** @description 投稿のポイントの下限。hacker_news では必須。rss では指定できない */
       min_points?: components['schemas']['Source.MinPoints']
       /**
        * Format: int32
@@ -510,7 +662,10 @@ export interface components {
        * @default null
        */
       fetch_interval_minutes: number | null
-      /** @default true */
+      /**
+       * @description false は、休止中のまま登録する
+       * @default true
+       */
       enabled: boolean
       /**
        * @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
@@ -518,21 +673,26 @@ export interface components {
        */
       read_article_pages: boolean
     }
+    /** @description 試しに取得する対象 */
     'Source.CreateTrialFetchRequest': {
-      /** @default rss */
+      /**
+       * @description 取得方法。url を使うか、search_query、search_attribute、min_points を使うかが決まる
+       * @default rss
+       */
       fetch_method: components['schemas']['Source.FetchMethod']
-      /** @description rss では必須。hacker_news では指定できない */
+      /** @description 取得する URL。rss では必須。hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
       /**
-       * @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+       * @description 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
        * @default null
        */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description rss では指定できない。hacker_news で省略すると title */
+      /** @description 検索語を探す場所。rss では指定できない。hacker_news で省略すると title */
       search_attribute?: components['schemas']['Source.SearchAttribute']
-      /** @description hacker_news では必須。rss では指定できない */
+      /** @description 投稿のポイントの下限。hacker_news では必須。rss では指定できない */
       min_points?: components['schemas']['Source.MinPoints']
     }
+    /** @description 情報源を削除したときに、一緒に消える記事と残る記事の件数 */
     'Source.DeletionPreview': {
       /**
        * Format: int32
@@ -569,18 +729,23 @@ export interface components {
     'Source.SearchAttribute': 'title' | 'url'
     /** @description 投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外 */
     'Source.SearchQuery': string
+    /** @description 情報源の設定と、いまの取得の状況 */
     'Source.Source': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 情報源の ID。登録した順に増える
+       */
       id: number
+      /** @description 利用者が付けた名前 */
       name: string
       fetch_method: components['schemas']['Source.FetchMethod']
       /** @description 取得する URL。hacker_news では、検索の条件から作る */
       url: string
-      /** @description null は、rss か、検索語で絞らない hacker_news */
+      /** @description 投稿を探す検索語。null は、rss か、検索語で絞らない hacker_news */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description rss では使わず、title を返す */
+      /** @description 検索語を探す場所。rss では使わず、title を返す */
       search_attribute: components['schemas']['Source.SearchAttribute']
-      /** @description null は rss */
+      /** @description 投稿のポイントの下限。null は rss */
       min_points: (number & components['schemas']['Source.MinPoints']) | null
       /**
        * Format: int32
@@ -591,7 +756,7 @@ export interface components {
       enabled: boolean
       /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
       read_article_pages: boolean
-      /** @description 登録済みの取得が終わっていないか */
+      /** @description 取得を待っているか、取得しているか */
       fetching: boolean
       /**
        * Format: date-time
@@ -610,7 +775,7 @@ export interface components {
       item_count: number | null
       /**
        * Format: int32
-       * @description 最後に読み取れた取得での新着の件数。変更がなければ 0
+       * @description 最後に読み取れた取得での新着の件数。変更がなければ 0。null は、いまの URL で読み取れたことがない
        */
       new_item_count: number | null
       /** @description 最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか */
@@ -623,21 +788,25 @@ export interface components {
       /** @description 最後の取得が失敗した理由。null は失敗していない */
       last_error: string | null
     }
+    /** @description 登録したすべての情報源 */
     'Source.SourceList': {
-      /** @description 登録した順 */
+      /** @description 登録した順。休止中も含む */
       sources: components['schemas']['Source.Source'][]
     }
-    /** @description 前後の空白を除いて保存する */
+    /** @description 利用者が付ける名前。前後の空白を除いて保存する */
     'Source.SourceName': string
     /** @description 登録前の試し取得。情報源と記事は保存しない */
     'Source.TrialFetch': {
-      /** Format: int64 */
+      /**
+       * Format: int64
+       * @description 試し取得の ID。結果を読むときに渡す
+       */
       id: number
       /** @description 取得する URL。hacker_news では、検索の条件から作る */
       url: string
       /**
        * Format: date-time
-       * @description null は終わっていない
+       * @description 取得が終わった日時。失敗したときも入る。null は終わっていない
        */
       finished_at: string | null
       /**
@@ -650,31 +819,33 @@ export interface components {
       /** @description 失敗した理由。null は失敗していない */
       error: string | null
     }
-    /** @description 省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消してすぐに取得する */
+    /** @description 省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる */
     'Source.UpdateSourceRequest': {
       name?: components['schemas']['Source.SourceName']
-      /** @description hacker_news では指定できない */
+      /** @description 取得する URL。hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
-      /** @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 */
+      /** @description 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 */
       search_query?: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description rss では指定できない */
+      /** @description 検索語を探す場所。rss では指定できない */
       search_attribute?: components['schemas']['Source.SearchAttribute']
-      /** @description rss では指定できない */
+      /** @description 投稿のポイントの下限。rss では指定できない */
       min_points?: components['schemas']['Source.MinPoints']
       /**
        * Format: int32
        * @description 取得間隔（分）。null は投稿頻度から自動で決める
        */
       fetch_interval_minutes?: number | null
+      /** @description false は休止する。true にすると、休止前の次回の予定に戻る */
       enabled?: boolean
       /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
       read_article_pages?: boolean
     }
     /**
-     * @description DB に接続できるか
+     * @description DB に接続できるか。ok は接続できる、unavailable は接続できない
      * @enum {string}
      */
     'Status.DatabaseState': 'ok' | 'unavailable'
+    /** @description 紙面を組む状況 */
     'Status.EditionState': {
       /**
        * Format: date
@@ -688,6 +859,7 @@ export interface components {
      * @enum {string}
      */
     'Status.EditionStatus': 'composing' | 'published' | 'not_configured' | 'failed'
+    /** @description 稼働状況 */
     'Status.Status': {
       database: components['schemas']['Status.DatabaseState']
       /**
@@ -718,7 +890,7 @@ export interface operations {
         field_id?: number
         /** @description true は未読に絞る */
         unread?: boolean
-        /** @description 空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない */
+        /** @description 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない */
         query?: string
         /** @description 前の応答の next_cursor。省略すると先頭から返す */
         cursor?: string
@@ -729,7 +901,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 条件に合う記事 */
       200: {
         headers: {
           [name: string]: unknown
@@ -738,7 +910,7 @@ export interface operations {
           'application/json': components['schemas']['Article.ArticleList']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description query が100文字を超えるか、ほかの条件か cursor の値が正しくない */
       400: {
         headers: {
           [name: string]: unknown
@@ -754,13 +926,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description サムネイルを読む記事の ID */
         article_id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 幅352、高さ198ピクセルの WebP の画像 */
       200: {
         headers: {
           [name: string]: unknown
@@ -769,8 +942,70 @@ export interface operations {
           'image/webp': string
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 記事がないか、記事の thumbnail_url が null */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  EditionRecompositionOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 組み直しの状況 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionRecompositionList']
+        }
+      }
+    }
+  }
+  EditionRecompositionOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.CreateEditionRecompositionRequest']
+      }
+    }
+    responses: {
+      /** @description 受け付けた組み直し */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionRecomposition']
+        }
+      }
+      /** @description 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切った */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 同じ日付の要求が重なった */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -792,7 +1027,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 組み終えた紙面 */
       200: {
         headers: {
           [name: string]: unknown
@@ -801,7 +1036,7 @@ export interface operations {
           'application/json': components['schemas']['Article.EditionList']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description cursor の値が正しくない */
       400: {
         headers: {
           [name: string]: unknown
@@ -821,7 +1056,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 最新の紙面 */
       200: {
         headers: {
           [name: string]: unknown
@@ -837,13 +1072,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 紙面の日付。日本時間 */
         issued_on: string
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description その日の紙面 */
       200: {
         headers: {
           [name: string]: unknown
@@ -852,8 +1088,40 @@ export interface operations {
           'application/json': components['schemas']['Article.Edition']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description その日に組み終えた紙面がない */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  EditionCandidateOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる */
+        issued_on: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 候補の記事 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionCandidateList']
+        }
+      }
+      /** @description 組めない日付 */
+      400: {
         headers: {
           [name: string]: unknown
         }
@@ -868,14 +1136,16 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 紙面の日付。日本時間 */
         issued_on: string
+        /** @description その日の紙面に載せた話題の ID */
         topic_id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 話題の深掘り */
       200: {
         headers: {
           [name: string]: unknown
@@ -884,7 +1154,7 @@ export interface operations {
           'application/json': components['schemas']['Article.DeepDive']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description その日の紙面に話題がないか、話題に深掘りがない */
       404: {
         headers: {
           [name: string]: unknown
@@ -904,7 +1174,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 公開から30日以内の記事に付いた分野 */
       200: {
         headers: {
           [name: string]: unknown
@@ -927,7 +1197,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 取っておいた記事 */
       200: {
         headers: {
           [name: string]: unknown
@@ -936,7 +1206,7 @@ export interface operations {
           'application/json': components['schemas']['Article.SavedArticleList']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description cursor の値が正しくない */
       400: {
         headers: {
           [name: string]: unknown
@@ -952,20 +1222,21 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 取っておく記事の ID */
         article_id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description There is no content to send for this request, but the headers may be useful. */
+      /** @description 取っておいた */
       204: {
         headers: {
           [name: string]: unknown
         }
         content?: never
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 記事がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -981,20 +1252,21 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 外す記事の ID */
         article_id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description There is no content to send for this request, but the headers may be useful. */
+      /** @description 外した */
       204: {
         headers: {
           [name: string]: unknown
         }
         content?: never
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 記事がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -1018,7 +1290,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description The request has succeeded and a new resource has been created as a result. */
+      /** @description 足した反応 */
       201: {
         headers: {
           [name: string]: unknown
@@ -1027,7 +1299,7 @@ export interface operations {
           'application/json': components['schemas']['Feedback.Reaction']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description kind がないか、使えない値 */
       400: {
         headers: {
           [name: string]: unknown
@@ -1036,7 +1308,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 記事がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -1056,7 +1328,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 登録した情報源 */
       200: {
         headers: {
           [name: string]: unknown
@@ -1080,7 +1352,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description The request has succeeded and a new resource has been created as a result. */
+      /** @description 登録した情報源 */
       201: {
         headers: {
           [name: string]: unknown
@@ -1089,7 +1361,7 @@ export interface operations {
           'application/json': components['schemas']['Source.Source']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description 必須の項目がないか、値が正しくないか、取得方法に合わない項目がある */
       400: {
         headers: {
           [name: string]: unknown
@@ -1098,7 +1370,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description The request conflicts with the current state of the server. */
+      /** @description 同じ URL か、同じ検索の条件が登録済み */
       409: {
         headers: {
           [name: string]: unknown
@@ -1114,13 +1386,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 読む情報源の ID */
         id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 指定した情報源 */
       200: {
         headers: {
           [name: string]: unknown
@@ -1129,7 +1402,7 @@ export interface operations {
           'application/json': components['schemas']['Source.Source']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 情報源がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -1145,20 +1418,21 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 削除する情報源の ID */
         id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description There is no content to send for this request, but the headers may be useful. */
+      /** @description 削除した */
       204: {
         headers: {
           [name: string]: unknown
         }
         content?: never
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 情報源がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -1174,6 +1448,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 変える情報源の ID */
         id: number
       }
       cookie?: never
@@ -1184,7 +1459,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 変えたあとの情報源 */
       200: {
         headers: {
           [name: string]: unknown
@@ -1193,7 +1468,7 @@ export interface operations {
           'application/json': components['schemas']['Source.Source']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description 値が正しくないか、取得方法を変えようとしたか、取得方法に合わない項目がある */
       400: {
         headers: {
           [name: string]: unknown
@@ -1202,7 +1477,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 情報源がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -1211,7 +1486,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description The request conflicts with the current state of the server. */
+      /** @description 同じ URL か、同じ検索の条件が登録済み */
       409: {
         headers: {
           [name: string]: unknown
@@ -1227,13 +1502,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 削除の影響を調べる情報源の ID */
         id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 消える記事と残る記事の件数 */
       200: {
         headers: {
           [name: string]: unknown
@@ -1242,7 +1518,7 @@ export interface operations {
           'application/json': components['schemas']['Source.DeletionPreview']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 情報源がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -1258,13 +1534,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 取得する情報源の ID */
         id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has been accepted for processing, but processing has not yet completed. */
+      /** @description 取得を受け付けた情報源。取得の結果はまだ入っていない */
       202: {
         headers: {
           [name: string]: unknown
@@ -1273,7 +1550,7 @@ export interface operations {
           'application/json': components['schemas']['Source.Source']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description 情報源が休止中 */
       400: {
         headers: {
           [name: string]: unknown
@@ -1282,7 +1559,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 情報源がない */
       404: {
         headers: {
           [name: string]: unknown
@@ -1306,7 +1583,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description The request has been accepted for processing, but processing has not yet completed. */
+      /** @description 受け付けた試し取得。まだ終わっていない */
       202: {
         headers: {
           [name: string]: unknown
@@ -1315,7 +1592,7 @@ export interface operations {
           'application/json': components['schemas']['Source.TrialFetch']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description 必須の項目がないか、値が正しくないか、取得方法に合わない項目がある */
       400: {
         headers: {
           [name: string]: unknown
@@ -1331,13 +1608,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 試し取得を始めたときに返した id */
         id: number
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 試し取得の状況と結果 */
       200: {
         headers: {
           [name: string]: unknown
@@ -1346,7 +1624,7 @@ export interface operations {
           'application/json': components['schemas']['Source.TrialFetch']
         }
       }
-      /** @description The server cannot find the requested resource. */
+      /** @description 試し取得がないか、1日を過ぎて消えた */
       404: {
         headers: {
           [name: string]: unknown
@@ -1366,7 +1644,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description DB に接続できたときの稼働状況 */
       200: {
         headers: {
           [name: string]: unknown
@@ -1375,7 +1653,7 @@ export interface operations {
           'application/json': components['schemas']['Status.Status']
         }
       }
-      /** @description Service unavailable. */
+      /** @description DB に接続できない。database は unavailable で、ほかの項目は null */
       503: {
         headers: {
           [name: string]: unknown

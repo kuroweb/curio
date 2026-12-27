@@ -76,6 +76,26 @@ describe('DeepDivePanel', () => {
     expect(section.queryByText('記事1')).not.toBeInTheDocument()
   })
 
+  it('記事ごとの違いと番号の題名も、日本語に訳した題名で出すこと', async () => {
+    const translated = article(2, {
+      title: 'Ruby Released',
+      digest: { title: 'Ruby リリース', summary: null },
+    })
+    stubApi(() =>
+      Response.json(
+        deepDive(topic(1, [article(1), translated]), {
+          differences: [{ article_id: 2, text: '数字がある' }],
+        }),
+      ),
+    )
+    render(<DeepDivePanel date='2026-01-02' topicId='1' />)
+
+    const section = within(await screen.findByRole('region', { name: '記事ごとの違い' }))
+
+    expect(section.getByRole('heading', { name: 'Ruby リリース' })).toBeInTheDocument()
+    expect(section.getByRole('link', { name: /Ruby リリース/ })).toBeInTheDocument()
+  })
+
   it('記事が1つなら、段落に番号を出さず、元の記事を表示すること', async () => {
     stubApi(() => Response.json(deepDive(topic(1, [article(1)]))))
     render(<DeepDivePanel date='2026-01-02' topicId='1' />)

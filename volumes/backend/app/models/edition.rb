@@ -1,5 +1,6 @@
 class Edition < ApplicationRecord
   TIME_ZONE = "Asia/Tokyo".freeze
+  OPENING_HOUR = 6
 
   has_many :topics, -> { order(:position) }, class_name: "EditionTopic", inverse_of: :edition,
                                              dependent: :restrict_with_exception
@@ -14,6 +15,10 @@ class Edition < ApplicationRecord
 
   def self.today
     Time.current.in_time_zone(TIME_ZONE).to_date
+  end
+
+  def self.opening_time(issued_on)
+    issued_on.in_time_zone(TIME_ZONE).change(hour: OPENING_HOUR)
   end
 
   def previous_issued_on

@@ -154,6 +154,29 @@ RSpec.describe Article::Edition::Composer do
     expect(running.reload).to be_published
   end
 
+  it "同じ日付を手動で組み直している間は待ち、止まったまま30分が過ぎたら組むこと" do
+    article = add_article
+    EditionRecomposition.create!(issued_on: Edition.today, started_at: Time.current)
+    stub_llm(llm_result(edition_output(dropped: [article.id])))
+
+    described_class.call
+    expect(claude_call_count).to eq(0)
+
+    travel_to(morning + 31.minutes)
+    described_class.call
+    expect(edition.reload).to be_published
+  end
+
+  it "手動の組み直しの回数を、3回の上限に数えないこと" do
+    article = add_article
+    3.times { LlmCall.create!(purpose: "edition_recomposition", model: "a", prompt_version: "a") }
+    stub_llm(llm_result(edition_output(dropped: [article.id])))
+
+    described_class.call
+
+    expect(edition).to be_published
+  end
+
   it "想定外のエラーでも、呼び出しを終わったことにしてから、エラーを伝えること" do
     add_article
     allow(Llm::Client).to receive(:new).and_wrap_original do |original, **arguments|
