@@ -88,6 +88,7 @@ class Article
           @preview.assign_attributes(attributes)
           yield if block_given?
           @preview.save!
+          SearchText::Writer.call(@preview.article) if @preview.saved_change_to_excerpt?
         end
       end
     end
