@@ -9,8 +9,10 @@ interface Props {
 
 export function PageHeader({ title, children }: Props) {
   return (
-    <Group justify='space-between' gap='sm' mih={40} mb='lg'>
-      <Title>{title}</Title>
+    <Group justify='space-between' gap='xs' mih={44} mb='lg' wrap='nowrap'>
+      <Title fz={{ base: '1.25rem', xs: 'h1' }} textWrap='balance'>
+        {title}
+      </Title>
       {children}
     </Group>
   )
