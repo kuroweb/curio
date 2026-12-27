@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -7,6 +7,9 @@ import { formatDay } from '@/lib/format'
 import { render } from '@/tests/render'
 
 import { apiError, article, edition, topic } from '../articles'
+
+const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
+const TILE = { selector: '[aria-hidden=true] *' }
 
 interface Stub {
   topics?: ReturnType<typeof topic>[] | null
@@ -139,6 +142,36 @@ describe('TodayPanel', () => {
 
     expect(await screen.findByRole('region', { name: '主な話題' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: '一面' })).not.toBeInTheDocument()
+  })
+
+  it('一面の記事に画像がなければ、情報源の名前の枠を出さず、主な話題には出すこと', async () => {
+    stubApi({
+      topics: [topic(1, [article(1)], { section: 'front' }), topic(2, [article(2)])],
+    })
+
+    render(<TodayPanel />)
+
+    const front = within(await screen.findByRole('region', { name: '一面' }))
+    expect(front.getByRole('heading', { name: /見出し1/ })).toBeInTheDocument()
+    expect(front.queryByText('Ruby', TILE)).not.toBeInTheDocument()
+    expect(front.queryByRole('presentation')).not.toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: '主な話題' })).getByText('Ruby', TILE),
+    ).toBeInTheDocument()
+  })
+
+  it('一面の画像を表示し、読み込めなければ、情報源の名前の枠に替えずに消すこと', async () => {
+    stubApi({
+      topics: [topic(1, [article(1, { thumbnail_url: THUMBNAIL_URL })], { section: 'front' })],
+    })
+    render(<TodayPanel />)
+
+    const image = await screen.findByRole('presentation')
+    expect(image).toHaveAttribute('src', THUMBNAIL_URL)
+    fireEvent.error(image)
+
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
   })
 
   it('話題を押すと代表の記事を開いて既読にし、ほかの記事は未読のまま残すこと', async () => {

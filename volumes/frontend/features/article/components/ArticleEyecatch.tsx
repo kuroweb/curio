@@ -18,9 +18,10 @@ const TILE_CLASSES = [
 interface Props {
   article: Article
   faded?: boolean
+  imageOnly?: boolean
 }
 
-export function ArticleEyecatch({ article, faded = false }: Props) {
+export function ArticleEyecatch({ article, faded = false, imageOnly = false }: Props) {
   const [failed, setFailed] = useState(false)
   const { thumbnailUrl } = article
   const source = article.sources[0]
@@ -39,6 +40,8 @@ export function ArticleEyecatch({ article, faded = false }: Props) {
       />
     )
   }
+
+  if (imageOnly) return null
 
   return (
     <div

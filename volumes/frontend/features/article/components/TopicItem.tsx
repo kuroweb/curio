@@ -46,7 +46,7 @@ export function TopicItem({ topic, issuedOn, onChange }: Props) {
         </div>
         {!brief && (
           <div className={classes.eyecatch}>
-            <ArticleEyecatch article={article} faded={read} />
+            <ArticleEyecatch article={article} faded={read} imageOnly={section === 'front'} />
           </div>
         )}
         <div className={classes.text}>
