@@ -17,6 +17,13 @@ RSpec.describe ArticleContent do
     expect(described_class.new(page_body: "## 前に取り出した本文").displayed_body).to eq("## 前に取り出した本文")
   end
 
+  it "画面に出す本文は、画像の行を除いた長さで選ぶこと" do
+    with_image = "短い文\n![](https://example.com/#{'a' * 100}.png)"
+
+    expect(described_class.new(readable_body: with_image, page_readable_body: "画像のない長い文章").displayed_body)
+      .to eq("画像のない長い文章")
+  end
+
   it "画面に出す本文が上限に達していれば、切れたとみなすこと" do
     expect(described_class.new(readable_body: "あ" * 20_000)).to be_displayed_body_truncated
     expect(described_class.new(readable_body: "あ" * 19_999)).not_to be_displayed_body_truncated

@@ -59,7 +59,7 @@ class Article
       end
 
       def line(text)
-        [text.match?(/\p{L}/) && !text.match?(Crawling::ReadableBlock::IMAGE) ? :text : :symbol, text]
+        [text.match?(/\p{L}/) && !text.match?(ArticleContent::IMAGE_LINE) ? :text : :symbol, text]
       end
     end
   end
