@@ -1,10 +1,15 @@
 # curio API
+登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。403 の本文は Common.Error ではなく、error に文字列の cross_site_request だけを入れる。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す
+
 ## Version: 0.1.0
 
 ---
 ## Article
+集めた記事、分野、紙面、話題の深掘りを読む。記事を「あとで読む」に取っておく
 
 ### [GET] /api/v1/article/articles
+集めた記事を新着順に返す。条件を組み合わせると、すべてに当てはまる記事に絞る
+
 #### Parameters
 
 | Name | Located in | Description | Required | Schema | Explode |
@@ -13,33 +18,35 @@
 | kind | query | この種類の記事に絞る | No | [Article.ArticleKind](#articlearticlekind-schema) | No |
 | field_id | query | この分野が付いた記事に絞る | No | long | No |
 | unread | query | true は未読に絞る | No | boolean, <br>**Default:** false | No |
-| query | query | 空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
+| query | query | 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
 | cursor | query | 前の応答の next_cursor。省略すると先頭から返す | No | string | No |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.ArticleList](#articlearticlelist-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 条件に合う記事 | **application/json**: [Article.ArticleList](#articlearticlelist-schema)<br> |
+| 400 | query が100文字を超えるか、ほかの条件か cursor の値が正しくない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/articles/{article_id}/thumbnail
-幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき
+記事のサムネイルを返す。ブラウザに1日キャッシュさせる
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| article_id | path |  | Yes | long |
+| article_id | path | サムネイルを読む記事の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **image/webp**: binary<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 幅352、高さ198ピクセルの WebP の画像 | **image/webp**: binary<br> |
+| 404 | 記事がないか、記事の thumbnail_url が null | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions
+組み終えた紙面を、日付の新しい順に返す
+
 #### Parameters
 
 | Name | Located in | Description | Required | Schema | Explode |
@@ -50,57 +57,63 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.EditionList](#articleeditionlist-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 組み終えた紙面 | **application/json**: [Article.EditionList](#articleeditionlist-schema)<br> |
+| 400 | cursor の値が正しくない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions/latest
+組み終えた紙面のうち、最も新しいものを返す。今日の紙面がまだなければ、それより前の日のもの
+
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.LatestEdition](#articlelatestedition-schema)<br> |
+| 200 | 最新の紙面 | **application/json**: [Article.LatestEdition](#articlelatestedition-schema)<br> |
 
 ### [GET] /api/v1/article/editions/{issued_on}
-404 は、組み終えた紙面がない日付のとき
+指定した日付の紙面を返す
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| issued_on | path |  | Yes | date |
+| issued_on | path | 紙面の日付。日本時間 | Yes | date |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.Edition](#articleedition-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | その日の紙面 | **application/json**: [Article.Edition](#articleedition-schema)<br> |
+| 404 | その日に組み終えた紙面がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive
-404 は、その日の紙面に話題がないか、深掘りがないとき
+話題と、その深掘りを返す
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| issued_on | path |  | Yes | date |
-| topic_id | path |  | Yes | long |
+| issued_on | path | 紙面の日付。日本時間 | Yes | date |
+| topic_id | path | その日の紙面に載せた話題の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.DeepDive](#articledeepdive-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 話題の深掘り | **application/json**: [Article.DeepDive](#articledeepdive-schema)<br> |
+| 404 | その日の紙面に話題がないか、話題に深掘りがない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/fields
+記事の絞り込みに使う分野をすべて返す
+
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
+| 200 | 公開から30日以内の記事に付いた分野 | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
 
 ### [GET] /api/v1/article/saved_articles
+「あとで読む」に取っておいた記事を、取っておいた日時の新しい順に返す
+
 #### Parameters
 
 | Name | Located in | Description | Required | Schema | Explode |
@@ -111,46 +124,47 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.SavedArticleList](#articlesavedarticlelist-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 取っておいた記事 | **application/json**: [Article.SavedArticleList](#articlesavedarticlelist-schema)<br> |
+| 400 | cursor の値が正しくない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PUT] /api/v1/article/saved_articles/{article_id}
-取っておく。取っておいた記事なら何も変えず、並びも変わらない
+記事を「あとで読む」に取っておく。取っておいた記事なら何も変えず、並びも変わらない
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| article_id | path |  | Yes | long |
+| article_id | path | 取っておく記事の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 204 | There is no content to send for this request, but the headers may be useful.  |  |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 204 | 取っておいた |  |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [DELETE] /api/v1/article/saved_articles/{article_id}
-外す。取っておいていない記事なら何も変えない
+記事を「あとで読む」から外す。取っておいていない記事なら何も変えない
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| article_id | path |  | Yes | long |
+| article_id | path | 外す記事の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 204 | There is no content to send for this request, but the headers may be useful.  |  |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 204 | 外した |  |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ---
 ## Feedback
+記事への反応を記録し、既読と未読を切り替える
 
 ### [POST] /api/v1/feedback/reactions
-記録を1件足す。opened と read で既読に、unread で未読になる
+記事への反応を1件足す。前の反応は上書きしない。opened と read で既読に、unread で未読になる
 
 #### Request Body
 
@@ -162,22 +176,25 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 201 | The request has succeeded and a new resource has been created as a result. | **application/json**: [Feedback.Reaction](#feedbackreaction-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 201 | 足した反応 | **application/json**: [Feedback.Reaction](#feedbackreaction-schema)<br> |
+| 400 | kind がないか、使えない値 | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ---
 ## Source
+情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる
 
 ### [GET] /api/v1/source/sources
+情報源をすべて返す
+
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Source.SourceList](#sourcesourcelist-schema)<br> |
+| 200 | 登録した情報源 | **application/json**: [Source.SourceList](#sourcesourcelist-schema)<br> |
 
 ### [POST] /api/v1/source/sources
-409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
+情報源を登録し、有効なら1分以内に取得のジョブを入れる。URL の先が RSS か Atom かは確かめない
 
 #### Request Body
 
@@ -189,32 +206,34 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 201 | The request has succeeded and a new resource has been created as a result. | **application/json**: [Source.Source](#sourcesource-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 409 | The request conflicts with the current state of the server. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 201 | 登録した情報源 | **application/json**: [Source.Source](#sourcesource-schema)<br> |
+| 400 | 必須の項目がないか、値が正しくないか、取得方法に合わない項目がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ URL か、同じ検索語とポイントの下限が登録済み | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/source/sources/{id}
+情報源の設定と、取得の状況を返す
+
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| id | path |  | Yes | long |
+| id | path | 読む情報源の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Source.Source](#sourcesource-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 指定した情報源 | **application/json**: [Source.Source](#sourcesource-schema)<br> |
+| 404 | 情報源がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/source/sources/{id}
-409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
+情報源の設定を変える。休止と再開にも使う
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| id | path |  | Yes | long |
+| id | path | 変える情報源の ID | Yes | long |
 
 #### Request Body
 
@@ -226,62 +245,62 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Source.Source](#sourcesource-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 409 | The request conflicts with the current state of the server. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 変えたあとの情報源 | **application/json**: [Source.Source](#sourcesource-schema)<br> |
+| 400 | 値が正しくないか、取得方法を変えようとしたか、取得方法に合わない項目がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | 情報源がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ URL か、同じ検索語とポイントの下限が登録済み | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [DELETE] /api/v1/source/sources/{id}
-この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む
+情報源を削除する。取り消せない。この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| id | path |  | Yes | long |
+| id | path | 削除する情報源の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 204 | There is no content to send for this request, but the headers may be useful.  |  |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 204 | 削除した |  |
+| 404 | 情報源がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/source/sources/{id}/deletion_preview
-消したときの影響を調べる。何も消さない
+削除すると一緒に消える記事と、残る記事の件数を返す。何も消さない
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| id | path |  | Yes | long |
+| id | path | 削除の影響を調べる情報源の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Source.DeletionPreview](#sourcedeletionpreview-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 消える記事と残る記事の件数 | **application/json**: [Source.DeletionPreview](#sourcedeletionpreview-schema)<br> |
+| 404 | 情報源がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [POST] /api/v1/source/sources/{id}/fetch
-次の予定を待たずに取得する。取得を待っている間は何もしない。400 は休止中のとき
+次回の予定を待たずに取得を始める。取得を待っているか取得中なら、何もしない
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| id | path |  | Yes | long |
+| id | path | 取得する情報源の ID | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 202 | The request has been accepted for processing, but processing has not yet completed. | **application/json**: [Source.Source](#sourcesource-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 202 | 取得を受け付けた情報源。取得の結果はまだ入っていない | **application/json**: [Source.Source](#sourcesource-schema)<br> |
+| 400 | 情報源が休止中 | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | 情報源がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [POST] /api/v1/source/trial_fetches
-取得は非同期に行う。結果は返した id で読む
+URL か Hacker News の検索を試しに取得する。取得は非同期に行うので、結果は返した id で読む
 
 #### Request Body
 
@@ -293,47 +312,50 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 202 | The request has been accepted for processing, but processing has not yet completed. | **application/json**: [Source.TrialFetch](#sourcetrialfetch-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 202 | 受け付けた試し取得。まだ終わっていない | **application/json**: [Source.TrialFetch](#sourcetrialfetch-schema)<br> |
+| 400 | 必須の項目がないか、値が正しくないか、取得方法に合わない項目がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/source/trial_fetches/{id}
-作ってから1日で消える
+試し取得の状況と結果を返す。作ってから1日で消える
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| id | path |  | Yes | long |
+| id | path | 試し取得を始めたときに返した id | Yes | long |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Source.TrialFetch](#sourcetrialfetch-schema)<br> |
-| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 試し取得の状況と結果 | **application/json**: [Source.TrialFetch](#sourcetrialfetch-schema)<br> |
+| 404 | 試し取得がないか、1日を過ぎて消えた | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ---
 ## Status
+DB、worker、紙面が動いているかを確かめる
 
 ### [GET] /api/v1/status
-503 は DB に接続できないとき
+DB に接続できるか、worker が動いているか、紙面を組めたかを返す
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Status.Status](#statusstatus-schema)<br> |
-| 503 | Service unavailable. | **application/json**: [Status.Status](#statusstatus-schema)<br> |
+| 200 | DB に接続できたときの稼働状況 | **application/json**: [Status.Status](#statusstatus-schema)<br> |
+| 503 | DB に接続できない。database は unavailable で、ほかの項目は null | **application/json**: [Status.Status](#statusstatus-schema)<br> |
 
 ---
 ### Schemas
 
 #### Article.Article Schema
 
+同じ URL の掲載を1つに束ねた記事
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
-| title | string | 元の題名 | Yes |
+| id | long | 記事の ID。既読、「あとで読む」、サムネイルの API に渡す | Yes |
+| title | string | 元の題名。最後に取得したときのもの | Yes |
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
 | digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
@@ -342,11 +364,13 @@
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
-| read | boolean |  | Yes |
+| read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
 
 #### Article.ArticleDifference Schema
+
+話題の記事のうち、1つの記事だけに書いてあることや、結論の違い
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -354,6 +378,8 @@
 | text | string | LLM が書いた、ほかの記事との違い | Yes |
 
 #### Article.ArticleDigest Schema
+
+LLM が書いた要点と、日本語に訳した題名
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -370,6 +396,8 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 
 #### Article.ArticleList Schema
 
+条件に合う記事の、1回分
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | articles | [ [Article.Article](#articlearticle-schema) ] | posted_at の新しい順。50件まで | Yes |
@@ -377,12 +405,16 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 
 #### Article.ArticleSource Schema
 
+記事を載せた情報源
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
-| name | string |  | Yes |
+| id | long | 情報源の ID。記事の一覧の source_id に渡せる | Yes |
+| name | string | 利用者が付けた名前 | Yes |
 
 #### Article.DeepDive Schema
+
+話題の記事を LLM が読み比べて書いた深掘り
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -394,12 +426,16 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 
 #### Article.DeepDiveParagraph Schema
 
+深掘りの1段落
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | text | string | LLM が書いた文章 | Yes |
 | article_ids | [ long ] | もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた | Yes |
 
 #### Article.Edition Schema
+
+1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -409,6 +445,8 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 | Yes |
 
 #### Article.EditionList Schema
+
+組み終えた紙面の、1回分
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -425,6 +463,8 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.EditionSummary Schema
 
+紙面のうち、日付と先頭の話題
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 紙面の日付。日本時間 | Yes |
@@ -433,9 +473,11 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.EditionTopic Schema
 
+紙面に載せた話題。同じ出来事や連載の記事を1つにまとめる
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
+| id | long | 話題の ID。深掘りの API の topic_id に渡す | Yes |
 | section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
 | headline | string | LLM が書いた見出し | Yes |
 | summary | string or null | LLM が書いた要約。null はその他の話題 | Yes |
@@ -445,20 +487,26 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.EditionTopicSummary Schema
 
+話題のうち、見出しまでの項目
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
+| id | long | 話題の ID。深掘りの API の topic_id に渡す | Yes |
 | section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
 | headline | string | LLM が書いた見出し | Yes |
 
 #### Article.Field Schema
 
+記事が何についてのものかを表す分野
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
-| name | string |  | Yes |
+| id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
+| name | string | LLM が最初に書いたとおりの名前 | Yes |
 
 #### Article.FieldList Schema
+
+記事の絞り込みに使う分野
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -466,11 +514,15 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.LatestEdition Schema
 
+最新の紙面
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | edition | [Article.Edition](#articleedition-schema) or null | 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない | Yes |
 
 #### Article.SavedArticleList Schema
+
+「あとで読む」に取っておいた記事の、1回分
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -479,33 +531,41 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Common.Error Schema
 
+失敗したときの応答
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | error | [Common.ErrorDetail](#commonerrordetail-schema) |  | Yes |
 
 #### Common.ErrorDetail Schema
 
+エラーの内容
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | code | integer | HTTP ステータスと同じ値 | Yes |
-| message | string |  | Yes |
-| details | [  ] |  | Yes |
+| message | string | 利用者に見せる日本語の文言 | Yes |
+| details | [  ] | いつも空 | Yes |
 
 #### Feedback.CreateReactionRequest Schema
 
+記録する反応
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| article_id | long |  | Yes |
+| article_id | long | 反応を付ける記事の ID | Yes |
 | kind | [Feedback.ReactionKind](#feedbackreactionkind-schema) |  | Yes |
 
 #### Feedback.Reaction Schema
 
+記録した反応
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
-| article_id | long |  | Yes |
+| id | long | 反応の ID。記録するたびに新しくなる | Yes |
+| article_id | long | 反応を付けた記事の ID | Yes |
 | kind | [Feedback.ReactionKind](#feedbackreactionkind-schema) |  | Yes |
-| created_at | dateTime |  | Yes |
+| created_at | dateTime | 反応を記録した日時 | Yes |
 
 #### Feedback.ReactionKind Schema
 
@@ -517,27 +577,33 @@ opened は元のページを開いた、read は開かずに既読にした、un
 
 #### Source.CreateSourceRequest Schema
 
+登録する情報源の設定
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | name | [Source.SourceName](#sourcesourcename-schema) |  | Yes |
-| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) |  | No |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) | rss では必須。hacker_news では指定できない | No |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) | hacker_news では必須。rss では指定できない | No |
+| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) | 取得方法。url を使うか、search_query と min_points を使うかが決まる | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。rss では必須。hacker_news では指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿の題名を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。rss では指定できない | No |
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
-| enabled | boolean, <br>**Default:** true |  | No |
+| enabled | boolean, <br>**Default:** true | false は、休止中のまま登録する | No |
 | read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false | No |
 
 #### Source.CreateTrialFetchRequest Schema
 
+試しに取得する対象
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) |  | No |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) | rss では必須。hacker_news では指定できない | No |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) | hacker_news では必須。rss では指定できない | No |
+| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) | 取得方法。url を使うか、search_query と min_points を使うかが決まる | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。rss では必須。hacker_news では指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿の題名を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。rss では指定できない | No |
 
 #### Source.DeletionPreview Schema
+
+情報源を削除したときに、一緒に消える記事と残る記事の件数
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -579,39 +645,43 @@ http か https の URL。ユーザー名とパスワードは含められない�
 
 #### Source.Source Schema
 
+情報源の設定と、いまの取得の状況
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
-| name | string |  | Yes |
+| id | long | 情報源の ID。登録した順に増える | Yes |
+| name | string | 利用者が付けた名前 | Yes |
 | fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) |  | Yes |
 | url | string | 取得する URL。hacker_news では、検索語とポイントの下限から作る | Yes |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | null は、rss か、検索語で絞らない hacker_news | Yes |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) or null | null は rss | Yes |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿の題名を探す検索語。null は、rss か、検索語で絞らない hacker_news | Yes |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) or null | 投稿のポイントの下限。null は rss | Yes |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | Yes |
 | enabled | boolean | false は休止中 | Yes |
 | read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | Yes |
-| fetching | boolean | 登録済みの取得が終わっていないか | Yes |
+| fetching | boolean | 取得を待っているか、取得しているか | Yes |
 | next_fetch_at | dateTime | 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る | Yes |
 | last_succeeded_at | dateTime or null | いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない | Yes |
 | item_count | integer or null | 最後に読み取れた件数。null は、いまの URL で読み取れたことがない | Yes |
-| new_item_count | integer or null | 最後に読み取れた取得での新着の件数。変更がなければ 0 | Yes |
+| new_item_count | integer or null | 最後に読み取れた取得での新着の件数。変更がなければ 0。null は、いまの URL で読み取れたことがない | Yes |
 | all_items_new | boolean | 最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか | Yes |
 | failure_count | integer | 連続で失敗した回数。プロキシの失敗は数えない | Yes |
 | last_error | string or null | 最後の取得が失敗した理由。null は失敗していない | Yes |
 
 #### Source.SourceList Schema
 
+登録したすべての情報源
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| sources | [ [Source.Source](#sourcesource-schema) ] | 登録した順 | Yes |
+| sources | [ [Source.Source](#sourcesource-schema) ] | 登録した順。休止中も含む | Yes |
 
 #### Source.SourceName Schema
 
-前後の空白を除いて保存する
+利用者が付ける名前。前後の空白を除いて保存する
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| Source.SourceName | string | 前後の空白を除いて保存する |  |
+| Source.SourceName | string | 利用者が付ける名前。前後の空白を除いて保存する |  |
 
 #### Source.TrialFetch Schema
 
@@ -619,36 +689,38 @@ http か https の URL。ユーザー名とパスワードは含められない�
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
+| id | long | 試し取得の ID。結果を読むときに渡す | Yes |
 | url | string | 取得する URL。hacker_news では、検索語とポイントの下限から作る | Yes |
-| finished_at | dateTime or null | null は終わっていない | Yes |
+| finished_at | dateTime or null | 取得が終わった日時。失敗したときも入る。null は終わっていない | Yes |
 | item_count | integer or null | 読み取れた件数。null は終わっていないか、失敗した | Yes |
 | titles | [ string ] | 読み取れた記事の題名。先頭の20件まで | Yes |
 | error | string or null | 失敗した理由。null は失敗していない | Yes |
 
 #### Source.UpdateSourceRequest Schema
 
-省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する
+省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | name | [Source.SourceName](#sourcesourcename-schema) |  | No |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) | hacker_news では指定できない | No |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) | rss では指定できない | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。hacker_news では指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿の題名を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。rss では指定できない | No |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
-| enabled | boolean |  | No |
+| enabled | boolean | false は休止する。true にすると、休止前の次回の予定に戻る | No |
 | read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
 
 #### Status.DatabaseState Schema
 
-DB に接続できるか
+DB に接続できるか。ok は接続できる、unavailable は接続できない
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| Status.DatabaseState | string, <br>**Available values:** "ok", "unavailable" | DB に接続できるか |  |
+| Status.DatabaseState | string, <br>**Available values:** "ok", "unavailable" | DB に接続できるか。ok は接続できる、unavailable は接続できない |  |
 
 #### Status.EditionState Schema
+
+紙面を組む状況
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -664,6 +736,8 @@ composing は組んでいる途中、published は組み終えた、not_configur
 | Status.EditionStatus | string, <br>**Available values:** "composing", "published", "not_configured", "failed" | composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
 
 #### Status.Status Schema
+
+稼働状況
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
