@@ -57,7 +57,7 @@ export function EditionView({ topics, onChange }: Props) {
         </Section>
       )}
       {briefs.length > 0 && (
-        <Section title='短信'>
+        <Section title='その他の話題'>
           <BriefList topics={briefs} onChange={onChange} />
         </Section>
       )}

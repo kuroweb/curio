@@ -10,11 +10,11 @@
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
 | id | bigint | nextval('edition_topics_id_seq'::regclass) | false | [public.edition_articles](public.edition_articles.md) |  |  |
 | edition_id | bigint |  | false |  | [public.editions](public.editions.md) | 話題を載せた紙面 |
-| section | varchar |  | false |  |  | front は一面、main は主な話題、brief は短信 |
+| section | varchar |  | false |  |  | front は一面、main は主な話題、brief はその他の話題 |
 | position | integer |  | false |  |  | 紙面の中での順番。1から始まる |
 | headline | text |  | false |  |  | LLM が書いた見出し |
-| summary | text |  | true |  |  | LLM が書いた要約。NULL は短信 |
-| reason | text |  | true |  |  | LLM が書いた、重要と見た理由。NULL は短信 |
+| summary | text |  | true |  |  | LLM が書いた要約。NULL はその他の話題 |
+| reason | text |  | true |  |  | LLM が書いた、重要と見た理由。NULL はその他の話題 |
 | created_at | timestamp(6) with time zone |  | false |  |  |  |
 
 ## Constraints
