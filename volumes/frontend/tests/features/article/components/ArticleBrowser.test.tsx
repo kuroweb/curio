@@ -101,6 +101,32 @@ describe('ArticleBrowser', () => {
     expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
   })
 
+  it('要点があれば、冒頭の文章の代わりに出すこと', async () => {
+    stubArticle({ excerpt: '冒頭の文章', digest: { title: null, summary: '記事の要点' } })
+
+    renderBrowser()
+
+    expect(await screen.findByText('記事の要点')).toBeInTheDocument()
+    expect(screen.queryByText('冒頭の文章')).not.toBeInTheDocument()
+    expect(screen.getAllByText('記事1')).toHaveLength(1)
+  })
+
+  it('日本語に訳した題名を出し、元の題名も添えること。見出しだけのときも同じにすること', async () => {
+    stubArticle({
+      title: 'Ruby Released',
+      digest: { title: 'Ruby リリース', summary: '記事の要点' },
+    })
+    renderBrowser()
+
+    expect(await screen.findByRole('link', { name: /Ruby リリース/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '既読にする: Ruby リリース' })).toBeInTheDocument()
+    expect(screen.getByText('Ruby Released')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: '見出しだけ' }))
+    expect(screen.getByText('Ruby Released')).toBeInTheDocument()
+    expect(screen.queryByText('記事の要点')).not.toBeInTheDocument()
+  })
+
   it('画像のない記事では、最初の情報源の名前を枠に出し、読み上げないこと', async () => {
     stubArticle({
       sources: [
