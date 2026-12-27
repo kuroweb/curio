@@ -93,6 +93,9 @@ model DeletionPreview {
   @doc("一緒に消える記事の件数。この情報源だけから集めた記事")
   deleted_article_count: int32;
 
+  @doc("一緒に消える記事のうち、「あとで読む」に取っておいた記事の件数")
+  deleted_saved_article_count: int32;
+
   @doc("残る記事の件数。ほかの情報源にも載った記事")
   kept_article_count: int32;
 }

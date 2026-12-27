@@ -35,6 +35,9 @@ model Article {
 
   read: boolean;
 
+  @doc("「あとで読む」に取っておいているか。既読とは関係しない")
+  saved: boolean;
+
   @doc("この記事を載せた情報源。先に載せた順")
   sources: ArticleSource[];
 }
@@ -42,6 +45,15 @@ model Article {
 @extension("additionalProperties", false)
 model ArticleList {
   @doc("posted_at の新しい順。50件まで")
+  articles: Article[];
+
+  @doc("続きを読むときに cursor に渡す値。null は続きがない")
+  next_cursor: string | null;
+}
+
+@extension("additionalProperties", false)
+model SavedArticleList {
+  @doc("取っておいた日時の新しい順。50件まで")
   articles: Article[];
 
   @doc("続きを読むときに cursor に渡す値。null は続きがない")
@@ -140,6 +152,33 @@ interface ThumbnailOperations {
     | {
         @header contentType: "image/webp";
         @body body: bytes;
+      }
+    | Common.NotFound;
+}
+
+@tag("Article")
+@route("/api/v1/article/saved_articles")
+interface SavedArticleOperations {
+  @get
+  index(
+    @doc("前の応答の next_cursor。省略すると先頭から返す")
+    @query
+    cursor?: string,
+  ): SavedArticleList | Common.BadRequest;
+
+  @doc("取っておく。取っておいた記事なら何も変えず、並びも変わらない")
+  @put
+  update(@path article_id: int64):
+    | {
+        @statusCode _: 204;
+      }
+    | Common.NotFound;
+
+  @doc("外す。取っておいていない記事なら何も変えない")
+  @delete
+  delete(@path article_id: int64):
+    | {
+        @statusCode _: 204;
       }
     | Common.NotFound;
 }

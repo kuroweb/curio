@@ -142,6 +142,75 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
+  /api/v1/article/saved_articles:
+    get:
+      operationId: SavedArticleOperations_index
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 前の応答の next_cursor。省略すると先頭から返す
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.SavedArticleList'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+  /api/v1/article/saved_articles/{article_id}:
+    put:
+      operationId: SavedArticleOperations_update
+      description: 取っておく。取っておいた記事なら何も変えず、並びも変わらない
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+    delete:
+      operationId: SavedArticleOperations_delete
+      description: 外す。取っておいていない記事なら何も変えない
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
   /api/v1/feedback/reactions:
     post:
       operationId: ReactionOperations_create
@@ -450,6 +519,7 @@ components:
         - published_at
         - posted_at
         - read
+        - saved
         - sources
       properties:
         id:
@@ -480,6 +550,9 @@ components:
           description: 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
         read:
           type: boolean
+        saved:
+          type: boolean
+          description: 「あとで読む」に取っておいているか。既読とは関係しない
         sources:
           type: array
           items:
@@ -624,6 +697,22 @@ components:
           nullable: true
           description: 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない
       additionalProperties: false
+    Article.SavedArticleList:
+      type: object
+      required:
+        - articles
+        - next_cursor
+      properties:
+        articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Article'
+          description: 取っておいた日時の新しい順。50件まで
+        next_cursor:
+          type: string
+          nullable: true
+          description: 続きを読むときに cursor に渡す値。null は続きがない
+      additionalProperties: false
     Common.Error:
       type: object
       required:
@@ -756,12 +845,17 @@ components:
       type: object
       required:
         - deleted_article_count
+        - deleted_saved_article_count
         - kept_article_count
       properties:
         deleted_article_count:
           type: integer
           format: int32
           description: 一緒に消える記事の件数。この情報源だけから集めた記事
+        deleted_saved_article_count:
+          type: integer
+          format: int32
+          description: 一緒に消える記事のうち、「あとで読む」に取っておいた記事の件数
         kept_article_count:
           type: integer
           format: int32
