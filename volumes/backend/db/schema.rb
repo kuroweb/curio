@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_100002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_200001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -142,17 +142,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100002) do
   end
 
   create_table "llm_calls", comment: "LLM の呼び出しの1回ごとの記録", force: :cascade do |t|
-    t.bigint "edition_id", null: false, comment: "組もうとした紙面"
+    t.bigint "edition_id", comment: "組もうとした紙面。NULL は紙面を組む呼び出しではない"
     t.string "model", null: false, comment: "モデルの ID"
     t.string "prompt_version", null: false, comment: "system prompt と JSON Schema の SHA-256（16進）の先頭12文字"
     t.decimal "cost_usd", precision: 10, scale: 6, comment: "Claude Code が見積もった金額（米ドル）。請求される額ではない。NULL は応答がない"
     t.integer "input_tokens", comment: "入力のトークン数。キャッシュの分も含む。NULL は応答がない"
     t.integer "output_tokens", comment: "出力のトークン数。考えた分も含む。NULL は応答がない"
-    t.text "error", comment: "紙面にできなかった理由。NULL は失敗していない"
+    t.text "error", comment: "結果を使えなかった理由。NULL は失敗していない"
     t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り"
     t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
+    t.check_constraint "purpose::text <> 'edition'::text OR edition_id IS NOT NULL", name: "llm_calls_edition_id_required_for_edition"
   end
 
   create_table "reactions", comment: "記事への反応の1回ごとの記録。上書きせずに追記する", force: :cascade do |t|
