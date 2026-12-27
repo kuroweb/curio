@@ -62,7 +62,7 @@ class Source
       return {} if @source.persisted? && target.empty?
 
       fetch_method = @attributes.fetch(:fetch_method, @source.fetch_method)
-      current = { search_query: @source.search_query, min_points: @source.min_points }
+      current = @source.slice(*(fetch_method == "rss" ? %i[url] : %i[search_query min_points])).symbolize_keys
       FetchTarget.call(fetch_method, **current, **target)
     end
 
