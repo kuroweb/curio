@@ -5,6 +5,7 @@ import { Text, VisuallyHidden } from '@mantine/core'
 import { useArticleActions } from '../hooks/useArticleActions'
 
 import { ActionErrors } from './ActionErrors'
+import { ArticleLabels } from './ArticleLabels'
 import { ArticleLink } from './ArticleLink'
 import classes from './RelatedArticles.module.css'
 
@@ -26,7 +27,8 @@ function RelatedArticle({ article, onChange }: ItemProps) {
       <ArticleLink url={url} onOpen={open}>
         {title}
         {read && <VisuallyHidden>（既読）</VisuallyHidden>}
-      </ArticleLink>
+      </ArticleLink>{' '}
+      <ArticleLabels article={article} />
       {title !== originalTitle && (
         <Text size='xs' c='dimmed' lineClamp={2}>
           {originalTitle}

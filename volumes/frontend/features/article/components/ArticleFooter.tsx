@@ -4,6 +4,7 @@ import { SavedIcon } from '@/components/ui/icons'
 import { formatDate, formatDateTime } from '@/lib/format'
 
 import classes from './ArticleFooter.module.css'
+import { ArticleLabels } from './ArticleLabels'
 import { ReadIcon } from './ReadIcon'
 
 import type { Article } from '../api/types'
@@ -11,11 +12,12 @@ import type { Article } from '../api/types'
 interface Props {
   title: string
   article: Article
+  labeled: boolean
   onToggleRead: () => void
   onToggleSaved: () => void
 }
 
-export function ArticleFooter({ title, article, onToggleRead, onToggleSaved }: Props) {
+export function ArticleFooter({ title, article, labeled, onToggleRead, onToggleSaved }: Props) {
   const { postedAt, publishedAt, read, saved, sources } = article
   const readLabel = read ? '未読に戻す' : '既読にする'
   const saveLabel = saved ? '「あとで読む」から外す' : 'あとで読む'
@@ -23,6 +25,7 @@ export function ArticleFooter({ title, article, onToggleRead, onToggleSaved }: P
   return (
     <div className={classes.footer}>
       <div className={classes.meta}>
+        {labeled && <ArticleLabels article={article} />}
         <span>{sources.map((source) => source.name).join('、')}</span>
         <time dateTime={postedAt} title={formatDateTime(postedAt)}>
           {publishedAt === postedAt ? formatDate(postedAt) : `${formatDate(postedAt)}に取得`}

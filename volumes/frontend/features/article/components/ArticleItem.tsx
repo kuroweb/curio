@@ -9,6 +9,7 @@ import { ActionErrors } from './ActionErrors'
 import { ArticleEyecatch } from './ArticleEyecatch'
 import { ArticleFooter } from './ArticleFooter'
 import classes from './ArticleItem.module.css'
+import { ArticleLabels } from './ArticleLabels'
 import { ArticleLink } from './ArticleLink'
 
 import type { Article } from '../api/types'
@@ -35,6 +36,7 @@ export function ArticleItem({ article, layout, onChange }: Props) {
         data-read={read || undefined}
       >
         <div>
+          {detail && <ArticleLabels article={article} />}
           <div className={classes.title}>
             <ArticleLink url={url} stretched onOpen={open}>
               {title}
@@ -61,6 +63,7 @@ export function ArticleItem({ article, layout, onChange }: Props) {
           <ArticleFooter
             title={title}
             article={article}
+            labeled={!detail}
             onToggleRead={toggleRead}
             onToggleSaved={toggleSaved}
           />
