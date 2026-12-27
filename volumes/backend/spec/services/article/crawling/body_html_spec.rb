@@ -89,6 +89,12 @@ RSpec.describe Article::Crawling::BodyHtml do
              '<p data-kind="embed"><a href="https://example.com/a/v.mp4">example.com/a/v.mp4</a></p>')
   end
 
+  it "Zenn の図を、元の文のコードにすること" do
+    html = '<iframe src="https://embed.zenn.studio/mermaid#x" data-content="A%5B%22a%2Bb%22%5D%20--%3E%20B"></iframe>'
+
+    expect(convert(html)).to eq('<pre><code data-language="mermaid">A["a+b"] --&gt; B</code></pre>')
+  end
+
   it "X の埋め込みを、発言者、@ID、日時、本文の分かる形にすること" do
     html = '<blockquote class="twitter-tweet"><p lang="ja">本文<br><br>' \
            '<a href="https://t.co/b">pic.twitter.com/b</a></p>&mdash; 名前 (仮) (@some_id) ' \
