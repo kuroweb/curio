@@ -13,6 +13,13 @@ RSpec.describe Article::SearchText::Writer do
     expect(ArticleSearchText.sole.body).to eq("題題\n冒冒\n新新")
   end
 
+  it "要点と、訳した題名も残すこと" do
+    ArticleDigest.create!(article:, title: "訳", summary: "要")
+    described_class.call(article)
+
+    expect(ArticleSearchText.sole.body).to eq("題題\n訳訳\n要要")
+  end
+
   it "冒頭の文章と本文がない記事は、題名だけを残すこと" do
     described_class.call(article)
 

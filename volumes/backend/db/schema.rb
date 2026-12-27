@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_200002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -22,6 +22,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200002) do
     t.datetime "updated_at", null: false
     t.text "page_body", comment: "記事のページから抜き出した段落。長いページでは途中まで。NULL は、読んでいないか、段落が見つかっていない"
     t.index ["article_id"], name: "index_article_contents_on_article_id", unique: true
+  end
+
+  create_table "article_digests", comment: "記事に何が書いてあるかを、LLM が日本語でまとめた要点", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "まとめた記事"
+    t.text "title", comment: "日本語に訳した題名。NULL は、元の題名が日本語か、要点がない"
+    t.text "summary", comment: "要点。NULL は、書き終えていないか、材料が足りずに書けない"
+    t.integer "attempt_count", default: 0, null: false, comment: "LLM に渡した回数"
+    t.datetime "finished_at", comment: "書けるかどうかが決まった日時。NULL は決まっていない"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id"], name: "index_article_digests_on_article_id", unique: true
   end
 
   create_table "article_previews", comment: "記事の冒頭の文章と、サムネイルを取るための状況", force: :cascade do |t|
@@ -369,6 +380,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200002) do
   end
 
   add_foreign_key "article_contents", "articles"
+  add_foreign_key "article_digests", "articles", on_delete: :cascade
   add_foreign_key "article_previews", "articles", on_delete: :cascade
   add_foreign_key "article_search_texts", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade

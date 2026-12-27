@@ -11,6 +11,11 @@ compose_edition:
   class: Article::Edition::ComposeJob
   schedule: "*/5 6-23 * * * Asia/Tokyo"
 
+# 朝の紙面を組み終えたあとに始める。
+compose_article_digests:
+  class: Article::DigestBatch::ComposeJob
+  schedule: "30 6-21/3 * * * Asia/Tokyo"
+
 fill_article_previews:
   class: Article::Preview::FillJob
   schedule: every minute

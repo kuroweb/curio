@@ -53,7 +53,7 @@ class Article
       def lead_articles_of(topics)
         links = EditionArticle.where(edition_topic_id: topics).order(:edition_topic_id, :position)
                               .select("DISTINCT ON (edition_topic_id) edition_topic_id, article_id")
-        links.preload(article: [:preview, :thumbnail, { entries: :source }])
+        links.preload(article: [:preview, :digest, :thumbnail, { entries: :source }])
              .to_h { |link| [link.edition_topic_id, link.article] }
       end
     end
