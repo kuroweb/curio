@@ -16,10 +16,13 @@ export function isDate(date: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
 }
 
+export function todayInJapan(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
+}
+
 export function formatDay(date: string): string {
   // サーバーとブラウザのタイムゾーンが違っても、同じ表示にする。
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
-  const sameYear = date.slice(0, 4) === today.slice(0, 4)
+  const sameYear = date.slice(0, 4) === todayInJapan().slice(0, 4)
   return new Date(date).toLocaleDateString('ja-JP', {
     timeZone: 'UTC',
     ...(!sameYear && { year: 'numeric' }),

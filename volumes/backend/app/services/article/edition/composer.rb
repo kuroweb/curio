@@ -2,7 +2,6 @@ class Article
   module Edition
     # 何度動いても、1日に1つの紙面だけを組む。
     class Composer
-      OPENING_HOUR = 6
       MAX_ATTEMPTS = 3
       # 途中で止まった呼び出しを待つ時間。Llm::Client::TIMEOUT より長くする。
       CALL_LEASE = 10.minutes
@@ -13,13 +12,13 @@ class Article
 
       def call
         # 日付が変わる前に積まれたジョブが遅れて動くと、次の日の紙面を夜中に組んでしまう。
-        return if Time.current.in_time_zone(::Edition::TIME_ZONE).hour < OPENING_HOUR
+        return if Time.current < ::Edition.opening_time(::Edition.today)
 
         @edition = ::Edition.create_with(status: :composing).find_or_create_by!(issued_on: ::Edition.today)
         return if @edition.settled?
         return @edition.not_configured! unless Llm::Client.configured?
 
-        compose(CandidateSelector.call)
+        compose(CandidateSelector.call(issued_on: @edition.issued_on, base_time: Time.current))
       end
 
       private
@@ -31,14 +30,14 @@ class Article
         llm_call = start_call(prompt.version)
         return unless llm_call
 
-        layout = record(llm_call) { request(prompt, llm_call, selection) }
-        Publisher.call(@edition, selection, topics: layout.topics) if layout
+        topics = draft(prompt, llm_call)
+        Publisher.call(@edition, selection, topics:) if topics
       end
 
       # 同時に2つのジョブが動いても、二重に呼ばない。
       def start_call(prompt_version)
         @edition.with_lock do
-          next if @edition.settled? || calling?
+          next if @edition.settled? || calling? || recomposing?
           next give_up if exhausted?
 
           @edition.composing!
@@ -48,6 +47,10 @@ class Article
 
       def calling?
         @edition.llm_calls.exists?(finished_at: nil, created_at: CALL_LEASE.ago..)
+      end
+
+      def recomposing?
+        ::EditionRecomposition.active.exists?(issued_on: @edition.issued_on)
       end
 
       def exhausted?
@@ -60,26 +63,18 @@ class Article
         nil
       end
 
-      def request(prompt, llm_call, selection)
-        response = Llm::Client.new(**prompt.to_h).call
-        llm_call.assign_attributes(response.to_h.except(:output))
-        Layout.new(response.output, candidate_ids: selection.articles.map(&:id))
-      end
-
-      def record(llm_call)
-        yield.tap { llm_call.update!(finished_at: Time.current) }
-      rescue Llm::Error, Layout::InvalidError => e
-        fail_call(llm_call, e.message)
+      def draft(prompt, llm_call)
+        Drafter.call(prompt, llm_call)
+      rescue Drafter::FailedError
+        give_up_if_exhausted
+        nil
       rescue StandardError
-        fail_call(llm_call, "想定外のエラーで組めませんでした")
+        give_up_if_exhausted
         raise
       end
 
-      def fail_call(llm_call, error)
-        Rails.logger.warn("紙面を組めませんでした: #{error}")
-        llm_call.update!(error:, finished_at: Time.current)
+      def give_up_if_exhausted
         @edition.with_lock { give_up if exhausted? && !@edition.settled? && !calling? }
-        nil
       end
     end
   end

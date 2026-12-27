@@ -5,7 +5,7 @@ class Source
       MAX = 24.hours
       MAX_AFTER_FAILURES = 7.days
       SAMPLE_SIZE = 20
-      HOUR_BEFORE_EDITION = Article::Edition::Composer::OPENING_HOUR - 1
+      HOUR_BEFORE_EDITION = Edition::OPENING_HOUR - 1
       # 公開日は未来や不明のことがあるので、初めて見た日時を上限にする。
       POSTED_AT = Arel.sql("LEAST(COALESCE(published_at, first_seen_at), first_seen_at)")
 

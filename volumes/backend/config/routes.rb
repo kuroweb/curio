@@ -6,14 +6,14 @@ Rails.application.routes.draw do
       resource :status, only: :show, controller: "status"
 
       namespace :article do
-        resources :articles, only: :index do
-          resource :thumbnail, only: :show
-        end
+        resources(:articles, only: :index) { resource :thumbnail, only: :show }
         resources :fields, only: :index
         resources :saved_articles, only: %i[index update destroy], param: :article_id
         get "editions/latest", to: "editions#latest"
+        get "editions/:issued_on/candidates", to: "edition_candidates#index"
         get "editions/:issued_on/topics/:topic_id/deep_dive", to: "deep_dives#show"
         resources :editions, only: %i[index show], param: :issued_on
+        resources :edition_recompositions, only: %i[index create]
       end
 
       namespace(:feedback) { resources :reactions, only: :create }

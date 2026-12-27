@@ -38,6 +38,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/edition_recompositions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 最近の組み直しと、今日の残りの回数を返す */
+    get: operations['EditionRecompositionOperations_index']
+    put?: never
+    /** @description 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す */
+    post: operations['EditionRecompositionOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/editions': {
     parameters: {
       query?: never
@@ -81,6 +99,23 @@ export interface paths {
     }
     /** @description 指定した日付の紙面を返す */
     get: operations['EditionOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/editions/{issued_on}/candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない */
+    get: operations['EditionCandidateOperations_index']
     put?: never
     post?: never
     delete?: never
@@ -379,6 +414,14 @@ export interface components {
       /** @description 利用者が付けた名前 */
       name: string
     }
+    /** @description 組み直しの始め方 */
+    'Article.CreateEditionRecompositionRequest': {
+      /**
+       * Format: date
+       * @description 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
+       */
+      issued_on: string
+    }
     /** @description 話題の記事を LLM が読み比べて書いた深掘り */
     'Article.DeepDive': {
       topic: components['schemas']['Article.EditionTopic']
@@ -418,6 +461,16 @@ export interface components {
       /** @description 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 */
       topics: components['schemas']['Article.EditionTopic'][]
     }
+    /** @description 手動で組むときの、紙面の候補 */
+    'Article.EditionCandidateList': {
+      /** @description LLM に渡す記事。posted_at の新しい順。60件まで */
+      articles: components['schemas']['Article.Article'][]
+      /**
+       * Format: int32
+       * @description 候補が多すぎて、LLM に渡さない記事の件数
+       */
+      omitted_count: number
+    }
     /** @description 組み終えた紙面の、1回分 */
     'Article.EditionList': {
       /** @description 組み終えた紙面。issued_on の新しい順。50件まで */
@@ -425,6 +478,42 @@ export interface components {
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
+    /** @description 日付を指定した、紙面の手動の組み直し */
+    'Article.EditionRecomposition': {
+      /**
+       * Format: int64
+       * @description 組み直しの ID。受け付けた順に増える
+       */
+      id: number
+      /**
+       * Format: date
+       * @description 組む紙面の日付。日本時間
+       */
+      issued_on: string
+      status: components['schemas']['Article.EditionRecompositionStatus']
+      /** @description 組めなかった理由。null は失敗していない */
+      error: string | null
+      /**
+       * Format: date-time
+       * @description 組み直しを受け付けた日時
+       */
+      created_at: string
+    }
+    /** @description 組み直しの状況と、今日の残りの回数 */
+    'Article.EditionRecompositionList': {
+      /** @description 新しい順。10件まで */
+      recompositions: components['schemas']['Article.EditionRecomposition'][]
+      /**
+       * Format: int32
+       * @description 日本時間の今日、あと何回 LLM を呼べるか
+       */
+      remaining_count: number
+    }
+    /**
+     * @description queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった
+     * @enum {string}
+     */
+    'Article.EditionRecompositionStatus': 'queued' | 'running' | 'succeeded' | 'failed'
     /**
      * @description front は一面、main は主な話題、brief はその他の話題
      * @enum {string}
@@ -848,6 +937,68 @@ export interface operations {
       }
     }
   }
+  EditionRecompositionOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 組み直しの状況 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionRecompositionList']
+        }
+      }
+    }
+  }
+  EditionRecompositionOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.CreateEditionRecompositionRequest']
+      }
+    }
+    responses: {
+      /** @description 受け付けた組み直し */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionRecomposition']
+        }
+      }
+      /** @description 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切った */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 同じ日付の要求が重なった */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
   EditionOperations_index: {
     parameters: {
       query?: {
@@ -923,6 +1074,38 @@ export interface operations {
       }
       /** @description その日に組み終えた紙面がない */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  EditionCandidateOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる */
+        issued_on: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 候補の記事 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionCandidateList']
+        }
+      }
+      /** @description 組めない日付 */
+      400: {
         headers: {
           [name: string]: unknown
         }

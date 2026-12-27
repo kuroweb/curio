@@ -11,6 +11,10 @@ RSpec.describe Article::DeepDive::ComposeJob do
     expect(edition_topic.reload.deep_dive).to be_present
   end
 
+  it "話題が紙面の組み直しで消えていたら、何もせずに終えること" do
+    expect { described_class.perform_now(0) }.not_to change(LlmCall, :count)
+  end
+
   it "同時に1つだけ動かすこと" do
     keys = [1, 2].map { |id| described_class.new(id).concurrency_key }
 
