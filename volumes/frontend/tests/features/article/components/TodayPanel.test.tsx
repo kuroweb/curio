@@ -68,12 +68,12 @@ describe('TodayPanel', () => {
 
     render(<TodayPanel />)
 
-    const links = await screen.findAllByRole('link', { name: /前の紙面/ })
+    const links = await screen.findAllByRole('link', { name: /^前の日/ })
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/article/edition/2025-12-30',
       '/article/edition/2025-12-30',
     ])
-    expect(screen.queryByRole('link', { name: /次の紙面/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^次の日/ })).not.toBeInTheDocument()
   })
 
   it('その他の話題は10件まで出し、残りを開くと、足した先頭へ移り、そこからキーで続けられること', async () => {

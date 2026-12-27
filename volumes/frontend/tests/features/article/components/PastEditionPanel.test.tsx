@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HTTPAccessFallbackBoundary } from 'next/dist/client/components/http-access-fallback/error-boundary'
 import { describe, expect, it, vi } from 'vitest'
@@ -34,10 +34,14 @@ describe('PastEditionPanel', () => {
     expect(
       screen.getByRole('heading', { name: `${formatDay('2026-01-02')}の紙面` }),
     ).toBeInTheDocument()
-    for (const link of screen.getAllByRole('link', { name: /前の紙面/ })) {
+    for (const link of screen.getAllByRole('link', {
+      name: `前の日（${formatDay('2025-12-30')}）の紙面へ`,
+    })) {
       expect(link).toHaveAttribute('href', '/article/edition/2025-12-30')
     }
-    for (const link of screen.getAllByRole('link', { name: /次の紙面/ })) {
+    for (const link of screen.getAllByRole('link', {
+      name: `次の日（${formatDay('2026-01-05')}）の紙面へ`,
+    })) {
       expect(link).toHaveAttribute('href', '/article/edition/2026-01-05')
     }
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/article/editions/2026-01-02')
@@ -73,8 +77,50 @@ describe('PastEditionPanel', () => {
     render(<PastEditionPanel date='2026-01-02' />)
 
     expect(await screen.findByText('この日の話題はありません')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /前の紙面/ })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: /^前の日/ })).toHaveLength(2)
   })
+
+  it.each([
+    {
+      name: '前の紙面だけ',
+      days: { previous_issued_on: '2025-12-30' },
+      labels: [`前の日（${formatDay('2025-12-30')}）の紙面へ`, '次の日の紙面はありません'],
+    },
+    {
+      name: '次の紙面だけ',
+      days: { next_issued_on: '2026-01-05' },
+      labels: ['前の日の紙面はありません', `次の日（${formatDay('2026-01-05')}）の紙面へ`],
+    },
+    {
+      name: '前後の両方',
+      days: { previous_issued_on: '2025-12-30', next_issued_on: '2026-01-05' },
+      labels: [
+        `前の日（${formatDay('2025-12-30')}）の紙面へ`,
+        `次の日（${formatDay('2026-01-05')}）の紙面へ`,
+      ],
+    },
+  ])(
+    '$name があるとき、前へ、次への順にいつも2つ並べ、紙面のない側は押せないこと',
+    async ({ days, labels }) => {
+      stubApi(() => Response.json(edition([topic(1, [article(1)])], days)))
+
+      render(<PastEditionPanel date='2026-01-02' />)
+
+      const navigation = within(await screen.findByRole('navigation', { name: '前後の紙面' }))
+      const controls = [
+        ...navigation.queryAllByRole('link'),
+        ...navigation.queryAllByRole('button'),
+      ]
+      expect(controls).toHaveLength(2)
+      const [previous, next] = labels.map((name) => navigation.getByLabelText(name))
+      expect(previous.compareDocumentPosition(next)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      for (const control of [previous, next]) {
+        if (control.getAttribute('aria-label')?.endsWith('ありません'))
+          expect(control).toBeDisabled()
+        else expect(control).toHaveAttribute('href')
+      }
+    },
+  )
 
   it('紙面のない日付なら、存在しないページとして扱うこと', async () => {
     stubApi(() => apiError('見つかりません', 404))

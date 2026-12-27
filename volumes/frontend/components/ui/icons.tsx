@@ -51,6 +51,22 @@ export function SavedIcon({ filled = false }: { filled?: boolean }) {
   )
 }
 
+export function PreviousIcon() {
+  return (
+    <Icon>
+      <path d='M15 5l-7 7 7 7' />
+    </Icon>
+  )
+}
+
+export function NextIcon() {
+  return (
+    <Icon>
+      <path d='M9 5l7 7-7 7' />
+    </Icon>
+  )
+}
+
 export function SourceIcon() {
   return (
     <Icon>
