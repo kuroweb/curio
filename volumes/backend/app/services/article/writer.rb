@@ -37,7 +37,10 @@ class Article
     end
 
     def update_article(article, item)
-      article.update!(title: item.title, published_at: item.published_at || article.published_at)
+      # 別の情報源の保存と重なっても、先に確定した掲載を含めて読めるよう、行をロックしてから読む。
+      article.lock!("FOR NO KEY UPDATE")
+      published_at = article.entries.minimum(:published_at) || article.published_at
+      article.update!(title: item.title, published_at:)
       Preview::Writer.call(article, body: item.body, image_url: item.image_url)
       save_content(article, item.body) if item.body
       SearchText::Writer.call(article)
