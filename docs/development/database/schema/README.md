@@ -4,7 +4,7 @@
 
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
-| [public.article_contents](public.article_contents.md) | 5 | 記事の本文 | BASE TABLE |
+| [public.article_contents](public.article_contents.md) | 6 | 記事の本文 | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |

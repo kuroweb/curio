@@ -3,6 +3,7 @@ class Article
     class Syncer
       PAGE_REQUEST = { accept: "text/html, application/xhtml+xml;q=0.9", max_bytes: 5.megabytes }.freeze
       IMAGE_REQUEST = { accept: "image/webp, image/png, image/jpeg, image/gif", max_bytes: 10.megabytes }.freeze
+      MAX_PAGE_BODY_LENGTH = 20_000
 
       def self.call(...)
         new(...).call
@@ -66,7 +67,12 @@ class Article
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
           @preview.image_url ||= page.image_url
+          save_page_body(page.text.first(MAX_PAGE_BODY_LENGTH)) if page.text
         end
+      end
+
+      def save_page_body(page_body)
+        ArticleContent.upsert({ article_id: @preview.article_id, page_body: }, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 情報源の取得と同時に保存しても1行にする
       end
 
       def fetch_thumbnail

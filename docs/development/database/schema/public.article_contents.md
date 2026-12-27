@@ -10,16 +10,16 @@
 | ---- | ---- | ------- | -------- | ------- | ------- |
 | id | bigint | nextval('article_contents_id_seq'::regclass) | false |  |  |
 | article_id | bigint |  | false | [public.articles](public.articles.md) | 本文を抜き出した記事 |
-| body | text |  | false |  | HTML のタグを除いたテキスト |
+| body | text |  | true |  | 取得した応答にあった本文か要約。HTML のタグを除いたテキスト。NULL は応答になかった |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
+| page_body | text |  | true |  | 記事のページから抜き出した段落。長いページでは途中まで。NULL は、読んでいないか、段落が見つかっていない |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | article_contents_article_id_not_null | n | NOT NULL article_id |
-| article_contents_body_not_null | n | NOT NULL body |
 | article_contents_created_at_not_null | n | NOT NULL created_at |
 | article_contents_id_not_null | n | NOT NULL id |
 | article_contents_updated_at_not_null | n | NOT NULL updated_at |
