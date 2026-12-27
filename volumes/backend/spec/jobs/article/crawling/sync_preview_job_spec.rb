@@ -107,6 +107,16 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
       expect(preview.reload).to have_attributes(reread_requested: false, excerpt: "冒頭", image_url:, next_fetch_at: nil)
     end
 
+    it "本文を1つも保存していない記事にも、画面に出す本文の HTML を入れること" do
+      ArticleContent.delete_all
+      stub_page
+
+      described_class.perform_now(preview.id)
+
+      expect(ArticleContent.sole).to have_attributes(article:, body: nil, page_body: nil,
+                                                     page_body_html: "<p>#{'本文' * 30}</p>")
+    end
+
     it "取れなければ、前の本文を残してあきらめること" do
       stub_page(status: 404)
 
