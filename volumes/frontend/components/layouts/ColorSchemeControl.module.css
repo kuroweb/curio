@@ -1,5 +1,9 @@
 .label {
   padding: 0;
+
+  &[data-active] {
+    color: var(--mantine-color-anchor);
+  }
 }
 
 .option {
