@@ -134,6 +134,15 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(preview.reload).to have_attributes(last_error: /HTTP 404/, next_fetch_at: now + 1.hour, page_read_at: nil)
   end
 
+  it "記事のページが示す画像の URL を使えなければ、本文を残し、理由も残すこと" do
+    stub_page(body: html.sub(image_url, "data:image/png;base64,AAAA"), headers: { "Content-Type" => "text/html" })
+
+    described_class.perform_now(preview.id)
+
+    expect(preview.reload).to have_attributes(excerpt: "本文" * 30, image_url: nil, page_read_at: now, next_fetch_at: nil,
+                                              last_error: "記事のページが示す画像の URL を使えません")
+  end
+
   it "記事のページが HTML でなければ、理由を残すこと" do
     stub_page(body: "%PDF", headers: { "Content-Type" => "application/pdf" })
 
@@ -202,35 +211,57 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     end
 
     it "記事のページを取れなければ、理由を warn で1行だけ出すこと" do
-      stub_page(status: 404)
+      stub_page(status: 500)
 
       lines = capture_log
 
       expect(lines.pluck(:level)).to eq(%w[warn info])
       expect(lines.first).to include(
         job: described_class.name,
-        msg: "記事のページを読めませんでした（article_id: #{article.id}）: 相手サイトがエラーを返しました（HTTP 404）"
+        msg: "記事のページを読めませんでした（article_id: #{article.id}）: 相手サイトがエラーを返しました（HTTP 500）"
       )
     end
 
-    it "最後の回で記事のページをあきらめても、理由を warn で1行だけ出すこと" do
-      preview.update!(attempt_count: 2, next_fetch_at: nil)
-      stub_page(status: 403)
+    it "相手サイトが断ったか、使えるものがなければ、理由を info で1行だけ出すこと" do
+      pdf = { body: "%PDF", headers: { "Content-Type" => "application/pdf" } }
+      stub_request(:get, article.url).to_return({ status: 401 }, { status: 403 }, { status: 404 }, pdf)
 
-      expect(capture_log.pluck(:level, :msg)).to match([["warn", /\A記事のページを読めませんでした.*HTTP 403/], ["info", /succeeded/]])
-    end
-
-    it "画像を取れないか使えなければ、理由を warn で1行だけ出すこと" do
-      preview.update!(image_url:, page_read_at: now)
-      stub_request(:get, image_url).to_return({ status: 500 }, { body: "<svg/>" })
-
-      [/HTTP 500/, /対応していない形式の画像です/].each do |reason|
+      [/HTTP 401/, /HTTP 403/, /HTTP 404/, /HTML ではありません/].each do |reason|
         lines = capture_log
         open_sites
 
-        expect(lines.pluck(:level)).to eq(%w[warn info])
+        expect(lines.pluck(:level)).to eq(%w[info info])
+        expect(lines.first[:msg]).to start_with("記事のページを読めませんでした（article_id: #{article.id}）").and match(reason)
+      end
+    end
+
+    it "最後の回で記事のページをあきらめても、理由を1行だけ出すこと" do
+      preview.update!(attempt_count: 2, next_fetch_at: nil)
+      stub_page(status: 403)
+
+      expect(capture_log.pluck(:level, :msg)).to match([["info", /\A記事のページを読めませんでした.*HTTP 403/], ["info", /succeeded/]])
+    end
+
+    it "画像を取れなければ warn で、画像を使えなければ info で、理由を1行だけ出すこと" do
+      preview.update!(image_url:, page_read_at: now)
+      stub_request(:get, image_url).to_return({ status: 500 }, { body: "<svg/>" })
+
+      { /HTTP 500/ => "warn", /対応していない形式の画像です/ => "info" }.each do |reason, level|
+        lines = capture_log
+        open_sites
+
+        expect(lines.pluck(:level)).to eq([level, "info"])
         expect(lines.first[:msg]).to start_with("サムネイルを作れませんでした（article_id: #{article.id}）").and match(reason)
       end
+    end
+
+    it "画像を時間内に処理できなければ、理由を warn で出すこと" do
+      preview.update!(excerpt: "冒頭", image_url:, page_read_at: now)
+      stub_request(:get, image_url).to_return(body: png)
+      allow(Article::Thumbnail::Converter).to receive(:call)
+        .and_raise(Article::Thumbnail::Converter::TimeoutError, "画像を時間内に処理できませんでした")
+
+      expect(capture_log.pluck(:level)).to eq(%w[warn info])
     end
 
     it "取れたとき、画像の指定がないとき、相手サイトを待つときは、失敗として出さないこと" do

@@ -9,7 +9,9 @@ class Article
                  "section[class*=comments], figcaption, figure:not(:has(pre)):not(:has(table))".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
-      Page = Data.define(:text, :lead, :image_url, :published_at)
+      Page = Data.define(:text, :lead, :image_url, :image_error, :published_at) do
+        def initialize(image_error: nil, **) = super
+      end
 
       def self.call(...)
         new(...).call
@@ -19,7 +21,7 @@ class Article
       def self.check_headers(headers)
         return if headers["content-type"].to_s.match?(/html/i)
 
-        raise Source::Crawling::Error, "記事のページが HTML ではありません"
+        raise Source::Crawling::UnreadableError, "記事のページが HTML ではありません"
       end
 
       def self.paragraph(node)
@@ -38,7 +40,7 @@ class Article
         # JSON-LD の script は、prepare で消える。
         published_at = published_at(html)
         prepare(html)
-        Page.new(image_url: image_url(html), published_at:, text: text(html), lead: lead(html))
+        Page.new(**image(html), published_at:, text: text(html), lead: lead(html))
       rescue ArgumentError
         # 入れ子が深すぎる HTML と、知らない文字コードは Nokogiri が解析を断る。
         raise Source::Crawling::Error, "記事のページを読み取れませんでした"
@@ -46,9 +48,10 @@ class Article
 
       private
 
-      def image_url(html)
+      def image(html)
         value = html.css(IMAGES).filter_map { |meta| meta["content"].presence }.first
-        Source::Crawling::ImageUrl.call(value, base: @document.url)
+        image_url = Source::Crawling::ImageUrl.call(value, base: @document.url)
+        { image_url:, image_error: ("記事のページが示す画像の URL を使えません" if value && image_url.nil?) }
       end
 
       def published_at(html)

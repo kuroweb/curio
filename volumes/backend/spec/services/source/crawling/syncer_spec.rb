@@ -29,6 +29,15 @@ RSpec.describe Source::Crawling::Syncer do
     expect(source.fetch_histories.sole).to have_attributes(result: "changed", item_count: 2, new_item_count: 2)
   end
 
+  it "新しい記事があったときだけ、記事のページかサムネイルを続けて取れていないかを確かめること" do
+    allow(Article::Crawling::FailureReporter).to receive(:call)
+    stub_request(:get, url).to_return(body: rss(rss_item(1)))
+
+    2.times { sync }
+
+    expect(Article::Crawling::FailureReporter).to have_received(:call).once.with(source)
+  end
+
   it "同じ応答で2回動いても、記事と応答が増えないこと" do
     stub_request(:get, url).to_return(body: rss(rss_item(1)))
 
