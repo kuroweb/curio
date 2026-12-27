@@ -375,7 +375,7 @@ Next.jsに決めた（2026-12-26）。
 | Hacker News | API | https://hn.algolia.com/api/v1/search_by_date | 1つのIPから1時間10,000回まで。検索するのは題名だけ。検索語なしの1日あたりの投稿は、100ポイント以上で約43件、300以上で約17件、500以上で約11件（2026-12-27に計測）。検索語なしなら300以上を勧める |
 | Zennのトレンド | RSS | https://zenn.dev/feed | 公式がトレンドのRSSと案内している。1回20件。キャッシュが最大4時間なので、3時間ごとに取得する。本番に登録済み（2026-12-27） |
 | Qiitaのトレンド | RSS（Atom） | https://qiita.com/popular-items/feed | 1回30件。フィードに画像はない。ヘルプはスクレイピングを許可しないと書いている。3時間ごとに取得する。本番に登録済み（2026-12-27）。記事のページも読む |
-| はてなブックマーク | RSS | https://b.hatena.ne.jp/q/AI?mode=rss&target=tag&sort=recent&users=30&date_range=5d | タグとブックマーク数の下限で絞れる（AIタグ・30users以上で1日約17件）。「togetter AI」のタグ・3users以上にすると、Xのまとめが1日約1件。RSSの日時は、はてなブックマークに載った日時。同じフィードへのアクセスは30分に1回までと案内されている。同じ記事が複数の情報源にあるときの日時の上書きを直してから登録する |
+| はてなブックマーク | RSS | https://b.hatena.ne.jp/q/AI?mode=rss&target=tag&sort=recent&users=30&date_range=5d | タグとブックマーク数の下限で絞れる（AIタグ・30users以上で1日約17件）。「togetter AI」のタグ・3users以上にすると、Xのまとめが1日約1件。RSSの日時は、はてなブックマークに載った日時。同じフィードへのアクセスは30分に1回までと案内されている。同じ記事が複数の情報源にあるときは、いちばん早い日時を記事の公開日時にする |
 | Togetter | RSS | https://togetter.com/rss/news | AIとRuby/Railsの話題がほとんどない（100件中1件）ので、直接は登録しない。技術のまとめは、はてなブックマークの側で拾う。robots.txt はAIのボットを名指しで拒否している |
 | Anthropicニュース | 保留 | https://www.anthropic.com/news | [規約](https://www.anthropic.com/legal/consumer-terms)がサービスからの無断のスクレイピングを禁じている。ニュースページが対象かは断定できない。先にHacker Newsなどを経由して拾う |
 
