@@ -15,7 +15,7 @@ class Article
 
         @output = output
         @article_ids = article_ids
-        @sections = SECTIONS.index_with { |name| items(name).map { |item| paragraph(item) } }
+        @sections = SECTIONS.index_with { |name| paragraphs(name) }
         @differences = items(:differences).map { |item| difference(item) }
         validate_sections
         validate_differences
@@ -32,6 +32,10 @@ class Article
         raise InvalidError, "出力の形が違います" unless items.is_a?(Array) && items.all?(Hash)
 
         items
+      end
+
+      def paragraphs(name)
+        items(name).map { |item| paragraph(item) }.uniq { |paragraph| paragraph[:text] }
       end
 
       def paragraph(item)

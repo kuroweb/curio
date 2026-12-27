@@ -20,6 +20,12 @@ RSpec.describe Article::DeepDive::Draft do
                              differences: [{ article_id: 2, text: "違い" }])
   end
 
+  it "同じ項目の中で重なった文章を、1つにすること" do
+    draft = build(what_changes: [deep_dive_paragraph(1), deep_dive_paragraph(2)])
+
+    expect(draft.to_h[:what_changes]).to eq([{ text: "段落", article_ids: [1] }])
+  end
+
   it "形が違う出力を断ること" do
     [nil, [], {}, deep_dive_output(what_happened: nil), deep_dive_output(what_happened: ["段落"])].each do |output|
       expect { described_class.new(output, article_ids: [1]) }.to raise_error(described_class::InvalidError, /形/)
@@ -60,7 +66,7 @@ RSpec.describe Article::DeepDive::Draft do
   end
 
   it "多すぎる段落を断ること" do
-    expect { build(what_changes: Array.new(7) { deep_dive_paragraph(1) }) }
+    expect { build(what_changes: Array.new(7) { |n| deep_dive_paragraph(1, text: "段落#{n}") }) }
       .to raise_error(described_class::InvalidError, /多すぎます/)
   end
 
