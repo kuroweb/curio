@@ -25,7 +25,7 @@ RSpec.describe Source::Crawling::HackerNewsParser do
     hit = hacker_news_hit(1, story_text: "I&#x27;m here.<p>Hello").except(:url)
 
     expect(parse(hacker_news(hit)).sole).to have_attributes(url: "https://news.ycombinator.com/item?id=1",
-                                                            body: "I'm here. Hello", readable_body: "I'm here.\nHello",
+                                                            body: "I'm here. Hello",
                                                             body_html: "<p>I'm here.</p><p>Hello</p>")
   end
 

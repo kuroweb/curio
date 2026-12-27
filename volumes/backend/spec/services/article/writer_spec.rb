@@ -63,12 +63,12 @@ RSpec.describe Article::Writer do
     expect(ArticleContent.sole).to have_attributes(body: "新しい本文", page_body: "ページの本文")
   end
 
-  it "画面に出す本文を20,000文字まで残し、本文が短くなったら消すこと" do
-    described_class.call(source, [item(readable_body: "あ" * 20_001, body_html: "<p>あ</p>")], seen_at:)
-    expect(ArticleContent.sole).to have_attributes(readable_body: "あ" * 20_000, body_html: "<p>あ</p>")
+  it "画面に出す本文を残し、本文が短くなったら消すこと" do
+    described_class.call(source, [item(body_html: "<p>あ</p>")], seen_at:)
+    expect(ArticleContent.sole).to have_attributes(body_html: "<p>あ</p>")
 
     described_class.call(source, [item], seen_at:)
-    expect(ArticleContent.sole).to have_attributes(readable_body: nil, body_html: nil)
+    expect(ArticleContent.sole).to have_attributes(body_html: nil)
   end
 
   it "同じ GUID の記事の URL が変わっても、新しい記事を作らないこと" do

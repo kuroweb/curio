@@ -45,7 +45,7 @@ RSpec.describe Article::Crawling::PageBody do
     headings = "<h6>#{sentence}</h6><p>短い段落</p>" * 6
     page = parse("<main><section>#{headings}</section><div><p>#{sentence}</p></div></main>")
 
-    expect(page).to have_attributes(text: nil, readable: nil, lead: sentence)
+    expect(page).to have_attributes(text: nil, html: nil, lead: sentence)
   end
 
   it "段落のないページからも、箇条書きを取り出すこと" do
@@ -115,69 +115,15 @@ RSpec.describe Article::Crawling::PageBody do
     expect(text).to eq("#{sentence}\n- 項目")
   end
 
-  describe "記事を読む画面に出すテキスト" do
-    it "短い段落、改行、箇条書きの入れ子と番号、コードと表の全体を残すこと" do
-      code = "puts 1\n" * 200
-      text = parse(<<~HTML).readable
-        <title>題名 - サイト</title><article><h1>題名</h1><p>著者</p><p>#{sentence}</p><p>次の例を見る</p><pre>#{code}</pre>
-        <ol start="2"><li>二<ul><li>中</li></ul></li><li>三</li></ol><p>一行目<br>二行目</p>
-        <table><tr><th>版</th><th>値</th></tr><tr><td colspan="2">a|b</td></tr></table><p>#{sentence}</p><p>タグ</p></article>
-      HTML
-
-      expect(text).to eq(<<~TEXT.chomp)
-        #{sentence}
-        次の例を見る
-        ```
-        #{code.strip}
-        ```
-        2. 二
-          - 中
-        3. 三
-        一行目
-        二行目
-        | 版 | 値 |
-        | --- | --- |
-        | a\\|b |  |
-        #{sentence}
-      TEXT
-    end
-
-    it "行をまたいで結合したセルがあっても、列をずらさないこと" do
-      table = "<tr><th rowspan='2'>a</th><td>b</td></tr><tr><td>c</td></tr>"
-
-      expect(parse("<main><table>#{table}</table></main>").readable).to eq("| a | b |\n|  | c |")
-    end
-
-    it "コードの中に ``` があれば、それより長い印で囲むこと" do
-      expect(parse("<main><pre>```\na\n```</pre></main>").readable).to eq("````\n```\na\n```\n````")
-    end
-
-    it "書き出しより前の短い段落は、文だけを残すこと" do
-      expect(parse("<main><p>12月1日</p><p>こんにちは。</p><p>#{sentence}</p></main>").readable)
-        .to eq("こんにちは。\n#{sentence}")
-    end
-
-    it "本文の画像を元の位置に残し、LLM に渡すテキストには入れないこと" do
+  describe "画面に出す本文" do
+    it "本文の画像と説明を元の位置に残し、LLM に渡すテキストには入れないこと" do
       figure = "<figure><img src='/a.png' alt='図'><figcaption>説明。#{sentence}</figcaption></figure>"
       page = parse("<title>題名</title><main><img src='/top.png'><h1>題名</h1><p>#{sentence}</p>#{figure}" \
                    "<p>#{sentence}</p></main>")
 
       expect(page.text).to eq("# 題名\n#{sentence}\n#{sentence}")
-      expect(page.readable).to eq(<<~TEXT.chomp)
-        ![](https://example.com/top.png)
-        #{sentence}
-        ![図](https://example.com/a.png)
-        : 説明。#{sentence}
-        #{sentence}
-      TEXT
-    end
-
-    it "Togetter のまとめから、投稿の写真を取り出すこと" do
-      photo = "<figure class='list_photo'><a href='/photo'><img data-s='1' src='/p.gif'></a></figure>"
-      script = %(<script>var usedImages = ["p1\\/icon.jpg","mAb_1-c.jpg:medium"];</script>)
-
-      expect(parse("#{script}<main><p>#{sentence}</p>#{photo}<img data-s='0' src='/p.gif'></main>").readable)
-        .to eq("#{sentence}\n![](https://pbs.twimg.com/media/Ab_1-c.jpg:medium)\n![](https://example.com/p.gif)")
+      expect(page.html).to eq("<p>#{sentence}</p><figure><img src=\"https://example.com/a.png\" alt=\"図\">" \
+                              "<figcaption>説明。#{sentence}</figcaption></figure><p>#{sentence}</p>")
     end
 
     it "本文の前後から離れた画像と、別の記事への案内に付いた画像を除くこと" do
@@ -186,7 +132,7 @@ RSpec.describe Article::Crawling::PageBody do
       html = "<main><img src='/logo.png'><p>著者</p><p>#{sentence}</p>#{card}" \
              "<p>#{sentence}</p><img src='/last.png'><p>タグ</p><img src='/ad.png'></main>"
 
-      expect(parse(html).readable).to eq("#{sentence}\n### 見出し\n#{sentence}次\n#{sentence}\n![](https://example.com/last.png)")
+      expect(parse(html).html.scan(/src="([^"]+)"/).flatten).to eq(["https://example.com/last.png"])
     end
   end
 end
