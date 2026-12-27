@@ -11,7 +11,6 @@ import { apiError, article } from '../articles'
 function summary(issuedOn: string, headlines: string[]) {
   return {
     issued_on: issuedOn,
-    headline: headlines[0] ?? null,
     topics: headlines.map((headline, id) => ({ id, section: 'main', headline })),
     lead_article: headlines.length === 0 ? null : article(1),
   }

@@ -334,8 +334,6 @@ export interface components {
        * @description 紙面の日付。日本時間
        */
       issued_on: string
-      /** @description 先頭の話題の見出し。null は話題がない */
-      headline: string | null
       /** @description 先頭の話題から5件まで。紙面の順。空は話題がない */
       topics: components['schemas']['Article.EditionTopicSummary'][]
       /** @description 先頭の話題の代表の記事。null は話題がない */

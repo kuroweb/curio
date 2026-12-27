@@ -360,7 +360,6 @@ front は一面、main は主な話題、brief は短信
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 紙面の日付。日本時間 | Yes |
-| headline | string or null | 先頭の話題の見出し。null は話題がない | Yes |
 | topics | [ [Article.EditionTopicSummary](#articleeditiontopicsummary-schema) ] | 先頭の話題から5件まで。紙面の順。空は話題がない | Yes |
 | lead_article | [Article.Article](#articlearticle-schema) or null | 先頭の話題の代表の記事。null は話題がない | Yes |
 

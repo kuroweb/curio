@@ -24,7 +24,7 @@ module Api
         private
 
         def summary_json(summary)
-          { issued_on: summary.issued_on, headline: summary.topics.first&.headline,
+          { issued_on: summary.issued_on,
             topics: summary.topics.as_json(only: %w[id section headline]),
             lead_article: summary.lead_article && article_json(summary.lead_article) }
         end
