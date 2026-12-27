@@ -68,7 +68,10 @@ class Article
 
       # 記事の保存と逆の順でロックすると、デッドロックするので、冒頭の文章とは別に確定する。
       def add_published_at(published_at)
-        @preview.article.update!(published_at:) if published_at && @preview.article.published_at.nil?
+        return unless published_at
+
+        Article.where(id: @preview.article_id, published_at: nil)
+               .update_all(published_at:, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations -- ページを読む間に、別の情報源が決めた日時を上書きしない
       end
 
       def fill_from(page)

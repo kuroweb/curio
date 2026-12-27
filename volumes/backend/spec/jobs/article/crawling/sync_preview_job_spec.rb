@@ -49,6 +49,18 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(dated.reload.published_at).to eq(now - 1.day)
   end
 
+  it "記事のページを読む間に、別の情報源が決めた公開日時を上書きしないこと" do
+    stub_request(:get, article.url).to_return do
+      Article.find(article.id).update!(published_at: now - 1.day)
+      { body: %(<meta property="article:published_time" content="2026-05-20">#{html}),
+        headers: { "Content-Type" => "text/html" } }
+    end
+
+    described_class.perform_now(preview.id)
+
+    expect(article.reload.published_at).to eq(now - 1.day)
+  end
+
   it "RSS から作った冒頭の文章と画像の URL を、記事のページのもので書き換えないこと" do
     preview.update!(excerpt: "RSS の冒頭")
     stub_page
