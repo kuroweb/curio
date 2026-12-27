@@ -2,6 +2,7 @@ class Article
   module Crawling
     class Syncer
       PAGE_REQUEST = { accept: "text/html, application/xhtml+xml;q=0.9", max_bytes: 5.megabytes }.freeze
+      X_POST_REQUEST = { accept: "application/json", max_bytes: 1.megabyte }.freeze
       IMAGE_REQUEST = { accept: "image/webp, image/png, image/jpeg, image/gif", max_bytes: 10.megabytes }.freeze
       MAX_PAGE_BODY_LENGTH = 20_000
 
@@ -62,13 +63,19 @@ class Article
 
       def read_page
         article = @preview.article
-        page = PageParser.call(fetch(article.url, PAGE_REQUEST))
+        page = fetch_page(article)
         excerpt = Preview::Excerpt.call(page.text, title: article.title)
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
           @preview.image_url ||= page.image_url
           save_page_body(page.text.first(MAX_PAGE_BODY_LENGTH)) if page.text
         end
+      end
+
+      def fetch_page(article)
+        return XPostParser.call(fetch(@preview.target_url, X_POST_REQUEST)) if article.x_post?
+
+        PageParser.call(fetch(article.url, PAGE_REQUEST))
       end
 
       def save_page_body(page_body)
