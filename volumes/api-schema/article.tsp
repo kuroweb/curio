@@ -18,7 +18,7 @@ model ArticleDigest {
   @doc("日本語に訳した題名。null は、元の題名が日本語")
   title: string | null;
 
-  @doc("何が書いてあるかを、LLM が日本語の2〜3文にまとめたもの")
+  @doc("何が書いてあるかを、LLM が日本語の短い文章にまとめたもの")
   summary: string;
 }
 

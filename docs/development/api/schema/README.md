@@ -323,7 +323,7 @@
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | title | string or null | 日本語に訳した題名。null は、元の題名が日本語 | Yes |
-| summary | string | 何が書いてあるかを、LLM が日本語の2〜3文にまとめたもの | Yes |
+| summary | string | 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの | Yes |
 
 #### Article.ArticleList Schema
 
