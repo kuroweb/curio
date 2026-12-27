@@ -64,7 +64,6 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 - 画面の幅で変える見た目は、`{ base: 1, sm: 2 }` のような props か、CSS Modules の `@media (min-width: $mantine-breakpoint-sm)` で書く。JavaScript で画面の幅や配色を見て描き分けない。サーバーで作った HTML と食い違い、表示がちらつく。
 - 本文の幅は、layout が1080pxまでに抑える。文章やフォームのように狭くしたい画面は、その画面の中で `maw` を付ける。
 - 画面の見出し、読み込み中、0件、失敗、リンクのボタンは `components/ui/` の部品で揃える。
-- Tailwind CSS と daisyUI は、まだ置き換えていない画面のために残している。新しく使わない。
 
 ### サーバーコンポーネントと Mantine
 
