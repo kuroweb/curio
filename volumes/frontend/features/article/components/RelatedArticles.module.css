@@ -28,7 +28,7 @@
     text-decoration-color: var(--mantine-color-dimmed);
 
     @media (pointer: coarse) {
-      padding-block: 11px;
+      padding-block: 12px;
     }
   }
 }
