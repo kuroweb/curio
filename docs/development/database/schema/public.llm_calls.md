@@ -9,7 +9,7 @@ LLM の呼び出しの1回ごとの記録
 | Name | Type | Default | Nullable | Parents | Comment |
 | ---- | ---- | ------- | -------- | ------- | ------- |
 | id | bigint | nextval('llm_calls_id_seq'::regclass) | false |  |  |
-| edition_id | bigint |  | true | [public.editions](public.editions.md) | 組もうとした紙面。NULL は紙面を組む呼び出しではない |
+| edition_id | bigint |  | true | [public.editions](public.editions.md) | 組もうとした紙面。NULL は定期の実行で紙面を組む呼び出しではない |
 | model | varchar |  | false |  | モデルの ID |
 | prompt_version | varchar |  | false |  | system prompt と JSON Schema の SHA-256（16進）の先頭12文字 |
 | cost_usd | numeric(10,6) |  | true |  | Claude Code が見積もった金額（米ドル）。請求される額ではない。NULL は応答がない |
@@ -19,8 +19,8 @@ LLM の呼び出しの1回ごとの記録
 | finished_at | timestamp(6) with time zone |  | true |  | NULL は終わっていないか、途中で止まった |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
-| purpose | varchar | 'edition'::character varying | false |  | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り |
-| edition_topic_id | bigint |  | true | [public.edition_topics](public.edition_topics.md) | 深掘りしようとした話題。NULL は深掘りではない |
+| purpose | varchar | 'edition'::character varying | false |  | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り |
+| edition_topic_id | bigint |  | true | [public.edition_topics](public.edition_topics.md) | 深掘りしようとした話題。NULL は深掘りではないか、紙面の組み直しで話題が消えた |
 
 ## Constraints
 

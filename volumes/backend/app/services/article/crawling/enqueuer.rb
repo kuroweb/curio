@@ -20,7 +20,7 @@ class Article
 
       def candidates
         ArticlePreview.due.joins(:article).merge(Article.newest_first).limit(CANDIDATE_LIMIT)
-                      .preload(article: { entries: :source })
+                      .preload(article: [:content, { entries: :source }])
       end
 
       def host_of(preview)

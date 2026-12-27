@@ -16,7 +16,7 @@ RSpec.describe Article::Crawling::Enqueuer do
   it "同じ相手サイトには新しい記事から1つだけ入れ、別の相手サイトには同時に入れること" do
     old = create_preview(posted_at: now - 1.hour)
     newest = create_preview
-    image = create_preview(excerpt: "冒頭", image_url: "https://cdn.example.org/a.png", posted_at: now - 2.hours)
+    image = create_preview(page_read_at: now, image_url: "https://cdn.example.org/a.png", posted_at: now - 2.hours)
 
     described_class.call
     expect(enqueued_ids).to contain_exactly(newest.id, image.id)

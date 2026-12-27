@@ -69,6 +69,44 @@ RSpec.describe Article::DeepDive::Composer do
     expect(claude_call_count).to eq(1)
   end
 
+  it "組み直した紙面の話題は、朝の紙面の話題とは別に数え、1日5回までしか呼ばないこと" do
+    add_body(article)
+    stub_llm(llm_result(output))
+    topics = Array.new(7) { |n| create_edition_topic(article, issued_on: Edition.today - n) }
+
+    topics.first(6).each { |topic| described_class.call(topic, recomposed: true) }
+    described_class.call(topics.last)
+
+    expect(LlmCall.group(:purpose).count).to eq("recomposed_topic_deep_dive" => 5, "topic_deep_dive" => 1)
+    expect(topics.map { |topic| topic.reload.deep_dive.present? }).to eq(([true] * 5) + [false, true])
+  end
+
+  it "朝の紙面の話題は、その日の深掘りが5回を超えても書くこと" do
+    add_body(article)
+    stub_llm(llm_result(output))
+    5.times { LlmCall.create!(purpose: :topic_deep_dive, model: "a", prompt_version: "a") }
+
+    described_class.call(edition_topic)
+
+    expect(edition_topic.reload.deep_dive).to be_present
+  end
+
+  it "書いている間に、紙面の組み直しで話題が消えたら、理由を残して終えること" do
+    add_body(article)
+    client = instance_double(Llm::Client)
+    allow(Llm::Client).to receive(:new).and_return(client)
+    allow(client).to receive(:call) do
+      empty = Article::Edition::CandidateSelector::Selection.new(articles: [], omitted_ids: [])
+      Article::Edition::Publisher.call(edition_topic.edition, empty, replace: true)
+      Llm::Client::Response.new(output:, input_tokens: 1, output_tokens: 1, cost_usd: 0)
+    end
+
+    described_class.call(edition_topic)
+
+    expect(DeepDive.count).to eq(0)
+    expect(LlmCall.sole).to have_attributes(error: /話題が消えました/, finished_at: Time.current)
+  end
+
   it "検査に通らなければ保存せず、理由を残し、もう一度は呼ばないこと" do
     add_body(article)
     stub_llm(llm_result(deep_dive_output(what_happened: [deep_dive_paragraph(0)])))

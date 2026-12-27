@@ -31,6 +31,10 @@ class Article
         Digest::SHA256.hexdigest(system + SCHEMA.to_json).first(12)
       end
 
+      def article_ids
+        @articles.map(&:id)
+      end
+
       private
 
       # 関心事は公開リポジトリに置かないので、環境変数で受け取る。

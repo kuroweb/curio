@@ -13,7 +13,7 @@
 | body | text |  | true |  | 取得した応答にあった本文か要約。HTML のタグを除いたテキスト。NULL は応答になかった |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
-| page_body | text |  | true |  | 記事のページから抜き出した段落。長いページでは途中まで。NULL は、読んでいないか、段落が見つかっていない |
+| page_body | text |  | true |  | 記事のページから抜き出した本文。長いページでは途中まで。NULL は、読んでいないか、本文が見つかっていない |
 
 ## Constraints
 
