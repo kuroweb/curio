@@ -124,12 +124,16 @@ RSpec.describe "/api/v1/source/sources", type: :request do
       create_article(source, create_source(url: "https://example.org"))
     end
 
-    it "消える記事と残る記事の件数を、何も消さずに返すこと" do
+    it "消える記事、そのうち取っておいた記事、残る記事の件数を、何も消さずに返すこと" do
+      create_article(source, saved_at: Time.current)
+      Entry.where.not(source:).sole.article.update!(saved_at: Time.current)
+
       get "/api/v1/source/sources/#{source.id}/deletion_preview"
 
       assert_schema_conform(200)
-      expect(response.parsed_body).to eq("deleted_article_count" => 1, "kept_article_count" => 1)
-      expect(Article.count).to eq(2)
+      expect(response.parsed_body).to eq("deleted_article_count" => 2, "deleted_saved_article_count" => 1,
+                                         "kept_article_count" => 1)
+      expect(Article.count).to eq(3)
     end
 
     it "消すこと" do

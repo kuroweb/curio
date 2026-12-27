@@ -72,6 +72,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <AppShell
       navbar={{ width: 216, breakpoint: 'md', collapsed: { mobile: true } }}
+      // セーフエリアの余白は、AppShell がこの高さと本文の下の余白に足す。
       footer={{ height: { base: 56, md: 0 } }}
       padding={{ base: 'md', sm: 'lg', md: 'xl' }}
     >

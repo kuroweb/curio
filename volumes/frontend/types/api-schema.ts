@@ -164,7 +164,7 @@ export interface paths {
     get: operations['SourceOperations_show']
     put?: never
     post?: never
-    /** @description この情報源だけから集めた記事と、その反応も消す */
+    /** @description この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む */
     delete: operations['SourceOperations_delete']
     options?: never
     head?: never

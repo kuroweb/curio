@@ -71,8 +71,10 @@ flowchart LR
 ### あとで読む
 
 - しおりの印を押すと、記事を取っておく。もう一度押すと外す。「すべての記事」と、紙面の話題で押せる。話題では、代表の記事を取っておく。
-- 取っておいた記事は、取っておいた日時の新しい順に「あとで読む」に並ぶ。50件ずつ、「続きを読み込む」で足す。
+- 取っておいた記事は、公開日時によらず、取っておいた日時の新しい順に「あとで読む」に並ぶ。50件ずつ、「続きを読み込む」で足す。続きは、最後の記事の位置から読む。
 - 既読とは別に持つ。元のページを開いても一覧から消えないので、途中で閉じた記事を見失わない。
+- 反応には記録しない。反応は好みの学習に使う記録で、「あとで読む」は学習に使わないためである。
+- 取っておいた記事も、[情報源の削除](../source/overview.md#情報源の削除)では残さない。
 - 「あとで読む」で外した記事は、読み直すまで一覧に残る。押し間違えても、その場で入れ直せる。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
 
@@ -176,7 +178,7 @@ flowchart LR
 
 | テーブル | 役割 |
 | --- | --- |
-| [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうかを持つ。情報源の取得が作り、既読の操作が書き換える |
+| [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |

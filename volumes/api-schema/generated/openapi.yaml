@@ -365,7 +365,7 @@ paths:
               $ref: '#/components/schemas/Source.UpdateSourceRequest'
     delete:
       operationId: SourceOperations_delete
-      description: この情報源だけから集めた記事と、その反応も消す
+      description: この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む
       parameters:
         - name: id
           in: path

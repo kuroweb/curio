@@ -14,6 +14,7 @@ export function article(id: number, attributes: Partial<Article> = {}): Article 
     excerpt: null,
     thumbnail_url: null,
     read: false,
+    saved: false,
     sources: [{ id: 1, name: 'Ruby' }],
     ...attributes,
   }

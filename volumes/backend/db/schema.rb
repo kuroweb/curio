@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_100002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -53,9 +53,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000004) do
     t.datetime "updated_at", null: false
     t.virtual "posted_at", type: :datetime, null: false, comment: "新着順の並びに使う日時。公開日時が不明か、初めて見た日時より後なら、初めて見た日時", as: "LEAST(published_at, first_seen_at)", stored: true
     t.datetime "read_at", comment: "既読にした日時。reactions の最後の記録と揃える。NULL は未読"
+    t.datetime "saved_at", comment: "「あとで読む」に取っておいた日時。NULL は取っておいていない"
     t.index ["normalized_url"], name: "index_articles_on_normalized_url", unique: true
     t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id"
     t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id_unread", where: "(read_at IS NULL)"
+    t.index ["saved_at", "id"], name: "index_articles_on_saved_at_and_id", where: "(saved_at IS NOT NULL)"
   end
 
   create_table "edition_articles", comment: "紙面の候補にした記事", force: :cascade do |t|
@@ -338,7 +340,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000004) do
   end
 
   create_table "trial_fetches", comment: "情報源を登録する前の試し取得", force: :cascade do |t|
-    t.text "url", null: false, comment: "取得する RSS か Atom の URL。フラグメントは除く"
+    t.text "url", null: false, comment: "取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る"
     t.datetime "finished_at", comment: "NULL は終わっていない"
     t.integer "item_count", comment: "読み取れた件数。NULL は終わっていないか、失敗した"
     t.jsonb "titles", default: [], null: false, comment: "読み取れた記事の題名。先頭の一部だけを持つ"
