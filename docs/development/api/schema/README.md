@@ -28,6 +28,39 @@
 | 200 | 条件に合う記事 | **application/json**: [Article.ArticleList](#articlearticlelist-schema)<br> |
 | 400 | query が100文字を超えるか、ほかの条件か cursor の値が正しくない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/articles/{article_id}/detailed_digest
+記事の詳しい要点と、その状況を返す
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| article_id | path | 読む記事の ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 詳しい要点と、その状況 | **application/json**: [Article.ArticleDetailedDigest](#articlearticledetaileddigest-schema)<br> |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [POST] /api/v1/article/articles/{article_id}/detailed_digest
+記事の詳しい要点を頼む。非同期に書く。書き終えているか、書いている途中なら、新しく始めずにその状況を返す
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| article_id | path | まとめる記事の ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 202 | 受け付けた詳しい要点の状況 | **application/json**: [Article.ArticleDetailedDigest](#articlearticledetaileddigest-schema)<br> |
+| 400 | 本文がないか短いか、1日の回数を使い切った | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/articles/{article_id}/thumbnail
 記事のサムネイルを返す。ブラウザに1日キャッシュさせる
 
@@ -43,6 +76,39 @@
 | ---- | ----------- | ------ |
 | 200 | 幅352、高さ198ピクセルの WebP の画像 | **image/webp**: binary<br> |
 | 404 | 記事がないか、記事の thumbnail_url が null | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [GET] /api/v1/article/articles/{article_id}/translation
+記事の日本語訳と、その状況を返す
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| article_id | path | 読む記事の ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 日本語訳と、その状況 | **application/json**: [Article.ArticleTranslation](#articlearticletranslation-schema)<br> |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [POST] /api/v1/article/articles/{article_id}/translation
+記事の日本語訳を頼む。非同期に訳す。訳し終えているか、訳している途中なら、新しく始めずにその状況を返す
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| article_id | path | 訳す記事の ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 202 | 受け付けた日本語訳の状況 | **application/json**: [Article.ArticleTranslation](#articlearticletranslation-schema)<br> |
+| 400 | 本文がないか、日本語の記事か、1日の回数を使い切った | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/articles/{id}
 記事1件を、本文つきで返す。既読にはしない
@@ -448,6 +514,19 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | body | string or null | 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表に Markdown の印を付け、コード以外は1行に1つずつ書く。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられない | Yes |
 | body_truncated | boolean | 本文が長く、20,000文字で切ったか | Yes |
 
+#### Article.ArticleDetailedDigest Schema
+
+LLM が本文から書いた詳しい要点と、その状況。available の false は、本文がないか短い
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| available | boolean | 頼めるか。false は、本文が条件に合わない | Yes |
+| status | [Article.ArticleReadingAidStatus](#articlearticlereadingaidstatus-schema) or null | null は、頼んでいないか、頼んだあとに本文が変わった | Yes |
+| error | string or null | 書けなかった理由。null は失敗していない | Yes |
+| points | [ string ] | 何が書いてあるか。3〜5個。空は書き終えていない | Yes |
+| novelty | string or null | 何が新しいか。null は、書き終えていないか、記事に書かれていない | Yes |
+| terms | [ [Article.ArticleTerm](#articlearticleterm-schema) ] | 前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない | Yes |
+
 #### Article.ArticleDifference Schema
 
 話題の記事のうち、1つの記事だけに書いてあることや、結論の違い
@@ -483,6 +562,24 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | articles | [ [Article.Article](#articlearticle-schema) ] | posted_at の新しい順。50件まで | Yes |
 | next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
 
+#### Article.ArticleReadingAid Schema
+
+日本語訳と詳しい要点に共通の状況
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| available | boolean | 頼めるか。false は、本文が条件に合わない | Yes |
+| status | [Article.ArticleReadingAidStatus](#articlearticlereadingaidstatus-schema) or null | null は、頼んでいないか、頼んだあとに本文が変わった | Yes |
+| error | string or null | 書けなかった理由。null は失敗していない | Yes |
+
+#### Article.ArticleReadingAidStatus Schema
+
+queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Article.ArticleReadingAidStatus | string, <br>**Available values:** "queued", "running", "succeeded", "failed" | queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった |  |
+
 #### Article.ArticleSource Schema
 
 記事を載せた情報源
@@ -491,6 +588,26 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | ---- | ---- | ----------- | -------- |
 | id | long | 情報源の ID。記事の一覧の source_id に渡せる | Yes |
 | name | string | 利用者が付けた名前 | Yes |
+
+#### Article.ArticleTerm Schema
+
+本文に出てくる言葉の補足
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| term | string | 本文にある表記のままの言葉 | Yes |
+| description | string | 言葉の短い説明 | Yes |
+
+#### Article.ArticleTranslation Schema
+
+LLM が日本語に訳した記事の本文と、その状況。available の false は、本文がないか、日本語の記事
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| available | boolean | 頼めるか。false は、本文が条件に合わない | Yes |
+| status | [Article.ArticleReadingAidStatus](#articlearticlereadingaidstatus-schema) or null | null は、頼んでいないか、頼んだあとに本文が変わった | Yes |
+| error | string or null | 書けなかった理由。null は失敗していない | Yes |
+| body | string or null | 訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない | Yes |
 
 #### Article.CreateEditionRecompositionRequest Schema
 

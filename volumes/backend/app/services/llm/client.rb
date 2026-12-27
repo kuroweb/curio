@@ -1,5 +1,5 @@
 module Llm
-  # Claude Code を1回だけ起動し、structured output を受け取る。サブスクリプションのトークンは、Claude Code からだけ使える。
+  # Claude Code を1回だけ起動し、schema があれば structured output、なければテキストを受け取る。サブスクリプションのトークンは、Claude Code からだけ使える。
   class Client
     MODEL = "claude-sonnet-5-6".freeze
     COMMAND = [
@@ -19,7 +19,7 @@ module Llm
       ENV["CLAUDE_CODE_OAUTH_TOKEN"].present?
     end
 
-    def initialize(system:, content:, schema:)
+    def initialize(system:, content:, schema: nil)
       @system = system
       @content = content
       @schema = schema
@@ -43,7 +43,7 @@ module Llm
       input = File.join(directory, "input")
       File.write(input, @content)
       # 子プロセスが起動したプロセスも止められるよう、グループを分ける。
-      pid = Process.spawn(environment(home), *COMMAND, "--system-prompt", @system, "--json-schema", @schema.to_json,
+      pid = Process.spawn(environment(home), *COMMAND, "--system-prompt", @system, *schema_options,
                           in: input, out: File.join(directory, "output"), err: File::NULL,
                           chdir: work, unsetenv_others: true, pgroup: true)
       status = Process.wait2(pid).last
@@ -51,6 +51,10 @@ module Llm
       status
     ensure
       stop(pid) if pid
+    end
+
+    def schema_options
+      @schema ? ["--json-schema", @schema.to_json] : []
     end
 
     # DB の接続情報などを渡さない。ANTHROPIC_API_KEY は、渡すとトークンより優先され、従量課金になる。
@@ -69,10 +73,14 @@ module Llm
       raise Error, "Claude Code がエラーを返しました（#{reason_of(result)}）" if result[:is_error]
       raise Error, "Claude Code が異常終了しました（終了コード #{status.exitstatus.inspect}）" unless status.success?
 
-      output = result[:structured_output]
-      raise Error, "structured output がありません" if output.nil?
+      Response.new(output: output_of(result), cost_usd: result[:total_cost_usd], **tokens_of(result[:usage].to_h))
+    end
 
-      Response.new(output:, cost_usd: result[:total_cost_usd], **tokens_of(result[:usage].to_h))
+    def output_of(result)
+      output, name = @schema ? [result[:structured_output], "structured output "] : [result[:result], "出力"]
+      raise Error, "#{name}がありません" if output.nil?
+
+      output
     end
 
     def parse(text)

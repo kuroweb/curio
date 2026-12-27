@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_500006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_500007) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -60,6 +60,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500006) do
     t.datetime "updated_at", null: false
     t.index ["article_id"], name: "index_article_previews_on_article_id", unique: true
     t.index ["next_fetch_at"], name: "index_article_previews_on_next_fetch_at"
+  end
+
+  create_table "article_reading_aids", comment: "記事を読む助けとして、頼まれてから LLM が書いた日本語訳か詳しい要点", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "読む記事"
+    t.string "kind", null: false, comment: "translation は日本語訳、detailed_digest は詳しい要点"
+    t.string "source_digest", null: false, comment: "材料にした本文の SHA-256（16進）。いまの本文と違えば、本文が変わる前に書いたもの"
+    t.jsonb "content", comment: "LLM が書いたもの。translation は訳した本文（body）、detailed_digest は書いてあること（points）、新しいこと（novelty）、言葉の補足（terms）。NULL は書き終えていない"
+    t.text "error", comment: "書けなかった理由。NULL は失敗していない"
+    t.datetime "started_at", comment: "NULL は始まっていない"
+    t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id", "kind"], name: "index_article_reading_aids_on_article_id_and_kind", unique: true
   end
 
   create_table "article_search_texts", comment: "記事を言葉で探すためのテキスト", force: :cascade do |t|
@@ -205,7 +218,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500006) do
     t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り"
+    t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点"
     t.bigint "edition_topic_id", comment: "深掘りしようとした話題。NULL は深掘りではないか、紙面の組み直しで話題が消えた"
     t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
     t.index ["edition_topic_id"], name: "index_llm_calls_on_edition_topic_id", unique: true
@@ -430,6 +443,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500006) do
   add_foreign_key "article_fields", "articles", on_delete: :cascade
   add_foreign_key "article_fields", "fields"
   add_foreign_key "article_previews", "articles", on_delete: :cascade
+  add_foreign_key "article_reading_aids", "articles"
   add_foreign_key "article_search_texts", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
   add_foreign_key "deep_dives", "edition_topics"

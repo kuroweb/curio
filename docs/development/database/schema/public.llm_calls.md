@@ -19,7 +19,7 @@ LLM の呼び出しの1回ごとの記録
 | finished_at | timestamp(6) with time zone |  | true |  | NULL は終わっていないか、途中で止まった |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
-| purpose | varchar | 'edition'::character varying | false |  | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り |
+| purpose | varchar | 'edition'::character varying | false |  | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点 |
 | edition_topic_id | bigint |  | true | [public.edition_topics](public.edition_topics.md) | 深掘りしようとした話題。NULL は深掘りではないか、紙面の組み直しで話題が消えた |
 
 ## Constraints

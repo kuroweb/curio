@@ -12,10 +12,23 @@ import { apiError, article, articleDetail } from '../articles'
 
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 
-function stubApi(respond: () => Response, react: () => Response = () => Response.json({})) {
-  const fetchMock = vi.fn<typeof fetch>(async (_, init) =>
-    init?.method === 'POST' ? react() : respond(),
-  )
+const DETAILED_DIGEST_PATH = '/api/v1/article/articles/1/detailed_digest'
+const TRANSLATION_PATH = '/api/v1/article/articles/1/translation'
+const AID = { available: true, status: 'succeeded', error: null }
+const NO_AID = { ...AID, available: false, status: null, body: null, points: [], terms: [] }
+const DETAILED_DIGEST = { ...AID, points: ['書いてあること'], novelty: null, terms: [] }
+const TRANSLATION = { ...AID, body: '# 訳した節\n訳した段落' }
+
+function stubApi(
+  respond: () => Response,
+  react: () => Response = () => Response.json({}),
+  aided = false,
+) {
+  const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+    if (input === DETAILED_DIGEST_PATH) return Response.json(aided ? DETAILED_DIGEST : NO_AID)
+    if (input === TRANSLATION_PATH) return Response.json(aided ? TRANSLATION : NO_AID)
+    return init?.method === 'POST' ? react() : respond()
+  })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -73,6 +86,25 @@ describe('ArticleDetailPanel', () => {
     expect(document.title).toBe('Ruby リリース | curio')
   })
 
+  it('本文の前に、日本語訳の切り替えと、押すと開く詳しい要点を出すこと', async () => {
+    const digest = { title: null, summary: '記事の要点' }
+    const detail = articleDetail(1, { digest, body: '# Section\nParagraph' })
+    stubApi(() => Response.json(detail), undefined, true)
+    renderWithRouter()
+
+    const translated = await screen.findByText('訳した段落')
+    await userEvent.click(await screen.findByRole('button', { name: '詳しい要点' }))
+    const point = screen.getByText('書いてあること')
+    const languages = screen.getByRole('radiogroup', { name: '本文の言語' })
+    const order = [screen.getByText('記事の要点'), languages, point, translated]
+    for (const [index, element] of order.slice(1).entries())
+      expect(order[index].compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByRole('heading', { level: 2, name: '訳した節' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: '原文' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Section' })).toBeInTheDocument()
+  })
+
   it('開くと既読を1回だけ記録し、未読に戻せること', async () => {
     const fetchMock = renderPanel()
 
@@ -93,10 +125,12 @@ describe('ArticleDetailPanel', () => {
   })
 
   it('本文がなければ、冒頭の文章と、本文がないことを表示すること', async () => {
-    renderPanel({ excerpt: '冒頭の文章' })
+    const fetchMock = renderPanel({ excerpt: '冒頭の文章' })
 
     expect(await screen.findByRole('blockquote')).toHaveTextContent('冒頭の文章')
     expect(screen.getByText('この記事の本文は取得できていません')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.map(([path]) => path)).not.toContain(DETAILED_DIGEST_PATH)
+    expect(fetchMock.mock.calls.map(([path]) => path)).not.toContain(TRANSLATION_PATH)
   })
 
   it('途中で切れた本文では、続きが元の記事にあることを表示すること', async () => {
