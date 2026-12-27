@@ -9,19 +9,21 @@
 | Name | Type | Default | Nullable | Comment |
 | ---- | ---- | ------- | -------- | ------- |
 | id | bigint | nextval('trial_fetches_id_seq'::regclass) | false |  |
-| url | text |  | false | 取得する RSS か Atom の URL。フラグメントは除く |
+| url | text |  | false | 取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る |
 | finished_at | timestamp(6) with time zone |  | true | NULL は終わっていない |
 | item_count | integer |  | true | 読み取れた件数。NULL は終わっていないか、失敗した |
 | titles | jsonb | '[]'::jsonb | false | 読み取れた記事の題名。先頭の一部だけを持つ |
 | error | text |  | true | 失敗の理由。NULL は失敗していない |
 | created_at | timestamp(6) with time zone |  | false |  |
 | updated_at | timestamp(6) with time zone |  | false |  |
+| fetch_method | varchar | 'rss'::character varying | false | 取得方法。値は sources と同じ |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | trial_fetches_created_at_not_null | n | NOT NULL created_at |
+| trial_fetches_fetch_method_not_null | n | NOT NULL fetch_method |
 | trial_fetches_id_not_null | n | NOT NULL id |
 | trial_fetches_titles_not_null | n | NOT NULL titles |
 | trial_fetches_updated_at_not_null | n | NOT NULL updated_at |

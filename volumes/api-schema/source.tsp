@@ -17,11 +17,36 @@ scalar FeedUrl extends string;
 @maxLength(100)
 scalar SourceName extends string;
 
+@doc("取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索")
+enum FetchMethod {
+  rss,
+  hacker_news,
+}
+
+@doc("投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、\"\" で囲むと語の並び、語の前に - を付けると除外")
+@minLength(1)
+@maxLength(200)
+scalar SearchQuery extends string;
+
+@doc("投稿のポイントの下限")
+@minValue(1)
+@maxValue(10000)
+scalar MinPoints extends int32;
+
 @extension("additionalProperties", false)
 model Source {
   id: int64;
   name: string;
+  fetch_method: FetchMethod;
+
+  @doc("取得する URL。hacker_news では、検索語とポイントの下限から作る")
   url: string;
+
+  @doc("null は、rss か、検索語で絞らない hacker_news")
+  search_query: SearchQuery | null;
+
+  @doc("null は rss")
+  min_points: MinPoints | null;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
   fetch_interval_minutes: int32 | null;
@@ -29,7 +54,7 @@ model Source {
   @doc("false は休止中")
   enabled: boolean;
 
-  @doc("RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
   read_article_pages: boolean;
 
   @doc("登録済みの取得が終わっていないか")
@@ -72,10 +97,23 @@ model DeletionPreview {
   kept_article_count: int32;
 }
 
+alias FetchTarget = {
+  fetch_method?: FetchMethod = FetchMethod.rss;
+
+  @doc("rss では必須。hacker_news では指定できない")
+  url?: FeedUrl;
+
+  @doc("rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  search_query?: SearchQuery | null = null;
+
+  @doc("hacker_news では必須。rss では指定できない")
+  min_points?: MinPoints;
+};
+
 @extension("additionalProperties", false)
 model CreateSourceRequest {
   name: SourceName;
-  url: FeedUrl;
+  ...FetchTarget;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
   @minValue(30)
@@ -84,15 +122,23 @@ model CreateSourceRequest {
 
   enabled?: boolean = true;
 
-  @doc("RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
-  read_article_pages?: boolean = true;
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false")
+  read_article_pages?: boolean;
 }
 
-@doc("省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する")
+@doc("省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する")
 @extension("additionalProperties", false)
 model UpdateSourceRequest {
   name?: SourceName;
+
+  @doc("hacker_news では指定できない")
   url?: FeedUrl;
+
+  @doc("rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  search_query?: SearchQuery | null;
+
+  @doc("rss では指定できない")
+  min_points?: MinPoints;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
   @minValue(30)
@@ -101,7 +147,7 @@ model UpdateSourceRequest {
 
   enabled?: boolean;
 
-  @doc("RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
   read_article_pages?: boolean;
 }
 
@@ -109,6 +155,8 @@ model UpdateSourceRequest {
 @extension("additionalProperties", false)
 model TrialFetch {
   id: int64;
+
+  @doc("取得する URL。hacker_news では、検索語とポイントの下限から作る")
   url: string;
 
   @doc("null は終わっていない")
@@ -126,7 +174,7 @@ model TrialFetch {
 
 @extension("additionalProperties", false)
 model CreateTrialFetchRequest {
-  url: FeedUrl;
+  ...FetchTarget;
 }
 
 @tag("Source")
@@ -138,7 +186,7 @@ interface SourceOperations {
   @get
   show(@path id: int64): Source | Common.NotFound;
 
-  @doc("409 は同じ URL が登録済みのとき")
+  @doc("409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき")
   @post
   create(@body body: CreateSourceRequest):
     | {
@@ -148,7 +196,7 @@ interface SourceOperations {
     | Common.BadRequest
     | Common.Conflict;
 
-  @doc("409 は同じ URL が登録済みのとき")
+  @doc("409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき")
   @patch(#{ implicitOptionality: false })
   update(@path id: int64, @body body: UpdateSourceRequest):
     | Source

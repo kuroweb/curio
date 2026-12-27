@@ -14,7 +14,7 @@ import { formatInterval } from '../lib/format'
 
 import { TrialFetchPanel } from './TrialFetchPanel'
 
-import type { Source } from '../api/types'
+import type { CreateSourceRequest, Source } from '../api/types'
 
 const INTERVAL_OPTIONS = [30, 60, 120, 180, 360, 720, 1440]
 
@@ -25,6 +25,7 @@ export function SourceForm({ source }: { source?: Source }) {
   const [interval, setInterval] = useState(source?.fetchIntervalMinutes ?? null)
   const [enabled, setEnabled] = useState(source?.enabled ?? true)
   const [readArticlePages, setReadArticlePages] = useState(source?.readArticlePages ?? true)
+  const hasUrl = source?.fetchMethod !== 'hacker_news'
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -39,8 +40,14 @@ export function SourceForm({ source }: { source?: Source }) {
     setSaving(true)
     setError(null)
     try {
-      const body = { name, url, fetchIntervalMinutes: interval, enabled, readArticlePages }
-      await (source ? updateSource(source.id, body) : createSource(body))
+      const body = {
+        name,
+        ...(hasUrl && { url }),
+        fetchIntervalMinutes: interval,
+        enabled,
+        readArticlePages,
+      }
+      await (source ? updateSource(source.id, body) : createSource(body as CreateSourceRequest))
       router.push('/source')
     } catch (error) {
       setError(errorMessage(error))
@@ -63,23 +70,25 @@ export function SourceForm({ source }: { source?: Source }) {
           onChange={(event) => setName(event.target.value)}
         />
       </div>
-      <div>
-        <label htmlFor='source-url' className='mb-1.5 block font-semibold'>
-          URL（RSS か Atom）
-        </label>
-        <input
-          id='source-url'
-          type='url'
-          inputMode='url'
-          className='input w-full'
-          placeholder='https://example.com/feed.xml'
-          required
-          maxLength={2000}
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-        />
-        <TrialFetchPanel key={url} url={url} />
-      </div>
+      {hasUrl && (
+        <div>
+          <label htmlFor='source-url' className='mb-1.5 block font-semibold'>
+            URL（RSS か Atom）
+          </label>
+          <input
+            id='source-url'
+            type='url'
+            inputMode='url'
+            className='input w-full'
+            placeholder='https://example.com/feed.xml'
+            required
+            maxLength={2000}
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+          <TrialFetchPanel key={url} url={url} />
+        </div>
+      )}
       <div>
         <label htmlFor='source-interval' className='mb-1.5 block font-semibold'>
           取得間隔

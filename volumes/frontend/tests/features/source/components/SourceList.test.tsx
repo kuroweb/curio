@@ -11,7 +11,10 @@ type Source = components['schemas']['Source.Source']
 const SOURCE: Source = {
   id: 1,
   name: 'Ruby',
+  fetch_method: 'rss',
   url: 'https://example.com/feed',
+  search_query: null,
+  min_points: null,
   fetch_interval_minutes: null,
   enabled: true,
   read_article_pages: true,

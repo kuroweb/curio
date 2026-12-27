@@ -1,4 +1,4 @@
-RSpec.describe Source::Crawling::Parser do
+RSpec.describe Source::Crawling::RssParser do
   def parse(body, url: "https://example.com/feed.xml")
     described_class.call(Source::Crawling::Crawler::Document.new(url:, headers: {}, body: body.b))
   end
