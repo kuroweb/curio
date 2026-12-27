@@ -13,12 +13,14 @@ class Source
         new(...).call
       end
 
-      def initialize(html)
+      def initialize(html, base:)
         @html = html
+        @base = base
       end
 
       def call
         fragment = Nokogiri::HTML5.fragment(@html.to_s.scrub.delete("\u0000"))
+        Article::Crawling::BodyImages.call(fragment, base: @base)
         fragment.css(REMOVED).remove
         fragment.xpath(".//comment()").remove
         wrap_loose_texts(fragment)

@@ -6,6 +6,7 @@ import { Title } from '@mantine/core'
 import { parseBody } from '../lib/body'
 
 import classes from './ArticleBody.module.css'
+import { ArticleImage } from './ArticleImage'
 
 import type { BodyBlock, ListItem } from '../lib/body'
 import type { TitleOrder } from '@mantine/core'
@@ -41,6 +42,8 @@ function Block({ block, topLevel }: { block: BodyBlock; topLevel: number }) {
       return <p>{block.text}</p>
     case 'list':
       return <List items={block.items} />
+    case 'image':
+      return <ArticleImage image={block} />
     case 'code':
       return (
         // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- はみ出したコードを、キーボードでも横に動かせるようにする

@@ -511,7 +511,7 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
-| body | string or null | 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表に Markdown の印を付け、コード以外は1行に1つずつ書く。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、見出しなどの形を残して取り出せていない | Yes |
+| body | string or null | 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表、画像に Markdown の印を付け、コードと、説明のある画像のほかは、1行に1つずつ書く。画像の URL は http か https だけで、元のサイトを指す。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、見出しなどの形を残して取り出せていない | Yes |
 | body_truncated | boolean | 本文が長く、20,000文字で切ったか | Yes |
 
 #### Article.ArticleDetailedDigest Schema

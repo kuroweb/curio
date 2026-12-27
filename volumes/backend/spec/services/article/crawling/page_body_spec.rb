@@ -156,5 +156,37 @@ RSpec.describe Article::Crawling::PageBody do
       expect(parse("<main><p>12月1日</p><p>こんにちは。</p><p>#{sentence}</p></main>").readable)
         .to eq("こんにちは。\n#{sentence}")
     end
+
+    it "本文の画像を元の位置に残し、LLM に渡すテキストには入れないこと" do
+      figure = "<figure><img src='/a.png' alt='図'><figcaption>説明。#{sentence}</figcaption></figure>"
+      page = parse("<title>題名</title><main><img src='/top.png'><h1>題名</h1><p>#{sentence}</p>#{figure}" \
+                   "<p>#{sentence}</p></main>")
+
+      expect(page.text).to eq("# 題名\n#{sentence}\n#{sentence}")
+      expect(page.readable).to eq(<<~TEXT.chomp)
+        ![](https://example.com/top.png)
+        #{sentence}
+        ![図](https://example.com/a.png)
+        : 説明。#{sentence}
+        #{sentence}
+      TEXT
+    end
+
+    it "Togetter のまとめから、投稿の写真を取り出すこと" do
+      photo = "<figure class='list_photo'><a href='/photo'><img data-s='1' src='/p.gif'></a></figure>"
+      script = %(<script>var usedImages = ["p1\\/icon.jpg","mAb_1-c.jpg:medium"];</script>)
+
+      expect(parse("#{script}<main><p>#{sentence}</p>#{photo}<img data-s='0' src='/p.gif'></main>").readable)
+        .to eq("#{sentence}\n![](https://pbs.twimg.com/media/Ab_1-c.jpg:medium)\n![](https://example.com/p.gif)")
+    end
+
+    it "本文の前後から離れた画像と、別の記事への案内に付いた画像を除くこと" do
+      card = "<a href='/2'><img src='/card.png'><h3>別の記事</h3></a>" \
+             "<h3><a href='/3'><img src='/h.png'>見出し</a></h3><p>#{sentence}<a href='/4'>次<img src='/p.png'></a></p>"
+      html = "<main><img src='/logo.png'><p>著者</p><p>#{sentence}</p>#{card}" \
+             "<p>#{sentence}</p><img src='/last.png'><p>タグ</p><img src='/ad.png'></main>"
+
+      expect(parse(html).readable).to eq("#{sentence}\n### 見出し\n#{sentence}次\n#{sentence}\n![](https://example.com/last.png)")
+    end
   end
 end

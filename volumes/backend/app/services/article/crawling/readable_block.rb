@@ -1,11 +1,11 @@
 class Article
   module Crawling
-    # 1つのブロックを、記事を読む画面に出すテキストにする。コード以外は1行に1つ書く。
+    # 1つのブロックを、記事を読む画面に出すテキストにする。コードと、説明のある画像のほかは、1行に1つ書く。
     class ReadableBlock
       # 壊れた HTML の大きな値で、表が際限なく広がるのを防ぐ。
       MAX_SPAN = 50
-      # 見出し、箇条書き、表、コードの印か、印ではないことを示す \ と見分けられない行の始まり。
-      MARKUP_START = /\A(?:\#{1,6}\s|-\s|\d{1,4}\.\s|\||`{3,}\z|\\[-#\d|`\\])/
+      # 見出し、箇条書き、表、コード、画像の印か、印ではないことを示す \ と見分けられない行の始まり。
+      MARKUP_START = /\A(?:\#{1,6}\s|-\s|\d{1,4}\.\s|\||`{3,}\z|!\[|:\s|\\[-#\d|`\\!:])/
 
       def self.call(...)
         new(...).call
@@ -21,6 +21,7 @@ class Article
         when "p" then paragraph
         when "pre" then code
         when "table" then table
+        when "img" then image
         when *BodyBlocks::ITEMS then item
         else "#{'#' * @node.name[1].to_i} #{@text}"
         end
@@ -49,6 +50,13 @@ class Article
       def code
         fence = "`" * [3, *@text.scan(/`{3,}/).map { |run| run.length + 1 }].max
         "#{fence}\n#{@text}\n#{fence}"
+      end
+
+      def image
+        size = [@node["width"], @node["height"]]
+        size = size.all?(/\A[1-9]\d*\z/) ? "{width=#{size.first} height=#{size.last}}" : ""
+        caption = @node[BodyImages::CAPTION].presence&.then { |text| "\n: #{text}" }
+        "![#{@text.gsub('](', '] (')}](#{@node['src']})#{size}#{caption}"
       end
 
       def table

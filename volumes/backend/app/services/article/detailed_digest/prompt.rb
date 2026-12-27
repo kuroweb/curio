@@ -14,7 +14,7 @@ class Article
                  required: %w[points novelty terms], additionalProperties: false }.freeze
 
       def self.available?(body)
-        body.length >= MIN_BODY_LENGTH
+        ArticleContent.without_images(body).length >= MIN_BODY_LENGTH
       end
 
       def initialize(article)
@@ -38,7 +38,7 @@ class Article
 
       # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
-        material = { title: @article.title, body: @article.content.displayed_body,
+        material = { title: @article.title, body: ArticleContent.without_images(@article.content.displayed_body),
                      truncated: @article.content.displayed_body_truncated? }
         "記事:\n#{JSON.generate(material).gsub('@', '\\u0040')}"
       end
