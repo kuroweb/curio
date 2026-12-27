@@ -79,13 +79,13 @@ RSpec.describe "/api/v1/article/articles", type: :request do
   describe "GET /api/v1/article/articles/:id" do
     it "一覧と同じ項目に本文を付けて返し、既読にしないこと" do
       article = create_article(source, title: "題名")
-      ArticleContent.create!(article:, body: "1行の本文", readable_body: "## 見出し\n#{'あ' * 20_000}".first(20_000))
+      ArticleContent.create!(article:, body: "1行の本文", body_html: "<h2>見出し</h2><p>#{'あ' * 19_997}</p>")
 
       get "/api/v1/article/articles/#{article.id}"
 
       assert_schema_conform(200)
       expect(response.parsed_body).to include("id" => article.id, "title" => "題名", "read" => false,
-                                              "body" => start_with("## 見出し\nあ"), "body_truncated" => true)
+                                              "body" => start_with("<h2>見出し</h2>"), "body_truncated" => true)
       expect(article.reload.read_at).to be_nil
     end
 

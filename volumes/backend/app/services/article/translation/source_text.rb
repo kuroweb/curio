@@ -1,65 +1,72 @@
 class Article
   module Translation
-    # 1行に1ブロックを書いた本文を、訳す行と、そのまま残すコードと画像に分ける。
+    # 本文の HTML を、訳すブロックに分ける。中のタグは番号の印にして、LLM に HTML を書かせない。
     class SourceText
-      Block = Data.define(:number, :kind, :text) do
-        def mark_pattern
-          MARKS.find { |pattern| pattern.match?(text) }
+      INLINE = %w[a strong em del code sub sup kbd mark br].freeze
+      # 訳さず、原文のものをそのまま使う。
+      KEPT = %w[kbd code br].freeze
+      # header は、ポストの発言者と日時。
+      SKIPPED = "self::pre or self::header or self::p[@data-kind='embed']".freeze
+      MARK = %r{<(/?)(\d+)(/?)>}
+
+      # nodes は、訳文に置き換える連続したノード。elements は、印の番号ごとの元の要素。
+      Block = Data.define(:number, :nodes, :text, :elements) do
+        def tag
+          nodes.first.parent.name.then { |name| name == "#document-fragment" ? "p" : name }
         end
 
-        # 段落の行頭の \ は、画面のための書式なので、LLM には渡さない。
         def plain_text
-          kind == :text ? text.sub(ESCAPE, "") : text
-        end
-
-        def table?
-          text.start_with?("|")
-        end
-
-        def column_count
-          text.scan(SEPARATOR).size
+          nodes.map(&:text).join.squish
         end
       end
 
-      FENCE = /\A`{3,}\z/
-      MARKS = [/\A\#{1,6} /, /\A *- /, /\A *\d+\. /, /\A: /].freeze
-      ESCAPE = /\A\\(?=[-#\d|`\\!:])/
-      SEPARATOR = /(?<!\\)\|/
+      attr_reader :fragment, :blocks
 
-      attr_reader :blocks
-
-      def initialize(body)
-        @blocks = split(body.lines(chomp: true)).map.with_index(1) do |(kind, text), number|
-          Block.new(number:, kind:, text:)
-        end
-      end
-
-      def translated_blocks
-        blocks.select { |block| block.kind == :text }
-      end
-
-      def code_numbers
-        blocks.select { |block| block.kind == :code }.map(&:number)
+      def initialize(html)
+        @fragment = Nokogiri::HTML5.fragment(html.to_s)
+        @blocks = runs(@fragment).select { |nodes| translated?(nodes) }
+                                 .map.with_index(1) { |nodes, number| block(nodes, number) }
       end
 
       private
 
-      def split(lines)
-        found = []
-        found << (code(lines) || line(lines.shift)) until lines.empty?
-        found
+      def runs(parent)
+        parent.children.chunk_while { |left, right| inline?(left) && inline?(right) }.flat_map do |nodes|
+          next [nodes] if inline?(nodes.first)
+
+          nodes.first.element? && !nodes.first.at_xpath("self::*[#{SKIPPED}]") ? runs(nodes.first) : []
+        end
       end
 
-      # 本文が上限で切れると、囲みが終わらないことがある。
-      def code(lines)
-        return unless FENCE.match?(lines.first)
-
-        last = lines.drop(1).index(lines.first)
-        [:code, lines.shift(last ? last + 2 : lines.size).join("\n")]
+      def inline?(node)
+        node.text? || (INLINE.include?(node.name) && node.element_children.all? { |child| inline?(child) })
       end
 
-      def line(text)
-        [text.match?(/\p{L}/) && !text.match?(ArticleContent::IMAGE_LINE) ? :text : :symbol, text]
+      # 原文に印と同じ文字があると、見分けられない。
+      def translated?(nodes)
+        nodes.map { |node| words(node) }.join.match?(/\p{L}/) && nodes.none? { |node| node.text.match?(MARK) }
+      end
+
+      def words(node)
+        return node.text if node.text?
+
+        KEPT.include?(node.name) ? "" : node.children.map { |child| words(child) }.join
+      end
+
+      def block(nodes, number)
+        elements = {}
+        Block.new(number:, nodes:, text: nodes.map { |node| marked(node, elements) }.join.strip, elements:)
+      end
+
+      def marked(node, elements)
+        return node.text.gsub(/\s+/, " ") if node.text?
+
+        number = elements.size + 1
+        elements[number] = node
+        return "<#{number}/>" if node.name == "br"
+
+        inner = KEPT.include?(node.name) ? node.text.squish : node.children.map { |child| marked(child, elements) }.join
+        "<#{number}>#{inner}</#{number}>"
       end
     end
   end

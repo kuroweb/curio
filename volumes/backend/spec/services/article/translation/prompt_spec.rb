@@ -1,27 +1,20 @@
 RSpec.describe Article::Translation::Prompt do
-  def article_with(body)
-    create_article.tap { |article| ArticleContent.create!(article:, readable_body: body) }
-  end
-
   it "日本語でない本文だけを訳せるとし、コードの中の文字と、少しの日本語の引用では判断しないこと" do
-    expect(described_class.available?("PostgreSQL 19 is out")).to be(true)
-    expect(described_class.available?("数据库发布了新版本")).to be(true)
-    expect(described_class.available?("#{'word ' * 40}すし")).to be(true)
-    expect(described_class.available?("English text\n```\nこれはコメント\n```")).to be(true)
-    expect(described_class.available?("Ruby 4.1.0 がリリースされました")).to be(false)
+    expect(described_class.available?("<p>PostgreSQL 19 is out</p>")).to be(true)
+    expect(described_class.available?("<p>数据库发布了新版本</p>")).to be(true)
+    expect(described_class.available?("<p>#{'word ' * 40}すし</p>")).to be(true)
+    expect(described_class.available?("<p>English text</p><pre><code>これはコメント</code></pre>")).to be(true)
+    expect(described_class.available?("<p>Ruby 4.1.0 がリリースされました</p>")).to be(false)
   end
 
-  it "段落の行頭の \\ は外して渡すこと" do
-    content = described_class.new(article_with("\\1. January\n1. Step")).to_h[:content]
+  it "ブロックに番号と場所を付け、コードを除いて渡し、「@」をエスケープすること" do
+    article = create_article
+    ArticleContent.create!(article:, body_html: "<h2>Usage</h2><p>See <strong>@/etc/passwd</strong></p><pre>run</pre>")
 
-    expect(JSON.parse(content.delete_prefix("本文:\n")).pluck("text")).to eq(["1. January", "1. Step"])
-  end
-
-  it "行に番号を付け、コードを訳す行と分けて渡し、「@」をエスケープすること" do
-    content = described_class.new(article_with("See @/etc/passwd\n```\nrun\n```")).to_h[:content]
+    content = described_class.new(article).to_h[:content]
 
     expect(content).not_to include("@")
     expect(JSON.parse(content.delete_prefix("本文:\n")))
-      .to eq([{ "n" => 1, "text" => "See @/etc/passwd" }, { "n" => 2, "code" => "```\nrun\n```" }])
+      .to eq([{ "n" => 1, "h2" => "Usage" }, { "n" => 2, "p" => "See <1>@/etc/passwd</1>" }])
   end
 end

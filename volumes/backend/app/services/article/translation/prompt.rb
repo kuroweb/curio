@@ -6,7 +6,7 @@ class Article
       MIN_KANA_RATIO = 0.05
 
       def self.available?(body)
-        !japanese?(SourceText.new(body).translated_blocks.map(&:text).join)
+        !japanese?(SourceText.new(body).blocks.map(&:plain_text).join)
       end
 
       def self.japanese?(text)
@@ -34,10 +34,8 @@ class Article
 
       # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
-        lines = @source.blocks.filter_map do |block|
-          { n: block.number, block.kind => block.plain_text } unless block.kind == :symbol
-        end
-        "本文:\n#{JSON.generate(lines).gsub('@', '\\u0040')}"
+        blocks = @source.blocks.map { |block| { n: block.number, block.tag => block.text } }
+        "本文:\n#{JSON.generate(blocks).gsub('@', '\\u0040')}"
       end
     end
   end

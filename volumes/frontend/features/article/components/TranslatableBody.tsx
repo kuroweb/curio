@@ -24,12 +24,12 @@ const LANGUAGES = [
 
 interface Props {
   articleId: number
-  text: string
+  html: string
   // 切り替えと同じ行に並べる。
   children?: ReactNode
 }
 
-export function TranslatableBody({ articleId, text, children }: Props) {
+export function TranslatableBody({ articleId, html, children }: Props) {
   const name = `translation-${articleId}`
   const languageName = `${name}-language`
   const [language, setLanguage] = useState(
@@ -95,7 +95,7 @@ export function TranslatableBody({ articleId, text, children }: Props) {
         )}
         {children}
       </div>
-      <ArticleBody text={translated !== null && shown === 'translation' ? translated : text} />
+      <ArticleBody html={translated !== null && shown === 'translation' ? translated : html} />
     </>
   )
 }

@@ -66,7 +66,7 @@ export function ArticleDetailView({ article, onChange }: Props) {
         </div>
       )}
       {body !== null && (
-        <TranslatableBody articleId={article.id} text={body}>
+        <TranslatableBody articleId={article.id} html={body}>
           <DetailedDigest articleId={article.id} />
         </TranslatableBody>
       )}

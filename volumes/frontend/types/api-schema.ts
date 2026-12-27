@@ -464,7 +464,7 @@ export interface components {
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
-      /** @description 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表、画像に Markdown の印を付け、コードと、説明のある画像のほかは、1行に1つずつ書く。画像の URL は http か https だけで、元のサイトを指す。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、見出しなどの形を残して取り出せていない */
+      /** @description 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、文字が多いほう。許可したタグと属性だけで組み立てた HTML で、リンクと画像の URL は http か https だけ。タグを除いて20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、HTML を残す前に取得した */
       body: string | null
       /** @description 本文が長く、20,000文字で切ったか */
       body_truncated: boolean
@@ -553,7 +553,7 @@ export interface components {
       status: components['schemas']['Article.ArticleReadingAidStatus'] | null
       /** @description 書けなかった理由。null は失敗していない */
       error: string | null
-      /** @description 訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない */
+      /** @description 訳した本文。タグの並びは原文と同じ。null は書き終えていない */
       body: string | null
     }
     /** @description 組み直しの始め方 */
