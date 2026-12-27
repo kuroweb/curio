@@ -100,6 +100,14 @@ RSpec.describe Source::Writer do
     expect(source.reload).to have_attributes(next_fetch_at: now + 1.hour, etag: "a")
   end
 
+  it "間隔を変えたとき、最後の成功のあとの朝5時（日本時間）までに取得する予定にすること" do
+    source = create_source(fetched.merge(fetch_interval_minutes: 60))
+
+    described_class.call(source, fetch_interval_minutes: 1440)
+
+    expect(source.reload.next_fetch_at).to eq(Time.utc(2026, 1, 1, 20))
+  end
+
   it "失敗が続いている間は、間隔を変えても次回時刻を早めないこと" do
     source = create_source(fetched.merge(failure_count: 2))
 

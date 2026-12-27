@@ -97,7 +97,8 @@ class Source
     def reschedule
       return if @source.last_succeeded_at.nil?
 
-      @source.next_fetch_at = [@source.last_succeeded_at + Crawling::Interval.call(@source), Time.current].max
+      from = @source.last_succeeded_at
+      @source.next_fetch_at = [from + Crawling::Interval.call(@source, from:), Time.current].max
     end
   end
 end

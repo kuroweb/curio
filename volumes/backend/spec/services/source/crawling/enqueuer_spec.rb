@@ -1,7 +1,7 @@
 RSpec.describe Source::Crawling::Enqueuer do
   let!(:source) { create_source(fetch_interval_minutes: 60) }
 
-  before { freeze_time }
+  before { travel_to(Time.utc(2026, 1, 1)) }
 
   it "ジョブを登録し、次回時刻を進めること" do
     described_class.call(source)
