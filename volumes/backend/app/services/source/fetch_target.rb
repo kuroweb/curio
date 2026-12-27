@@ -1,6 +1,10 @@
 class Source
   class FetchTarget
-    ATTRIBUTES = %i[url search_query min_points].freeze
+    ATTRIBUTES_BY_METHOD = {
+      "rss" => %i[url], "html" => %i[url link_selector], "hacker_news" => %i[search_query min_points]
+    }.freeze
+    ATTRIBUTES = ATTRIBUTES_BY_METHOD.values.flatten.uniq.freeze
+    MAX_LINK_SELECTOR_LENGTH = 200
     MAX_SEARCH_QUERY_LENGTH = 200
     MIN_POINTS = (1..10_000)
     HACKER_NEWS_SEARCH_URL = "https://hn.algolia.com/api/v1/search_by_date".freeze
@@ -15,9 +19,10 @@ class Source
       new(...).call
     end
 
-    def initialize(fetch_method, url: nil, search_query: nil, min_points: nil)
+    def initialize(fetch_method, url: nil, link_selector: nil, search_query: nil, min_points: nil)
       @fetch_method = fetch_method
       @url = url
+      @link_selector = link_selector
       @search_query = search_query
       @min_points = min_points
     end
@@ -25,6 +30,7 @@ class Source
     def call
       case @fetch_method
       when "rss" then rss
+      when "html" then html
       when "hacker_news" then hacker_news
       else raise ArgumentError, "取得方法が正しくありません"
       end
@@ -33,16 +39,46 @@ class Source
     private
 
     def rss
-      raise ArgumentError, "検索語とポイントの下限は、Hacker News でだけ指定できます" if @search_query || @min_points
+      reject_link_selector
+      reject_search
 
       { url: FeedUrl.call(@url) }
+    end
+
+    def html
+      reject_search
+
+      { url: FeedUrl.call(@url), link_selector: normalized_link_selector }
     end
 
     def hacker_news
       raise ArgumentError, "Hacker News では URL を指定できません" if @url
 
+      reject_link_selector
+
       search_query = normalized_search_query
       { url: hacker_news_url(search_query), search_query:, min_points: @min_points }
+    end
+
+    def reject_link_selector
+      raise ArgumentError, "記事へのリンクのセレクターは、Web ページでだけ指定できます" if @link_selector
+    end
+
+    def reject_search
+      raise ArgumentError, "検索語とポイントの下限は、Hacker News でだけ指定できます" if @search_query || @min_points
+    end
+
+    def normalized_link_selector
+      link_selector = @link_selector.to_s.strip
+      raise ArgumentError, "記事へのリンクのセレクターを入力してください" if link_selector.empty?
+      if link_selector.length > MAX_LINK_SELECTOR_LENGTH
+        raise ArgumentError, "記事へのリンクのセレクターは#{MAX_LINK_SELECTOR_LENGTH}文字以内で入力してください"
+      end
+
+      Nokogiri::HTML5.parse("<a></a>").css(link_selector)
+      link_selector
+    rescue Nokogiri::SyntaxError
+      raise ArgumentError, "記事へのリンクのセレクターの書き方が正しくありません"
     end
 
     def normalized_search_query

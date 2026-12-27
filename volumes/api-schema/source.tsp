@@ -17,11 +17,17 @@ scalar FeedUrl extends string;
 @maxLength(100)
 scalar SourceName extends string;
 
-@doc("取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索")
+@doc("取得方法。rss は RSS と Atom、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索")
 enum FetchMethod {
   rss,
+  html,
   hacker_news,
 }
+
+@doc("一覧のページで、記事へのリンク（a 要素）に当てはまる CSS セレクター。前後の空白を除いて保存する")
+@minLength(1)
+@maxLength(200)
+scalar LinkSelector extends string;
 
 @doc("投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、\"\" で囲むと語の並び、語の前に - を付けると除外")
 @minLength(1)
@@ -39,13 +45,16 @@ model Source {
   name: string;
   fetch_method: FetchMethod;
 
-  @doc("取得する URL。hacker_news では、検索語とポイントの下限から作る")
+  @doc("取得する URL。html では、記事の一覧のページ。hacker_news では、検索語とポイントの下限から作る")
   url: string;
 
-  @doc("null は、rss か、検索語で絞らない hacker_news")
+  @doc("null は html でない")
+  link_selector: LinkSelector | null;
+
+  @doc("null は、hacker_news でないか、検索語で絞らない")
   search_query: SearchQuery | null;
 
-  @doc("null は rss")
+  @doc("null は hacker_news でない")
   min_points: MinPoints | null;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
@@ -103,13 +112,16 @@ model DeletionPreview {
 alias FetchTarget = {
   fetch_method?: FetchMethod = FetchMethod.rss;
 
-  @doc("rss では必須。hacker_news では指定できない")
+  @doc("rss と html では必須。hacker_news では指定できない")
   url?: FeedUrl;
 
-  @doc("rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("html では必須。ほかでは指定できない")
+  link_selector?: LinkSelector;
+
+  @doc("hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null = null;
 
-  @doc("hacker_news では必須。rss では指定できない")
+  @doc("hacker_news では必須。ほかでは指定できない")
   min_points?: MinPoints;
 };
 
@@ -125,11 +137,11 @@ model CreateSourceRequest {
 
   enabled?: boolean = true;
 
-  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false")
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、hacker_news は false、ほかは true")
   read_article_pages?: boolean;
 }
 
-@doc("省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する")
+@doc("省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、min_points を変えると、取得の状況を消してすぐに取得する")
 @extension("additionalProperties", false)
 model UpdateSourceRequest {
   name?: SourceName;
@@ -137,10 +149,13 @@ model UpdateSourceRequest {
   @doc("hacker_news では指定できない")
   url?: FeedUrl;
 
-  @doc("rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("html でだけ指定できる")
+  link_selector?: LinkSelector;
+
+  @doc("hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null;
 
-  @doc("rss では指定できない")
+  @doc("hacker_news でだけ指定できる")
   min_points?: MinPoints;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")

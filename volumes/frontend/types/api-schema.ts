@@ -493,14 +493,16 @@ export interface components {
       name: components['schemas']['Source.SourceName']
       /** @default rss */
       fetch_method: components['schemas']['Source.FetchMethod']
-      /** @description rss では必須。hacker_news では指定できない */
+      /** @description rss と html では必須。hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
+      /** @description html では必須。ほかでは指定できない */
+      link_selector?: components['schemas']['Source.LinkSelector']
       /**
-       * @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+       * @description hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
        * @default null
        */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description hacker_news では必須。rss では指定できない */
+      /** @description hacker_news では必須。ほかでは指定できない */
       min_points?: components['schemas']['Source.MinPoints']
       /**
        * Format: int32
@@ -510,20 +512,22 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @default true */
       enabled: boolean
-      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、hacker_news は false、ほかは true */
       read_article_pages?: boolean
     }
     'Source.CreateTrialFetchRequest': {
       /** @default rss */
       fetch_method: components['schemas']['Source.FetchMethod']
-      /** @description rss では必須。hacker_news では指定できない */
+      /** @description rss と html では必須。hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
+      /** @description html では必須。ほかでは指定できない */
+      link_selector?: components['schemas']['Source.LinkSelector']
       /**
-       * @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+       * @description hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
        * @default null
        */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description hacker_news では必須。rss では指定できない */
+      /** @description hacker_news では必須。ほかでは指定できない */
       min_points?: components['schemas']['Source.MinPoints']
     }
     'Source.DeletionPreview': {
@@ -546,10 +550,12 @@ export interface components {
     /** @description http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する */
     'Source.FeedUrl': string
     /**
-     * @description 取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索
+     * @description 取得方法。rss は RSS と Atom、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索
      * @enum {string}
      */
-    'Source.FetchMethod': 'rss' | 'hacker_news'
+    'Source.FetchMethod': 'rss' | 'html' | 'hacker_news'
+    /** @description 一覧のページで、記事へのリンク（a 要素）に当てはまる CSS セレクター。前後の空白を除いて保存する */
+    'Source.LinkSelector': string
     /**
      * Format: int32
      * @description 投稿のポイントの下限
@@ -562,11 +568,13 @@ export interface components {
       id: number
       name: string
       fetch_method: components['schemas']['Source.FetchMethod']
-      /** @description 取得する URL。hacker_news では、検索語とポイントの下限から作る */
+      /** @description 取得する URL。html では、記事の一覧のページ。hacker_news では、検索語とポイントの下限から作る */
       url: string
-      /** @description null は、rss か、検索語で絞らない hacker_news */
+      /** @description null は html でない */
+      link_selector: (string & components['schemas']['Source.LinkSelector']) | null
+      /** @description null は、hacker_news でないか、検索語で絞らない */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description null は rss */
+      /** @description null は hacker_news でない */
       min_points: (number & components['schemas']['Source.MinPoints']) | null
       /**
        * Format: int32
@@ -636,14 +644,16 @@ export interface components {
       /** @description 失敗した理由。null は失敗していない */
       error: string | null
     }
-    /** @description 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する */
+    /** @description 省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、min_points を変えると、取得の状況を消してすぐに取得する */
     'Source.UpdateSourceRequest': {
       name?: components['schemas']['Source.SourceName']
       /** @description hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
-      /** @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 */
+      /** @description html でだけ指定できる */
+      link_selector?: components['schemas']['Source.LinkSelector']
+      /** @description hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 */
       search_query?: (string & components['schemas']['Source.SearchQuery']) | null
-      /** @description rss では指定できない */
+      /** @description hacker_news でだけ指定できる */
       min_points?: components['schemas']['Source.MinPoints']
       /**
        * Format: int32

@@ -11,7 +11,7 @@
 | id | bigint | nextval('sources_id_seq'::regclass) | false | [public.entries](public.entries.md) [public.fetch_histories](public.fetch_histories.md) [public.fetch_results](public.fetch_results.md) |  |
 | name | varchar |  | false |  | 利用者が付けた名前 |
 | url | text |  | false |  | 取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る |
-| fetch_method | varchar | 'rss'::character varying | false |  | 取得方法。rss は RSS と Atom の両方、hacker_news は Hacker News の投稿の検索 |
+| fetch_method | varchar | 'rss'::character varying | false |  | 取得方法。rss は RSS と Atom の両方、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索 |
 | fetch_interval_minutes | integer |  | true |  | 固定した取得間隔（分）。NULL は投稿頻度から自動で決める |
 | enabled | boolean | true | false |  | false は休止中 |
 | next_fetch_at | timestamp(6) with time zone |  | false |  | 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る |
@@ -31,6 +31,7 @@
 | read_article_pages | boolean | true | false |  | 取得した応答で足りないときに、記事のページも読むか |
 | search_query | varchar |  | true |  | Hacker News の投稿の題名を探す検索語。NULL は、検索語で絞らないか、Hacker News でない |
 | min_points | integer |  | true |  | Hacker News の投稿のポイントの下限。NULL は Hacker News でない |
+| link_selector | varchar |  | true |  | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない |
 
 ## Constraints
 

@@ -11,6 +11,7 @@ class Source
       def initialize(source)
         @source = source
         @url = source.url
+        @link_selector = source.link_selector
         @started_at = Time.current
       end
 
@@ -33,7 +34,7 @@ class Source
       private
 
       def parse(document)
-        Parser.for(@source.fetch_method).call(document)
+        Parser.for(@source.fetch_method).call(document, link_selector: @link_selector)
       end
 
       # 解析に失敗しても後で処理し直せるよう、解析の前に応答を残す。
@@ -42,10 +43,10 @@ class Source
         result.update!(url: document.url, body: document.body, headers: document.headers, fetched_at: @started_at)
       end
 
-      # 取得している間に画面で URL が変えられたら、前の URL の結果は使わない。
+      # 取得している間に画面で URL やセレクターが変えられたら、前の設定の結果は使わない。
       def record
         @source.reload.with_lock do
-          next if @source.url != @url
+          next if [@source.url, @source.link_selector] != [@url, @link_selector]
 
           yield
           @source.update!(fetch_queued_at: nil)
