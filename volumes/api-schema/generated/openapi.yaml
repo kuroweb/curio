@@ -79,6 +79,65 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
+  /api/v1/article/articles/{article_id}/detailed_digest:
+    get:
+      operationId: ArticleDetailedDigestOperations_show
+      description: 記事の詳しい要点と、その状況を返す
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          description: 読む記事の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 詳しい要点と、その状況
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ArticleDetailedDigest'
+        '404':
+          description: 記事がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+    post:
+      operationId: ArticleDetailedDigestOperations_create
+      description: 記事の詳しい要点を頼む。非同期に書く。書き終えているか、書いている途中なら、新しく始めずにその状況を返す
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          description: まとめる記事の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '202':
+          description: 受け付けた詳しい要点の状況
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ArticleDetailedDigest'
+        '400':
+          description: 本文がないか短いか、1日の回数を使い切った
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: 記事がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
   /api/v1/article/articles/{article_id}/thumbnail:
     get:
       operationId: ThumbnailOperations_show
@@ -101,6 +160,65 @@ paths:
                 format: binary
         '404':
           description: 記事がないか、記事の thumbnail_url が null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+  /api/v1/article/articles/{article_id}/translation:
+    get:
+      operationId: ArticleTranslationOperations_show
+      description: 記事の日本語訳と、その状況を返す
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          description: 読む記事の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 日本語訳と、その状況
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ArticleTranslation'
+        '404':
+          description: 記事がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+    post:
+      operationId: ArticleTranslationOperations_create
+      description: 記事の日本語訳を頼む。非同期に訳す。訳し終えているか、訳している途中なら、新しく始めずにその状況を返す
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          description: 訳す記事の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '202':
+          description: 受け付けた日本語訳の状況
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ArticleTranslation'
+        '400':
+          description: 本文がないか、日本語の記事か、1日の回数を使い切った
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: 記事がない
           content:
             application/json:
               schema:
@@ -856,6 +974,44 @@ components:
           description: 本文が長く、20,000文字で切ったか
       description: 本文つきの記事
       additionalProperties: false
+    Article.ArticleDetailedDigest:
+      type: object
+      required:
+        - available
+        - status
+        - error
+        - points
+        - novelty
+        - terms
+      properties:
+        available:
+          type: boolean
+          description: 頼めるか。false は、本文が条件に合わない
+        status:
+          allOf:
+            - $ref: '#/components/schemas/Article.ArticleReadingAidStatus'
+          nullable: true
+          description: null は、頼んでいないか、頼んだあとに本文が変わった
+        error:
+          type: string
+          nullable: true
+          description: 書けなかった理由。null は失敗していない
+        points:
+          type: array
+          items:
+            type: string
+          description: 何が書いてあるか。3〜5個。空は書き終えていない
+        novelty:
+          type: string
+          nullable: true
+          description: 何が新しいか。null は、書き終えていないか、記事に書かれていない
+        terms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleTerm'
+          description: 前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない
+      description: LLM が本文から書いた詳しい要点と、その状況。available の false は、本文がないか短い
+      additionalProperties: false
     Article.ArticleDifference:
       type: object
       required:
@@ -916,6 +1072,34 @@ components:
           description: 続きを読むときに cursor に渡す値。null は続きがない
       description: 条件に合う記事の、1回分
       additionalProperties: false
+    Article.ArticleReadingAid:
+      type: object
+      required:
+        - available
+        - status
+        - error
+      properties:
+        available:
+          type: boolean
+          description: 頼めるか。false は、本文が条件に合わない
+        status:
+          allOf:
+            - $ref: '#/components/schemas/Article.ArticleReadingAidStatus'
+          nullable: true
+          description: null は、頼んでいないか、頼んだあとに本文が変わった
+        error:
+          type: string
+          nullable: true
+          description: 書けなかった理由。null は失敗していない
+      description: 日本語訳と詳しい要点に共通の状況
+    Article.ArticleReadingAidStatus:
+      type: string
+      enum:
+        - queued
+        - running
+        - succeeded
+        - failed
+      description: queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった
     Article.ArticleSource:
       type: object
       required:
@@ -930,6 +1114,46 @@ components:
           type: string
           description: 利用者が付けた名前
       description: 記事を載せた情報源
+      additionalProperties: false
+    Article.ArticleTerm:
+      type: object
+      required:
+        - term
+        - description
+      properties:
+        term:
+          type: string
+          description: 本文にある表記のままの言葉
+        description:
+          type: string
+          description: 言葉の短い説明
+      description: 本文に出てくる言葉の補足
+      additionalProperties: false
+    Article.ArticleTranslation:
+      type: object
+      required:
+        - available
+        - status
+        - error
+        - body
+      properties:
+        available:
+          type: boolean
+          description: 頼めるか。false は、本文が条件に合わない
+        status:
+          allOf:
+            - $ref: '#/components/schemas/Article.ArticleReadingAidStatus'
+          nullable: true
+          description: null は、頼んでいないか、頼んだあとに本文が変わった
+        error:
+          type: string
+          nullable: true
+          description: 書けなかった理由。null は失敗していない
+        body:
+          type: string
+          nullable: true
+          description: 訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない
+      description: LLM が日本語に訳した記事の本文と、その状況。available の false は、本文がないか、日本語の記事
       additionalProperties: false
     Article.CreateEditionRecompositionRequest:
       type: object
