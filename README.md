@@ -54,7 +54,7 @@ docker compose up -d
 
 ## LLM を設定する
 
-「今日」の[紙面](docs/features/article/edition.md)と、記事ごとの[要点](docs/features/article/digest.md)は、LLM が書く。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても「すべての記事」は読めるが、紙面は組まず、要点の代わりに記事の冒頭の文章を出す。
+「今日」の[紙面](docs/features/article/edition.md)と、記事ごとの[要点](docs/features/article/digest.md)、[日本語訳と詳しい要点](docs/features/article/reading-aid.md)は、LLM が書く。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても「すべての記事」は読めるが、紙面は組まず、要点の代わりに記事の冒頭の文章を出す。日本語訳と詳しい要点は、頼んでも書けない。
 
 1. Claude Code を入れた手元の端末で `claude setup-token` を実行し、ブラウザで許可して、表示されたトークンを控える。有効期間は1年なので、切れる前に発行し直す
 2. `.env` に次の変数を書く
@@ -66,7 +66,7 @@ docker compose up -d
 
 3. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
 
-- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日に、紙面が3回まで、[話題の深掘り](docs/features/article/deep-dive.md)が5回まで、[要点](docs/features/article/digest.md)が6回までである。[紙面を手動で組み直す](docs/features/article/edition.md#紙面を組み直す)と、これとは別に、紙面が5回まで、深掘りが5回まで増える
+- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日に、紙面が3回まで、[話題の深掘り](docs/features/article/deep-dive.md)が5回まで、[要点](docs/features/article/digest.md)が6回まで、[日本語訳](docs/features/article/reading-aid.md#順番と回数の上限)が20回まで、詳しい要点が30回までである。日本語訳と詳しい要点は、画面で頼んだときだけ呼び出す。[紙面を手動で組み直す](docs/features/article/edition.md#紙面を組み直す)と、これとは別に、紙面が5回まで、深掘りが5回まで増える
 - トークンは秘密情報なので、人に見せない
 
 ## 使う

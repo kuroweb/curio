@@ -8,6 +8,7 @@
 | [public.article_digests](public.article_digests.md) | 10 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
 | [public.article_fields](public.article_fields.md) | 5 | 記事に付けた分野 | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
+| [public.article_reading_aids](public.article_reading_aids.md) | 10 | 記事を読む助けとして、頼まれてから LLM が書いた日本語訳か詳しい要点 | BASE TABLE |
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
@@ -73,6 +74,7 @@ erDiagram
 "public.article_fields" }o--|| "public.articles" : ""
 "public.article_fields" }o--|| "public.fields" : ""
 "public.article_previews" }o--|| "public.articles" : ""
+"public.article_reading_aids" }o--|| "public.articles" : ""
 "public.article_search_texts" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
 "public.deep_dives" }o--|| "public.edition_topics" : ""
@@ -99,6 +101,9 @@ erDiagram
   bigint field_id FK
 }
 "public.article_previews" {
+  bigint article_id FK
+}
+"public.article_reading_aids" {
   bigint article_id FK
 }
 "public.article_search_texts" {

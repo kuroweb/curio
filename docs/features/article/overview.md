@@ -22,8 +22,8 @@ flowchart LR
     browser -->|"API を呼ぶ"| api
     browser -->|"記事を押して開く"| page
     api -->|"記事を読み、既読と「あとで読む」を記録する"| db
-    worker -->|"紙面、深掘り、要点、ラベル、冒頭の文章、本文、サムネイルを保存する"| db
-    worker -->|"Claude Code で記事を渡し、紙面、深掘り、要点、ラベルを受け取る"| llm
+    worker -->|"紙面、深掘り、日本語訳、詳しい要点、要点、ラベル、冒頭の文章、本文、サムネイルを保存する"| db
+    worker -->|"Claude Code で記事を渡し、紙面、深掘り、日本語訳、詳しい要点、要点、ラベルを受け取る"| llm
     worker -->|"記事のページと画像を取る"| proxy
     proxy --> page
 ```
@@ -43,6 +43,11 @@ flowchart LR
 - [深掘りを書く話題](deep-dive.md#深掘りを書く話題)
 - [深掘りの LLM の呼び出し](deep-dive.md#llm-の呼び出し)
 - [深掘りの回数の上限](deep-dive.md#回数の上限)
+- [詳しい要点](reading-aid.md#詳しい要点)
+- [日本語訳](reading-aid.md#日本語訳)
+- [日本語訳と詳しい要点の状況](reading-aid.md#状況)
+- [日本語訳と詳しい要点の LLM の呼び出し](reading-aid.md#llm-の呼び出し)
+- [日本語訳と詳しい要点の順番と回数の上限](reading-aid.md#順番と回数の上限)
 - [すべての記事](#すべての記事)
 - [言葉で探す](#言葉で探す)
 - [あとで読む](#あとで読む)
@@ -202,6 +207,10 @@ flowchart LR
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」で、絞り込みに使う分野を読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
+| [`GET /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_iddetailed_digest) | 記事を読む画面で、詳しい要点と、その状況、今日の残りの回数を読む |
+| [`POST /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#post-apiv1articlearticlesarticle_iddetailed_digest) | 詳しい要点を頼む |
+| [`GET /api/v1/article/articles/{article_id}/translation`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idtranslation) | 記事を読む画面で、日本語訳と、その状況、今日の残りの回数を読む |
+| [`POST /api/v1/article/articles/{article_id}/translation`](../../development/api/schema/README.md#post-apiv1articlearticlesarticle_idtranslation) | 日本語訳を頼む |
 | [`GET /api/v1/article/saved_articles`](../../development/api/schema/README.md#get-apiv1articlesaved_articles) | 「あとで読む」で、取っておいた記事を50件ずつ読む |
 | [`PUT /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#put-apiv1articlesaved_articlesarticle_id) | 記事を取っておく |
 | [`DELETE /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#delete-apiv1articlesaved_articlesarticle_id) | 取っておいた記事を外す |
@@ -215,6 +224,7 @@ flowchart LR
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 取得した応答にあった本文と、記事のページの本文を別の列に持つ。情報源の取得と記事のページの取得が書く。画面には、冒頭の文章だけを出す |
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
 | [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、種類、LLM に渡した回数を持つ |
+| [`article_reading_aids`](../../development/database/schema/public.article_reading_aids.md) | 記事の日本語訳と詳しい要点を、頼まれた日時、始まりと終わりの日時、失敗の理由とともに持つ |
 | [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存が足す |
 | [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けた分野と、その順番を持つ |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
@@ -242,6 +252,10 @@ erDiagram
     bigint article_id FK
   }
   article_digests {
+    bigint id PK
+    bigint article_id FK
+  }
+  article_reading_aids {
     bigint id PK
     bigint article_id FK
   }
@@ -301,6 +315,7 @@ erDiagram
   articles ||--o| article_contents : "has one"
   articles ||--o| article_search_texts : "has one"
   articles ||--o| article_digests : "has one"
+  articles ||--o{ article_reading_aids : "has many"
   articles ||--o{ article_fields : "has many"
   fields ||--o{ article_fields : "has many"
   articles ||--o| article_previews : "has one"
