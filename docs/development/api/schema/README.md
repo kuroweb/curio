@@ -36,12 +36,42 @@
 | 200 | The request has succeeded. | **image/webp**: binary<br> |
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
-### [GET] /api/v1/article/edition
+### [GET] /api/v1/article/editions
+#### Parameters
+
+| Name | Located in | Description | Required | Schema | Explode |
+| ---- | ---------- | ----------- | -------- | ------ | ------- |
+| cursor | query | 前の応答の next_cursor。省略すると先頭から返す | No | string | No |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | The request has succeeded. | **application/json**: [Article.EditionList](#articleeditionlist-schema)<br> |
+| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [GET] /api/v1/article/editions/latest
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
 | 200 | The request has succeeded. | **application/json**: [Article.LatestEdition](#articlelatestedition-schema)<br> |
+
+### [GET] /api/v1/article/editions/{issued_on}
+404 は、組み終えた紙面がない日付のとき
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| issued_on | path |  | Yes | date |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | The request has succeeded. | **application/json**: [Article.Edition](#articleedition-schema)<br> |
+| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ---
 ## Feedback
@@ -258,7 +288,16 @@
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 紙面の日付。日本時間 | Yes |
+| previous_issued_on | date or null | 1つ前の紙面の日付。紙面のない日は飛ばす。null は前の紙面がない | Yes |
+| next_issued_on | date or null | 1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない | Yes |
 | topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 | Yes |
+
+#### Article.EditionList Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| editions | [ [Article.EditionSummary](#articleeditionsummary-schema) ] | 組み終えた紙面。issued_on の新しい順。50件まで | Yes |
+| next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
 
 #### Article.EditionSection Schema
 
@@ -267,6 +306,13 @@ front は一面、main は主な話題、brief は短信
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | Article.EditionSection | string, <br>**Available values:** "front", "main", "brief" | front は一面、main は主な話題、brief は短信 |  |
+
+#### Article.EditionSummary Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| issued_on | date | 紙面の日付。日本時間 | Yes |
+| headline | string or null | 先頭の話題の見出し。null は話題がない | Yes |
 
 #### Article.EditionTopic Schema
 

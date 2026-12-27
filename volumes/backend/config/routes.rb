@@ -9,7 +9,9 @@ Rails.application.routes.draw do
         resources :articles, only: :index do
           resource :thumbnail, only: :show
         end
-        resource :edition, only: :show, controller: "edition"
+        resources :editions, only: %i[index show], param: :issued_on do
+          get :latest, on: :collection
+        end
       end
 
       namespace :feedback do

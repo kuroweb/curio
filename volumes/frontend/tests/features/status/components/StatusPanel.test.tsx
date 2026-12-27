@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
 import { StatusPanel } from '@/features/status/components/StatusPanel'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatDay } from '@/lib/format'
 import type { components } from '@/types/api-schema'
 
 type Status = components['schemas']['Status.Status']
@@ -60,7 +60,7 @@ test.each([
   render(<StatusPanel />)
 
   expect(await screen.findByText(state)).toBeInTheDocument()
-  expect(screen.getByText('1月2日(金)の紙面')).toBeInTheDocument()
+  expect(screen.getByText(`${formatDay('2026-01-02')}の紙面`)).toBeInTheDocument()
 })
 
 test('紙面をまだ組んでいないことを表示すること', async () => {

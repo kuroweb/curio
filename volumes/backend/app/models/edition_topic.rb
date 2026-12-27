@@ -5,5 +5,8 @@ class EditionTopic < ApplicationRecord
 
   enum :section, { front: "front", main: "main", brief: "brief" }, instance_methods: false, scopes: false
 
+  # 載せた記事が情報源と一緒にすべて消えた話題は、開く先がないので出さない。
+  scope :with_articles, -> { where(id: EditionArticle.where.not(edition_topic_id: nil).select(:edition_topic_id)) }
+
   validates :headline, presence: true
 end

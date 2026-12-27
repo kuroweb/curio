@@ -14,7 +14,11 @@ const ITEMS = [
 
 function currentState(pathname: string, href: string): 'page' | 'true' | undefined {
   if (pathname === href) return 'page'
-  return href !== '/' && pathname.startsWith(`${href}/`) ? 'true' : undefined
+  // 過去の紙面は、「今日」の中から開く。
+  const section = `${pathname}/`.startsWith('/article/edition/')
+    ? '/'
+    : `/${pathname.split('/')[1]}`
+  return section === href ? 'true' : undefined
 }
 
 export function Header() {

@@ -37,13 +37,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/article/edition': {
+  '/api/v1/article/editions': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
+    get: operations['EditionOperations_index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/editions/latest': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['EditionOperations_latest']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/editions/{issued_on}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 404 は、組み終えた紙面がない日付のとき */
     get: operations['EditionOperations_show']
     put?: never
     post?: never
@@ -235,14 +268,39 @@ export interface components {
        * @description 紙面の日付。日本時間
        */
       issued_on: string
+      /**
+       * Format: date
+       * @description 1つ前の紙面の日付。紙面のない日は飛ばす。null は前の紙面がない
+       */
+      previous_issued_on: string | null
+      /**
+       * Format: date
+       * @description 1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない
+       */
+      next_issued_on: string | null
       /** @description 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 */
       topics: components['schemas']['Article.EditionTopic'][]
+    }
+    'Article.EditionList': {
+      /** @description 組み終えた紙面。issued_on の新しい順。50件まで */
+      editions: components['schemas']['Article.EditionSummary'][]
+      /** @description 続きを読むときに cursor に渡す値。null は続きがない */
+      next_cursor: string | null
     }
     /**
      * @description front は一面、main は主な話題、brief は短信
      * @enum {string}
      */
     'Article.EditionSection': 'front' | 'main' | 'brief'
+    'Article.EditionSummary': {
+      /**
+       * Format: date
+       * @description 紙面の日付。日本時間
+       */
+      issued_on: string
+      /** @description 先頭の話題の見出し。null は話題がない */
+      headline: string | null
+    }
     'Article.EditionTopic': {
       /** Format: int64 */
       id: number
@@ -514,7 +572,39 @@ export interface operations {
       }
     }
   }
-  EditionOperations_show: {
+  EditionOperations_index: {
+    parameters: {
+      query?: {
+        /** @description 前の応答の next_cursor。省略すると先頭から返す */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionList']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  EditionOperations_latest: {
     parameters: {
       query?: never
       header?: never
@@ -530,6 +620,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Article.LatestEdition']
+        }
+      }
+    }
+  }
+  EditionOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        issued_on: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.Edition']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
         }
       }
     }

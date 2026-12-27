@@ -78,6 +78,12 @@ model Edition {
   @doc("紙面の日付。日本時間")
   issued_on: plainDate;
 
+  @doc("1つ前の紙面の日付。紙面のない日は飛ばす。null は前の紙面がない")
+  previous_issued_on: plainDate | null;
+
+  @doc("1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない")
+  next_issued_on: plainDate | null;
+
   @doc("載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順")
   topics: EditionTopic[];
 }
@@ -86,6 +92,24 @@ model Edition {
 model LatestEdition {
   @doc("組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない")
   edition: Edition | null;
+}
+
+@extension("additionalProperties", false)
+model EditionSummary {
+  @doc("紙面の日付。日本時間")
+  issued_on: plainDate;
+
+  @doc("先頭の話題の見出し。null は話題がない")
+  headline: string | null;
+}
+
+@extension("additionalProperties", false)
+model EditionList {
+  @doc("組み終えた紙面。issued_on の新しい順。50件まで")
+  editions: EditionSummary[];
+
+  @doc("続きを読むときに cursor に渡す値。null は続きがない")
+  next_cursor: string | null;
 }
 
 @tag("Article")
@@ -121,8 +145,20 @@ interface ThumbnailOperations {
 }
 
 @tag("Article")
-@route("/api/v1/article/edition")
+@route("/api/v1/article/editions")
 interface EditionOperations {
   @get
-  show(): LatestEdition;
+  index(
+    @doc("前の応答の next_cursor。省略すると先頭から返す")
+    @query
+    cursor?: string,
+  ): EditionList | Common.BadRequest;
+
+  @route("/latest")
+  @get
+  latest(): LatestEdition;
+
+  @doc("404 は、組み終えた紙面がない日付のとき")
+  @get
+  show(@path issued_on: plainDate): Edition | Common.NotFound;
 }

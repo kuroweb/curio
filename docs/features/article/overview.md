@@ -32,6 +32,7 @@ flowchart LR
 
 - [今日](#今日)
 - [紙面の構成](edition.md#紙面の構成)
+- [過去の紙面](edition.md#過去の紙面)
 - [組む時刻](edition.md#組む時刻)
 - [候補](edition.md#候補)
 - [LLM の呼び出し](edition.md#llm-の呼び出し)
@@ -82,6 +83,8 @@ flowchart LR
 | 画面 | パス | 役割 |
 | --- | --- | --- |
 | 今日 | `/` | 最新の紙面を読む |
+| 過去の紙面 | `/article/edition` | 組み終えた紙面を日付の新しい順に並べる |
+| 日付ごとの紙面 | `/article/edition/<日付>` | その日の紙面を読む。前後の紙面へ移る |
 | すべての記事 | `/article` | 集めた記事を新着順に読む。情報源と未読で絞り込む |
 
 ## 画面遷移図
@@ -91,6 +94,8 @@ flowchart LR
     header(["ヘッダー"])
     today["今日"]
     all["すべての記事"]
+    archive["過去の紙面"]
+    past["日付ごとの紙面"]
     page(["元のページ"])
     source(["情報源"])
     new(["情報源の登録"])
@@ -98,6 +103,13 @@ flowchart LR
     header -->|"「すべての記事」"| all
     today -->|"読み終わったとき「ほかの未読の記事」、話題がないとき「すべての記事を見る」"| all
     today -->|"記事"| page
+    today -->|"「過去の紙面」"| archive
+    today -->|"前の紙面の日付"| past
+    archive -->|"日付と見出し"| past
+    past -->|"前後の紙面の日付"| past
+    past -->|"「過去の紙面」"| archive
+    past -->|"記事"| page
+    past -->|"読み終わったとき「ほかの未読の記事」"| all
     all -->|"記事"| page
     today -->|"話題がないとき「情報源の取得の状況を見る」"| source
     all -->|"記事がないとき「情報源の取得の状況を見る」"| source
@@ -118,9 +130,11 @@ flowchart LR
 
 | API | 役割 |
 | --- | --- |
-| [`GET /api/v1/article/edition`](../../development/api/schema/README.md#get-apiv1articleedition) | 「今日」で、最新の紙面を読む |
+| [`GET /api/v1/article/editions/latest`](../../development/api/schema/README.md#get-apiv1articleeditionslatest) | 「今日」で、最新の紙面を読む |
+| [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「過去の紙面」で、紙面の日付と先頭の見出しを50件ずつ読む |
+| [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
-| [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | 「今日」と「すべての記事」で、サムネイルを読む |
+| [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | 「今日」、過去の紙面、「すべての記事」で、サムネイルを読む |
 | [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
 
 ## テーブル一覧

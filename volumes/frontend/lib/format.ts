@@ -13,8 +13,10 @@ export function formatDate(value: string): string {
 }
 
 export function formatDay(date: string): string {
+  const sameYear = date.startsWith(`${new Date().getFullYear()}-`)
   return new Date(date).toLocaleDateString('ja-JP', {
     timeZone: 'UTC',
+    ...(!sameYear && { year: 'numeric' }),
     month: 'long',
     day: 'numeric',
     weekday: 'short',

@@ -9,14 +9,19 @@ class Edition < ApplicationRecord
   enum :status, { composing: "composing", published: "published", not_configured: "not_configured",
                   failed: "failed" }, scopes: false
 
+  scope :published, -> { where(status: :published) }
   scope :newest_first, -> { order(issued_on: :desc) }
 
   def self.today
     Time.current.in_time_zone(TIME_ZONE).to_date
   end
 
-  def self.latest_published
-    newest_first.find_by(status: :published)
+  def previous_issued_on
+    self.class.published.where(issued_on: ...issued_on).maximum(:issued_on)
+  end
+
+  def next_issued_on
+    self.class.published.where(issued_on: (issued_on + 1)..).minimum(:issued_on)
   end
 
   # その日の間は、組み終えた紙面も、あきらめた結果も変えない。

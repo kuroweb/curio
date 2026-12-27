@@ -2,6 +2,7 @@ import type { components } from '@/types/api-schema'
 
 type Article = components['schemas']['Article.Article']
 type EditionTopic = components['schemas']['Article.EditionTopic']
+type Edition = components['schemas']['Article.Edition']
 
 export function article(id: number, attributes: Partial<Article> = {}): Article {
   return {
@@ -30,6 +31,16 @@ export function topic(
     summary: `要約${id}`,
     reason: `理由${id}`,
     articles,
+    ...attributes,
+  }
+}
+
+export function edition(topics: EditionTopic[], attributes: Partial<Edition> = {}): Edition {
+  return {
+    issued_on: '2026-01-02',
+    previous_issued_on: null,
+    next_issued_on: null,
+    topics,
     ...attributes,
   }
 }

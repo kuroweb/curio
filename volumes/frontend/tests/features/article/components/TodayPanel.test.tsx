@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { TodayPanel } from '@/features/article/components/TodayPanel'
+import { formatDay } from '@/lib/format'
 
-import { apiError, article, topic } from '../articles'
+import { apiError, article, edition, topic } from '../articles'
 
 interface Stub {
   topics?: ReturnType<typeof topic>[] | null
@@ -13,11 +14,11 @@ interface Stub {
 }
 
 function stubApi({ topics = null, sources = [], react = () => Response.json({}) }: Stub) {
-  const edition = topics && { issued_on: '2026-01-02', topics }
+  const latest = topics && edition(topics, { previous_issued_on: '2025-12-30' })
   const fetchMock = vi.fn<typeof fetch>(async (path, init) => {
     if (init?.method === 'POST') return react()
     if (path === '/api/v1/source/sources') return Response.json({ sources })
-    return Response.json({ edition })
+    return Response.json({ edition: latest })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -51,9 +52,25 @@ describe('TodayPanel', () => {
     expect(
       within(screen.getByRole('region', { name: '短信' })).getByText('見出し3'),
     ).toBeInTheDocument()
-    expect(screen.getByText('1月2日(金)')).toHaveAttribute('datetime', '2026-01-02')
+    expect(screen.getByText(formatDay('2026-01-02'))).toHaveAttribute('datetime', '2026-01-02')
     expect(screen.getByText('残り 2件')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '1')
+  })
+
+  it('前の紙面と、過去の紙面の一覧へ移れ、後の紙面へのリンクを出さないこと', async () => {
+    stubApi({ topics: [topic(1, [article(1)])] })
+
+    render(<TodayPanel />)
+
+    expect(await screen.findByRole('link', { name: '過去の紙面' })).toHaveAttribute(
+      'href',
+      '/article/edition',
+    )
+    expect(screen.getByRole('link', { name: /前の紙面/ })).toHaveAttribute(
+      'href',
+      '/article/edition/2025-12-30',
+    )
+    expect(screen.queryByRole('link', { name: /次の紙面/ })).not.toBeInTheDocument()
   })
 
   it('一面がなければ、一面の枠を出さないこと', async () => {
@@ -142,7 +159,7 @@ describe('TodayPanel', () => {
     render(<TodayPanel />)
 
     expect(await screen.findByText('この日の話題はありません')).toBeInTheDocument()
-    expect(screen.getByText('1月2日(金)')).toBeInTheDocument()
+    expect(screen.getByText(formatDay('2026-01-02'))).toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
