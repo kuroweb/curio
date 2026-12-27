@@ -26,6 +26,7 @@ LLM の呼び出しの1回ごとの記録
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | llm_calls_created_at_not_null | n | NOT NULL created_at |
+| llm_calls_edition_id_required_for_edition | CHECK | CHECK ((((purpose)::text <> 'edition'::text) OR (edition_id IS NOT NULL))) |
 | llm_calls_id_not_null | n | NOT NULL id |
 | llm_calls_model_not_null | n | NOT NULL model |
 | llm_calls_prompt_version_not_null | n | NOT NULL prompt_version |

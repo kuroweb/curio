@@ -6,5 +6,7 @@ class AddPurposeToLlmCalls < ActiveRecord::Migration[8.1]
     change_column_comment :llm_calls, :edition_id, from: "組もうとした紙面", to: "組もうとした紙面。NULL は紙面を組む呼び出しではない"
     change_column_comment :llm_calls, :error, from: "紙面にできなかった理由。NULL は失敗していない",
                                               to: "結果を使えなかった理由。NULL は失敗していない"
+    add_check_constraint :llm_calls, "purpose <> 'edition' OR edition_id IS NOT NULL",
+                         name: "llm_calls_edition_id_required_for_edition"
   end
 end

@@ -6,6 +6,7 @@ RSpec.describe LlmCall do
 
     expect(edition.llm_calls.create!(attributes).purpose).to eq("edition")
     expect(described_class.new(attributes)).not_to be_valid
+    expect { described_class.new(attributes).save!(validate: false) }.to raise_error(ActiveRecord::CheckViolation)
   end
 
   it "紙面を組む以外の呼び出しは、紙面がなくても保存できること" do

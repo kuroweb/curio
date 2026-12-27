@@ -154,6 +154,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_200001) do
     t.datetime "updated_at", null: false
     t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り"
     t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
+    t.check_constraint "purpose::text <> 'edition'::text OR edition_id IS NOT NULL", name: "llm_calls_edition_id_required_for_edition"
   end
 
   create_table "reactions", comment: "記事への反応の1回ごとの記録。上書きせずに追記する", force: :cascade do |t|
