@@ -11,9 +11,7 @@ class Article
       CONTAINERS = %w[div section article main].freeze
       # th がない表と、段落などが入った表は、レイアウトに使われている。
       DATA_TABLE = "self::table[.//th and not(.//p or .//li or .//pre or .//table)]".freeze
-      # 節ごとに包んだページで、後ろにほかの節が続く要素。
-      SECTION = "ancestor-or-self::section/following-sibling::section | " \
-                "self::div/following-sibling::div[1][*[1][contains('#{HEADINGS.join(' ')}', name())]]".freeze
+      HEADED_DIV = "self::div/following-sibling::div[1][*[1][contains('#{HEADINGS.join(' ')}', name())]]".freeze
       MAX_LINK_RATIO = 0.7
       MIN_MAIN_RATIO = 0.75
 
@@ -112,7 +110,13 @@ class Article
       def main_node(blocks)
         minimum = blocks.sum(&:length) * MIN_MAIN_RATIO
         large = blocks_by_container(blocks).select { |_, inside| inside.many? && inside.sum(&:length) >= minimum }
-        large.keys.reject { |node| node.at_xpath(SECTION) }.max_by { |node| node.ancestors.size }
+        large.keys.reject { |node| section?(node) }.max_by { |node| node.ancestors.size }
+      end
+
+      # 節ごとに包んだページの1つの節。本文の外の section は、レイアウトに使われている。
+      def section?(node)
+        inside = [node, *node.ancestors.take_while { |parent| @bodies.exclude?(parent) }]
+        inside.any? { |part| part.at_xpath("self::section/following-sibling::section") } || node.at_xpath(HEADED_DIV)
       end
 
       def blocks_by_container(blocks)
@@ -125,10 +129,7 @@ class Article
       def without_empty_headings(blocks)
         blocks.reverse.each_with_object([]) do |block, kept|
           level = block.heading_level
-          following = kept.last
-          next if level && (following.nil? || following.heading_level&.<=(level))
-
-          kept << block
+          kept << block unless level && (kept.empty? || kept.last.heading_level&.<=(level))
         end.reverse
       end
     end
