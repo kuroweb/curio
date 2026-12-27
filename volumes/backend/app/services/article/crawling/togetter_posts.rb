@@ -12,8 +12,16 @@ class Article
         return if html.css(POSTS).empty?
 
         url = InlineHtml.url(html.at_css(NEXT)&.[]("href"), base:)
-        url if url && url[/[?&]page=(\d+)/, 1].to_i.between?(2, MAX_PAGES) && URI(url).host == URI(base).host
+        return if url.nil? || URI(url).host != URI(base).host
+
+        # 前のページを指していると、読み終わらなくなる。
+        url if page_number(url).between?(page_number(base) + 1, MAX_PAGES)
       end
+
+      def self.page_number(url)
+        (url[/[?&]page=(\d+)/, 1] || 1).to_i
+      end
+      private_class_method :page_number
 
       def self.call(...)
         new(...).call
@@ -39,7 +47,8 @@ class Article
       def quote(post)
         text = post.at_css(".tweet")
         # 投稿の改行は、br ではなく改行の文字で書かれている。
-        text.xpath(".//text()").each { |node| node.replace(ERB::Util.h(node.text.strip).gsub(/\s*\n\s*/, "<br>")) }
+        text.xpath(".//text()[normalize-space()]")
+            .each { |node| node.replace(ERB::Util.h(node.text).gsub(/\s*\n\s*/, "<br>")) }
         photos = post.css(".list_photo img").to_html
         body = "<p>#{text.inner_html}</p>#{photos}#{author(post)}#{posted(post)}"
         "<blockquote class=\"twitter-tweet\">#{body}</blockquote>"

@@ -7,7 +7,9 @@ RSpec.describe Article::Crawling::TogetterPosts do
         <div class="list_box type_tweet"><span class="name"><a class="user_link" href="https://x.com/a"><img data-s="0">
           <strong>名前</strong><span class="status_name">@a_1</span></a></span>
           <p class="tweet"><span>1行目
-        2行目 &lt;b&gt;</span></p>
+        see <a href="https://t.co/a">a</a> now
+        <a href="https://t.co/b">b</a> &lt;b&gt;</span>
+          </p>
           <span class="status"><a class="link" href="https://x.com/a_1/status/1">2026-12-25 01:30:52</a></span>
           <figure class="list_photo"><img data-s="1" src="p.gif"></figure></div>
         <div class="list_box type_url"><a class="user_link"><strong>名前</strong></a><p class="emj">紹介の文</p></div>
@@ -25,7 +27,8 @@ RSpec.describe Article::Crawling::TogetterPosts do
 
     expect(Article::Crawling::BodyHtml.call(root, base: "https://togetter.com/li/1"))
       .to eq('<article><header><strong>名前</strong> <a href="https://x.com/a_1">@a_1</a> ' \
-             '<a href="https://x.com/a_1/status/1">2026-12-25 01:30:52</a></header><p>1行目<br>2行目 &lt;b&gt;</p>' \
+             '<a href="https://x.com/a_1/status/1">2026-12-25 01:30:52</a></header>' \
+             '<p>1行目<br>see <a href="https://t.co/a">a</a> now<br><a href="https://t.co/b">b</a> &lt;b&gt;</p>' \
              '<figure><img src="https://pbs.twimg.com/media/Abc-1.jpg:medium" alt=""></figure></article>')
   end
 
@@ -33,6 +36,8 @@ RSpec.describe Article::Crawling::TogetterPosts do
     expect(next_url(html)).to eq("https://togetter.com/li/1?page=2")
     expect(next_url(html.sub("page=2", "page=6"))).to be_nil
     expect(next_url(html, base: "https://example.com/")).to be_nil
+    expect(next_url(html, base: "https://togetter.com/li/1?page=2")).to be_nil
+    expect(next_url(html, base: "https://togetter.com/li/1?page=3")).to be_nil
     expect(next_url('<link rel="next" href="/li/1?page=2"><p>文</p>')).to be_nil
   end
 
