@@ -40,6 +40,7 @@ flowchart LR
 - [回数の上限](edition.md#回数の上限)
 - [組めないとき](edition.md#組めないとき)
 - [すべての記事](#すべての記事)
+- [言葉で探す](#言葉で探す)
 - [あとで読む](#あとで読む)
 - [既読](#既読)
 - [キーボードの操作](#キーボードの操作)
@@ -68,6 +69,7 @@ flowchart LR
 - 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
 - 続きは、最後に表示した記事の位置から読む。読み進める間に記事が増えても、抜けや重なりが出ないようにするためである。
 
+
 ### あとで読む
 
 - しおりの印を押すと、記事を取っておく。もう一度押すと外す。「すべての記事」と、紙面の話題で押せる。話題では、代表の記事を取っておく。
@@ -77,6 +79,17 @@ flowchart LR
 - 取っておいた記事も、[情報源の削除](../source/overview.md#情報源の削除)では残さない。
 - 「あとで読む」で外した記事は、読み直すまで一覧に残る。押し間違えても、その場で入れ直せる。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
+
+### 言葉で探す
+
+- 「すべての記事」の検索欄に言葉を入れ、Enter か「検索」を押す。情報源と未読での絞り込み、続きの読み込みと組み合わせられる。
+- 題名、冒頭の文章、本文のどれかに含む記事を返す。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
+- 英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。
+- 日本語は、語の途中からでも一致する。英数字は、単語の先頭からの一致だけを数える。「ai」で「said」や「available」を拾わないためである。「rail」は「rails」に一致し、「sql」は「postgresql」に一致しない。
+- 題名、冒頭の文章、本文をつなげて変えた、検索用のテキストを `article_search_texts` に持ち、PostgreSQL の `pg_trgm` の索引で探す。索引は3文字からしか効かないので、日本語の1文字を2つに増やして、2文字の言葉でも効かせる。探す言葉も同じ決まりで変えるので、決まりを変えるときは、すべての記事の検索用のテキストを作り直す。
+- 日本語の1文字だけの言葉と、記号だけの言葉には索引が効かず、すべての記事を読むので遅い。
+- 先に新しい記事の一部だけを順に調べ、1ページに足りなければ、索引ですべての記事から探す。索引は言葉を含む記事をすべて読むので、多くの記事が含む言葉では遅いためである。
+- 検索用のテキストは、情報源の取得と記事のページの取得が、記事と同じトランザクションで書く。まだない記事には、worker が毎分500件ずつ作る。それまでは、その記事は言葉では見つからない。
 
 ### 既読
 
@@ -180,6 +193,7 @@ flowchart LR
 | --- | --- |
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
+| [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得と記事のページの取得が書く |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
@@ -195,6 +209,10 @@ erDiagram
     bigint id PK
   }
   article_contents {
+    bigint id PK
+    bigint article_id FK
+  }
+  article_search_texts {
     bigint id PK
     bigint article_id FK
   }
@@ -236,6 +254,7 @@ erDiagram
     bigint id PK
   }
   articles ||--o| article_contents : "has one"
+  articles ||--o| article_search_texts : "has one"
   articles ||--o| article_previews : "has one"
   articles ||--o| article_thumbnails : "has one"
   articles ||--o{ edition_articles : "has many"

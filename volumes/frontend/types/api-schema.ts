@@ -336,10 +336,6 @@ export interface components {
       issued_on: string
       /** @description 先頭の話題の見出し。null は話題がない */
       headline: string | null
-      /** @description 先頭の話題から5件まで。紙面の順。空は話題がない */
-      topics: components['schemas']['Article.EditionTopicSummary'][]
-      /** @description 先頭の話題の代表の記事。null は話題がない */
-      lead_article: components['schemas']['Article.Article'] | null
     }
     'Article.EditionTopic': {
       /** Format: int64 */
@@ -353,13 +349,6 @@ export interface components {
       reason: string | null
       /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]
-    }
-    'Article.EditionTopicSummary': {
-      /** Format: int64 */
-      id: number
-      section: components['schemas']['Article.EditionSection']
-      /** @description LLM が書いた見出し */
-      headline: string
     }
     'Article.LatestEdition': {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
@@ -611,7 +600,7 @@ export interface operations {
         source_id?: number
         /** @description true は未読に絞る */
         unread?: boolean
-        /** @description 空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。空白だけなら絞り込まない */
+        /** @description 空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない */
         query?: string
         /** @description 前の応答の next_cursor。省略すると先頭から返す */
         cursor?: string

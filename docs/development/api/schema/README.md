@@ -11,7 +11,7 @@
 | ---- | ---------- | ----------- | -------- | ------ | ------- |
 | source_id | query | この情報源に載った記事に絞る | No | long | No |
 | unread | query | true は未読に絞る | No | boolean, <br>**Default:** false | No |
-| query | query | 空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。空白だけなら絞り込まない | No | string | No |
+| query | query | 空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
 | cursor | query | 前の応答の next_cursor。省略すると先頭から返す | No | string | No |
 
 #### Responses
@@ -361,8 +361,6 @@ front は一面、main は主な話題、brief は短信
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 紙面の日付。日本時間 | Yes |
 | headline | string or null | 先頭の話題の見出し。null は話題がない | Yes |
-| topics | [ [Article.EditionTopicSummary](#articleeditiontopicsummary-schema) ] | 先頭の話題から5件まで。紙面の順。空は話題がない | Yes |
-| lead_article | [Article.Article](#articlearticle-schema) or null | 先頭の話題の代表の記事。null は話題がない | Yes |
 
 #### Article.EditionTopic Schema
 
@@ -374,14 +372,6 @@ front は一面、main は主な話題、brief は短信
 | summary | string or null | LLM が書いた要約。null は短信 | Yes |
 | reason | string or null | LLM が書いた、重要と見た理由。null は短信 | Yes |
 | articles | [ [Article.Article](#articlearticle-schema) ] | 話題にまとめた記事。先頭が代表の記事で、1件以上ある | Yes |
-
-#### Article.EditionTopicSummary Schema
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| id | long |  | Yes |
-| section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
-| headline | string | LLM が書いた見出し | Yes |
 
 #### Article.LatestEdition Schema
 

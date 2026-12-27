@@ -107,27 +107,12 @@ model LatestEdition {
 }
 
 @extension("additionalProperties", false)
-model EditionTopicSummary {
-  id: int64;
-  section: EditionSection;
-
-  @doc("LLM が書いた見出し")
-  headline: string;
-}
-
-@extension("additionalProperties", false)
 model EditionSummary {
   @doc("紙面の日付。日本時間")
   issued_on: plainDate;
 
   @doc("先頭の話題の見出し。null は話題がない")
   headline: string | null;
-
-  @doc("先頭の話題から5件まで。紙面の順。空は話題がない")
-  topics: EditionTopicSummary[];
-
-  @doc("先頭の話題の代表の記事。null は話題がない")
-  lead_article: Article | null;
 }
 
 @extension("additionalProperties", false)
@@ -152,7 +137,7 @@ interface ArticleOperations {
     @query
     unread?: boolean = false,
 
-    @doc("空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。空白だけなら絞り込まない")
+    @doc("空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない")
     @maxLength(100)
     @query
     query?: string,
