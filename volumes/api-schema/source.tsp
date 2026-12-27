@@ -23,10 +23,16 @@ enum FetchMethod {
   hacker_news,
 }
 
-@doc("投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、\"\" で囲むと語の並び、語の前に - を付けると除外")
+@doc("投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、\"\" で囲むと語の並び、語の前に - を付けると除外")
 @minLength(1)
 @maxLength(200)
 scalar SearchQuery extends string;
+
+@doc("検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。検索語がなければ使わない")
+enum SearchAttribute {
+  title,
+  url,
+}
 
 @doc("投稿のポイントの下限")
 @minValue(1)
@@ -39,11 +45,14 @@ model Source {
   name: string;
   fetch_method: FetchMethod;
 
-  @doc("取得する URL。hacker_news では、検索語とポイントの下限から作る")
+  @doc("取得する URL。hacker_news では、検索の条件から作る")
   url: string;
 
   @doc("null は、rss か、検索語で絞らない hacker_news")
   search_query: SearchQuery | null;
+
+  @doc("rss では使わず、title を返す")
+  search_attribute: SearchAttribute;
 
   @doc("null は rss")
   min_points: MinPoints | null;
@@ -109,6 +118,9 @@ alias FetchTarget = {
   @doc("rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null = null;
 
+  @doc("rss では指定できない。hacker_news で省略すると title")
+  search_attribute?: SearchAttribute;
+
   @doc("hacker_news では必須。rss では指定できない")
   min_points?: MinPoints;
 };
@@ -129,7 +141,7 @@ model CreateSourceRequest {
   read_article_pages?: boolean;
 }
 
-@doc("省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する")
+@doc("省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消してすぐに取得する")
 @extension("additionalProperties", false)
 model UpdateSourceRequest {
   name?: SourceName;
@@ -139,6 +151,9 @@ model UpdateSourceRequest {
 
   @doc("rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null;
+
+  @doc("rss では指定できない")
+  search_attribute?: SearchAttribute;
 
   @doc("rss では指定できない")
   min_points?: MinPoints;
@@ -159,7 +174,7 @@ model UpdateSourceRequest {
 model TrialFetch {
   id: int64;
 
-  @doc("取得する URL。hacker_news では、検索語とポイントの下限から作る")
+  @doc("取得する URL。hacker_news では、検索の条件から作る")
   url: string;
 
   @doc("null は終わっていない")
@@ -189,7 +204,7 @@ interface SourceOperations {
   @get
   show(@path id: int64): Source | Common.NotFound;
 
-  @doc("409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき")
+  @doc("409 は同じ URL か、同じ検索の条件が登録済みのとき")
   @post
   create(@body body: CreateSourceRequest):
     | {
@@ -199,7 +214,7 @@ interface SourceOperations {
     | Common.BadRequest
     | Common.Conflict;
 
-  @doc("409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき")
+  @doc("409 は同じ URL か、同じ検索の条件が登録済みのとき")
   @patch(#{ implicitOptionality: false })
   update(@path id: int64, @body body: UpdateSourceRequest):
     | Source

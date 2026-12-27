@@ -326,7 +326,7 @@ paths:
         - Source
     post:
       operationId: SourceOperations_create
-      description: 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
+      description: 409 は同じ URL か、同じ検索の条件が登録済みのとき
       parameters: []
       responses:
         '201':
@@ -382,7 +382,7 @@ paths:
         - Source
     patch:
       operationId: SourceOperations_update
-      description: 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
+      description: 409 は同じ URL か、同じ検索の条件が登録済みのとき
       parameters:
         - name: id
           in: path
@@ -1027,6 +1027,10 @@ components:
           nullable: true
           description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
           default: null
+        search_attribute:
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchAttribute'
+          description: rss では指定できない。hacker_news で省略すると title
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
@@ -1064,6 +1068,10 @@ components:
           nullable: true
           description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
           default: null
+        search_attribute:
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchAttribute'
+          description: rss では指定できない。hacker_news で省略すると title
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
@@ -1106,11 +1114,17 @@ components:
       minimum: 1
       maximum: 10000
       description: 投稿のポイントの下限
+    Source.SearchAttribute:
+      type: string
+      enum:
+        - title
+        - url
+      description: 検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。検索語がなければ使わない
     Source.SearchQuery:
       type: string
       minLength: 1
       maxLength: 200
-      description: 投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外
+      description: 投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外
     Source.Source:
       type: object
       required:
@@ -1119,6 +1133,7 @@ components:
         - fetch_method
         - url
         - search_query
+        - search_attribute
         - min_points
         - fetch_interval_minutes
         - enabled
@@ -1141,13 +1156,17 @@ components:
           $ref: '#/components/schemas/Source.FetchMethod'
         url:
           type: string
-          description: 取得する URL。hacker_news では、検索語とポイントの下限から作る
+          description: 取得する URL。hacker_news では、検索の条件から作る
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
           description: null は、rss か、検索語で絞らない hacker_news
+        search_attribute:
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchAttribute'
+          description: rss では使わず、title を返す
         min_points:
           type: integer
           allOf:
@@ -1230,7 +1249,7 @@ components:
           format: int64
         url:
           type: string
-          description: 取得する URL。hacker_news では、検索語とポイントの下限から作る
+          description: 取得する URL。hacker_news では、検索の条件から作る
         finished_at:
           type: string
           format: date-time
@@ -1267,6 +1286,10 @@ components:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
           description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+        search_attribute:
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchAttribute'
+          description: rss では指定できない
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
@@ -1283,7 +1306,7 @@ components:
         read_article_pages:
           type: boolean
           description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
-      description: 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する
+      description: 省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消してすぐに取得する
       additionalProperties: false
     Status.DatabaseState:
       type: string

@@ -11,6 +11,24 @@ RSpec.describe Source::FetchTarget do
     expect(query_of(target)).to include("query" => "ruby C++", "tags" => "story", "numericFilters" => "points>=50")
   end
 
+  it "検索語を、題名の代わりにリンク先の URL から探せること" do
+    title = described_class.call("hacker_news", search_query: "example.com", min_points: 30)
+    url = described_class.call("hacker_news", search_query: "example.com", search_attribute: "url", min_points: 30)
+
+    expect(title[:search_attribute]).to eq("title")
+    expect(query_of(title)).to include("restrictSearchableAttributes" => "title")
+    expect(url[:search_attribute]).to eq("url")
+    expect(query_of(url)).to include("restrictSearchableAttributes" => "url")
+  end
+
+  it "検索語がなければ、探す場所が違っても同じ URL にすること" do
+    urls = %w[title url].map do |search_attribute|
+      described_class.call("hacker_news", search_attribute:, min_points: 30)[:url]
+    end
+
+    expect(urls.uniq.size).to eq(1)
+  end
+
   it "検索語がなければ、ポイントの下限だけで絞ること" do
     target = described_class.call("hacker_news", min_points: 300)
 
@@ -25,6 +43,7 @@ RSpec.describe Source::FetchTarget do
     [{ min_points: "10" }, /ポイントの下限/],
     [{ min_points: 10, search_query: " " }, /検索語を入力/],
     [{ min_points: 10, search_query: "a" * 201 }, /200文字以内/],
+    [{ min_points: 10, search_attribute: "author" }, /検索語を探す場所/],
     [{ min_points: 10, url: "https://example.com" }, /URL を指定できません/]
   ].each do |attributes, message|
     it "#{attributes.inspect.truncate(60)} は受け付けないこと" do

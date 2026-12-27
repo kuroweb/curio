@@ -39,13 +39,15 @@ RSpec.describe "/api/v1/source/sources", type: :request do
     end
 
     it "Hacker News を登録し、同じ条件には 409 を返すこと" do
-      hacker_news = { name: "HN", fetch_method: "hacker_news", search_query: "ruby", min_points: 10 }
+      hacker_news = { name: "HN", fetch_method: "hacker_news", search_query: "ruby", search_attribute: "url",
+                      min_points: 10 }
 
       post "/api/v1/source/sources", params: hacker_news, headers:, as: :json
 
       assert_schema_conform(201)
       expect(response.parsed_body).to include("fetch_method" => "hacker_news", "search_query" => "ruby",
-                                              "min_points" => 10, "read_article_pages" => false)
+                                              "search_attribute" => "url", "min_points" => 10,
+                                              "read_article_pages" => false)
 
       post "/api/v1/source/sources", params: hacker_news, headers:, as: :json
 

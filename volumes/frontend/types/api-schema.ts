@@ -179,7 +179,7 @@ export interface paths {
     }
     get: operations['SourceOperations_index']
     put?: never
-    /** @description 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき */
+    /** @description 409 は同じ URL か、同じ検索の条件が登録済みのとき */
     post: operations['SourceOperations_create']
     delete?: never
     options?: never
@@ -201,7 +201,7 @@ export interface paths {
     delete: operations['SourceOperations_delete']
     options?: never
     head?: never
-    /** @description 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき */
+    /** @description 409 は同じ URL か、同じ検索の条件が登録済みのとき */
     patch: operations['SourceOperations_update']
     trace?: never
   }
@@ -500,6 +500,8 @@ export interface components {
        * @default null
        */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description rss では指定できない。hacker_news で省略すると title */
+      search_attribute?: components['schemas']['Source.SearchAttribute']
       /** @description hacker_news では必須。rss では指定できない */
       min_points?: components['schemas']['Source.MinPoints']
       /**
@@ -523,6 +525,8 @@ export interface components {
        * @default null
        */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description rss では指定できない。hacker_news で省略すると title */
+      search_attribute?: components['schemas']['Source.SearchAttribute']
       /** @description hacker_news では必須。rss では指定できない */
       min_points?: components['schemas']['Source.MinPoints']
     }
@@ -555,17 +559,24 @@ export interface components {
      * @description 投稿のポイントの下限
      */
     'Source.MinPoints': number
-    /** @description 投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外 */
+    /**
+     * @description 検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。検索語がなければ使わない
+     * @enum {string}
+     */
+    'Source.SearchAttribute': 'title' | 'url'
+    /** @description 投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外 */
     'Source.SearchQuery': string
     'Source.Source': {
       /** Format: int64 */
       id: number
       name: string
       fetch_method: components['schemas']['Source.FetchMethod']
-      /** @description 取得する URL。hacker_news では、検索語とポイントの下限から作る */
+      /** @description 取得する URL。hacker_news では、検索の条件から作る */
       url: string
       /** @description null は、rss か、検索語で絞らない hacker_news */
       search_query: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description rss では使わず、title を返す */
+      search_attribute: components['schemas']['Source.SearchAttribute']
       /** @description null は rss */
       min_points: (number & components['schemas']['Source.MinPoints']) | null
       /**
@@ -619,7 +630,7 @@ export interface components {
     'Source.TrialFetch': {
       /** Format: int64 */
       id: number
-      /** @description 取得する URL。hacker_news では、検索語とポイントの下限から作る */
+      /** @description 取得する URL。hacker_news では、検索の条件から作る */
       url: string
       /**
        * Format: date-time
@@ -636,13 +647,15 @@ export interface components {
       /** @description 失敗した理由。null は失敗していない */
       error: string | null
     }
-    /** @description 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する */
+    /** @description 省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消してすぐに取得する */
     'Source.UpdateSourceRequest': {
       name?: components['schemas']['Source.SourceName']
       /** @description hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
       /** @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 */
       search_query?: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description rss では指定できない */
+      search_attribute?: components['schemas']['Source.SearchAttribute']
       /** @description rss では指定できない */
       min_points?: components['schemas']['Source.MinPoints']
       /**

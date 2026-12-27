@@ -15,6 +15,7 @@ const SOURCE: Source = {
   fetch_method: 'rss',
   url: 'https://example.com/feed',
   search_query: null,
+  search_attribute: 'title',
   min_points: null,
   fetch_interval_minutes: null,
   enabled: true,

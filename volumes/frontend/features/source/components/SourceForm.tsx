@@ -27,7 +27,7 @@ import { FETCH_METHOD_LABELS, formatInterval } from '../lib/format'
 
 import { TrialFetchPanel } from './TrialFetchPanel'
 
-import type { FetchMethod, Source } from '../api/types'
+import type { FetchMethod, SearchAttribute, Source } from '../api/types'
 
 const INTERVAL_OPTIONS = [30, 60, 120, 180, 360, 720, 1440]
 const MIN_POINTS_LIMIT = 10_000
@@ -37,6 +37,7 @@ interface FormValues {
   fetchMethod: FetchMethod
   url: string
   searchQuery: string
+  searchAttribute: SearchAttribute
   minPoints: number | string
   interval: string
   readArticlePages: boolean
@@ -51,6 +52,7 @@ function initialValues(source?: Source): FormValues {
     fetchMethod: source?.fetchMethod ?? 'rss',
     url: source?.fetchMethod === 'rss' ? source.url : '',
     searchQuery: source?.searchQuery ?? '',
+    searchAttribute: source?.searchAttribute ?? 'title',
     minPoints: source?.minPoints ?? '',
     interval: source?.fetchIntervalMinutes?.toString() ?? '',
     readArticlePages: source?.readArticlePages ?? true,
@@ -73,9 +75,9 @@ function validateMinPoints(minPoints: number | string): string | null {
     : `1から${MIN_POINTS_LIMIT}までの整数を入力してください`
 }
 
-function fetchTarget({ fetchMethod, url, searchQuery, minPoints }: FormValues) {
+function fetchTarget({ fetchMethod, url, searchQuery, searchAttribute, minPoints }: FormValues) {
   if (fetchMethod === 'rss') return { url: url.trim() }
-  return { searchQuery: searchQuery.trim() || null, minPoints: Number(minPoints) }
+  return { searchQuery: searchQuery.trim() || null, searchAttribute, minPoints: Number(minPoints) }
 }
 
 export function SourceForm({ source }: { source?: Source }) {
@@ -180,10 +182,18 @@ export function SourceForm({ source }: { source?: Source }) {
           <>
             <TextInput
               label='検索語'
-              description='空にすると、検索語で絞りません。空白で区切った語をすべて題名に含む投稿を集めます。'
+              description='空にすると、検索語で絞りません。空白で区切った語をすべて含む投稿を集めます。'
               maxLength={200}
               autoComplete='off'
               {...form.getInputProps('searchQuery')}
+            />
+            <NativeSelect
+              label='検索語を探す場所'
+              data={[
+                { value: 'title', label: '投稿の題名' },
+                { value: 'url', label: 'リンク先の URL' },
+              ]}
+              {...form.getInputProps('searchAttribute')}
             />
             <NumberInput
               label='ポイントの下限'
