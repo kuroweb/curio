@@ -91,6 +91,33 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
                                                    page_body_html: "<p>#{'本文' * 30}</p>")
   end
 
+  context "すでに読んだページの読み直しを頼まれたとき" do
+    before do
+      preview.update!(reread_requested: true, page_read_at: now - 1.day, excerpt: "冒頭", image_url:, next_fetch_at: nil)
+      ArticleContent.create!(article:, page_body: "前の本文", page_readable_body: "前の本文")
+    end
+
+    it "画面に出す本文の HTML だけを入れ、LLM に渡す本文、冒頭の文章、公開日時を変えず、画像を取りに行かないこと" do
+      stub_page(body: %(<meta property="article:published_time" content="2026-05-20">#{html}),
+                headers: { "Content-Type" => "text/html" })
+
+      expect { described_class.perform_now(preview.id) }
+        .not_to(change { [article.reload.attributes, SolidQueue::Job.count] })
+      expect(ArticleContent.sole).to have_attributes(page_body: "前の本文", page_readable_body: "前の本文",
+                                                     page_body_html: "<p>#{'本文' * 30}</p>")
+      expect(preview.reload).to have_attributes(reread_requested: false, excerpt: "冒頭", image_url:, next_fetch_at: nil)
+    end
+
+    it "取れなければ、前の本文を残してあきらめること" do
+      stub_page(status: 404)
+
+      described_class.perform_now(preview.id)
+
+      expect(ArticleContent.sole).to have_attributes(page_body: "前の本文", page_body_html: nil)
+      expect(preview.reload).to have_attributes(reread_requested: false, last_error: /HTTP 404/, next_fetch_at: nil)
+    end
+  end
+
   context "続きのページがあるとき" do
     let(:next_page_url) { "https://togetter.com/li/1?page=2" }
 
@@ -121,6 +148,21 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
       expect(ArticleContent.sole.page_body).to eq("一" * 40)
       expect(ArticleContent.sole.page_body_html).to match(%r{<p>一{40}</p></article><article>.*<p>二{40}</p></article>\z})
       expect(ArticleThumbnail.count).to eq(1)
+    end
+
+    it "読み直しでは、続きのページを足し終えても、画像を取りに行かないこと" do
+      preview.update!(page_read_at: now, image_url:, reread_requested: true)
+      ArticleContent.create!(article:, page_body: "前の本文")
+      stub_page(matome_page("一" * 40, next_page: 2))
+      stub_request(:get, next_page_url).to_return(matome_page("二" * 40))
+
+      described_class.perform_now(preview.id)
+      expect(preview.reload).to have_attributes(reread_requested: true, next_page_url:, next_fetch_at: now)
+
+      open_sites
+      described_class.perform_now(preview.id)
+      expect(preview.reload).to have_attributes(reread_requested: false, next_page_url: nil, next_fetch_at: nil)
+      expect(ArticleContent.sole).to have_attributes(page_body: "前の本文", page_body_html: /一{40}.*二{40}/)
     end
 
     it "続きのページが最初のページへリダイレクトされたら、そこで読み終えること" do
