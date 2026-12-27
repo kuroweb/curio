@@ -25,18 +25,17 @@ export function BriefList({ topics, onChange }: Props) {
 
   // 押したボタンは消えるので、キーボードの位置を足した短信の先頭に合わせる。
   useEffect(() => {
-    if (expanded) firstAddedRef.current?.focus({ preventScroll: true })
+    if (!expanded) return
+    firstAddedRef.current
+      ?.querySelector<HTMLElement>('[data-reading-item]')
+      ?.focus({ preventScroll: true })
   }, [expanded])
 
   return (
     <>
       <ul className={classes.grid}>
         {shown.map((topic, index) => (
-          <li
-            key={topic.id}
-            ref={index === INITIAL_COUNT ? firstAddedRef : undefined}
-            tabIndex={index === INITIAL_COUNT ? -1 : undefined}
-          >
+          <li key={topic.id} ref={index === INITIAL_COUNT ? firstAddedRef : undefined}>
             <TopicItem topic={topic} onChange={onChange} />
           </li>
         ))}

@@ -78,7 +78,7 @@ describe('TodayPanel', () => {
     expect(screen.queryByRole('link', { name: /次の紙面/ })).not.toBeInTheDocument()
   })
 
-  it('短信は10件まで出し、残りを開くと、足した先頭へ移ること', async () => {
+  it('短信は10件まで出し、残りを開くと、足した先頭へ移り、そこからキーで続けられること', async () => {
     const briefs = Array.from({ length: 12 }, (_, index) =>
       topic(index + 1, [article(index + 1)], { section: 'brief', summary: null, reason: null }),
     )
@@ -91,7 +91,11 @@ describe('TodayPanel', () => {
     await userEvent.click(section.getByRole('button', { name: '残り2件の短信を見る' }))
 
     expect(section.getAllByRole('article')).toHaveLength(12)
-    expect(section.getAllByRole('listitem')[10]).toHaveFocus()
+    expect(section.getAllByRole('article')[10]).toHaveFocus()
+    await userEvent.keyboard('m')
+    expect(section.getByRole('button', { name: '未読に戻す: 見出し11' })).toBeInTheDocument()
+    await userEvent.keyboard('j')
+    expect(section.getByRole('link', { name: /見出し12/ })).toHaveFocus()
     expect(section.queryByRole('button', { name: /短信を見る/ })).not.toBeInTheDocument()
   })
 
