@@ -13,5 +13,8 @@ class AddHackerNewsToSources < ActiveRecord::Migration[8.1]
                           to: "取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る"
     change_column_comment :sources, :read_article_pages,
                           from: "RSS で足りないときに、記事のページも読むか", to: "取得した応答で足りないときに、記事のページも読むか"
+    change_column_comment :trial_fetches, :url,
+                          from: "取得する RSS か Atom の URL。フラグメントは除く",
+                          to: "取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る"
   end
 end
