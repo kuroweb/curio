@@ -1,0 +1,14 @@
+.label {
+  padding: 0;
+
+  &[data-active] {
+    color: var(--mantine-color-anchor);
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+}
