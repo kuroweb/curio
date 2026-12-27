@@ -1,5 +1,6 @@
 /* 切り替えと同じ行のボタンの下に、幅いっぱいに開く。 */
 .section {
+  order: 1;
   flex-basis: 100%;
   min-width: 0;
   padding: var(--mantine-spacing-md);

@@ -7,8 +7,15 @@
   &:not(:empty) {
     margin-bottom: var(--mantine-spacing-md);
   }
+
+  /* 読み上げのために空でも置いておくので、隙間が2つ分にならないようにする。 */
+  > [role='status']:empty {
+    margin-left: calc(var(--mantine-spacing-sm) * -1);
+  }
 }
 
+/* 理由は、切り替えとボタンの行の下に出す。 */
 .alert {
+  order: 1;
   flex-basis: 100%;
 }
