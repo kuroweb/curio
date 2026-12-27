@@ -361,6 +361,8 @@ front は一面、main は主な話題、brief は短信
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 紙面の日付。日本時間 | Yes |
 | headline | string or null | 先頭の話題の見出し。null は話題がない | Yes |
+| topics | [ [Article.EditionTopicSummary](#articleeditiontopicsummary-schema) ] | 先頭の話題から5件まで。紙面の順。空は話題がない | Yes |
+| lead_article | [Article.Article](#articlearticle-schema) or null | 先頭の話題の代表の記事。null は話題がない | Yes |
 
 #### Article.EditionTopic Schema
 
@@ -372,6 +374,14 @@ front は一面、main は主な話題、brief は短信
 | summary | string or null | LLM が書いた要約。null は短信 | Yes |
 | reason | string or null | LLM が書いた、重要と見た理由。null は短信 | Yes |
 | articles | [ [Article.Article](#articlearticle-schema) ] | 話題にまとめた記事。先頭が代表の記事で、1件以上ある | Yes |
+
+#### Article.EditionTopicSummary Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long |  | Yes |
+| section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
+| headline | string | LLM が書いた見出し | Yes |
 
 #### Article.LatestEdition Schema
 
