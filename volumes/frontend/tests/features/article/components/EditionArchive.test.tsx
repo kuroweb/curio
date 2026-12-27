@@ -50,6 +50,16 @@ describe('EditionArchive', () => {
     ).toHaveAttribute('href', '/article/edition/2025-12-31')
   })
 
+  it('先頭の話題の記事に画像がなければ、情報源の名前の枠を出すこと', async () => {
+    stubApi({ editions: [summary('2026-01-02', ['見出し1'])], next_cursor: null })
+
+    render(<EditionArchive />)
+
+    expect(
+      await screen.findByText('Ruby', { selector: '[aria-hidden=true] *' }),
+    ).toBeInTheDocument()
+  })
+
   it('続きを読み込み、足した紙面の先頭へ移ること', async () => {
     const urls = stubApi(
       { editions: [summary('2026-01-02', ['新しい'])], next_cursor: '2026-01-02' },

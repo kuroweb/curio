@@ -38,7 +38,6 @@
 
 .front {
   grid-template-areas:
-    'eyecatch'
     'heading'
     'text';
   grid-template-columns: minmax(0, 1fr);
@@ -48,19 +47,27 @@
     font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.4;
-  }
 
-  @media (min-width: $mantine-breakpoint-sm) {
-    grid-template-areas:
-      'heading eyecatch'
-      'text eyecatch';
-    grid-template-rows: auto 1fr;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
-    column-gap: var(--mantine-spacing-xl);
-
-    .headline {
+    @media (min-width: $mantine-breakpoint-sm) {
       font-size: 2rem;
       line-height: 1.35;
+    }
+  }
+
+  /* 画像は、読み込みに失敗して後から消えることもある。 */
+  &:has(> .eyecatch:not(:empty)) {
+    grid-template-areas:
+      'eyecatch'
+      'heading'
+      'text';
+
+    @media (min-width: $mantine-breakpoint-sm) {
+      grid-template-areas:
+        'heading eyecatch'
+        'text eyecatch';
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
+      column-gap: var(--mantine-spacing-xl);
     }
   }
 }
@@ -100,6 +107,10 @@
 
 .eyecatch {
   grid-area: eyecatch;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .text {
