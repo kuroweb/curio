@@ -66,6 +66,16 @@ RSpec.describe Article::Edition::Composer do
     expect(LlmCall.count).to eq(0)
   end
 
+  it "候補が1件だけの日も、短い紙面を組むこと" do
+    article = add_article
+    stub_llm(llm_result(edition_output(briefs: [edition_topic(article.id).slice(:headline, :article_ids)])))
+
+    described_class.call
+
+    expect(edition).to be_published
+    expect(edition.topics.sole).to have_attributes(section: "brief", articles: [article])
+  end
+
   it "トークンがなければ LLM を呼ばず、設定したあとに組むこと" do
     article = add_article
     stub_llm(llm_result(edition_output(dropped: [article.id])))

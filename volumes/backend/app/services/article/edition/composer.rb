@@ -19,7 +19,7 @@ class Article
         return if @edition.settled?
         return @edition.not_configured! unless Llm::Client.configured?
 
-        compose(CandidateSelector.call)
+        compose(CandidateSelector.call(@edition))
       end
 
       private
