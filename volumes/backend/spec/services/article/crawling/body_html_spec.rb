@@ -93,6 +93,7 @@ RSpec.describe Article::Crawling::BodyHtml do
     html = '<iframe src="https://embed.zenn.studio/mermaid#x" data-content="A%5B%22a%2Bb%22%5D%20--%3E%20B"></iframe>'
 
     expect(convert(html)).to eq('<pre><code data-language="mermaid">A["a+b"] --&gt; B</code></pre>')
+    expect(convert('<iframe src="https://embed.zenn.studio/mermaid#x"></iframe>')).to be_nil
   end
 
   it "X の埋め込みを、発言者、@ID、日時、本文の分かる形にすること" do
