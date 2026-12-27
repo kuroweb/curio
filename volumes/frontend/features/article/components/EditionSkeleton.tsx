@@ -9,7 +9,6 @@ export function EditionSkeleton() {
     <div role='status'>
       <VisuallyHidden>読み込み中</VisuallyHidden>
       <Stack gap={40} aria-hidden='true'>
-        <Skeleton height={8} />
         <div className={`${classes.body} ${classes.front}`}>
           <div className={classes.eyecatch}>
             <Skeleton height='auto' style={{ aspectRatio: '16 / 9' }} />
