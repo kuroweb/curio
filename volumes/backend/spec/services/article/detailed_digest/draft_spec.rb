@@ -15,6 +15,10 @@ RSpec.describe Article::DetailedDigest::Draft do
              terms: Array.new(3) { |n| { term: "語#{n}", description: "説明" } })
   end
 
+  it "新しいことが空なら、書いていないものとして扱うこと" do
+    expect(described_class.new(detailed_digest_output(novelty: "")).to_h[:novelty]).to be_nil
+  end
+
   it "箇条書きが少なすぎるか、多すぎれば、使わないこと" do
     expect(error(points: %w[要点1 要点2])).to eq("要点より詳しく書けることがありません")
     expect(error(points: Array.new(6) { |n| "要点#{n}" })).to eq("箇条書きが多すぎます")

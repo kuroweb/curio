@@ -12,7 +12,7 @@ class Article
 
         points, novelty, terms = output.values_at(:points, :novelty, :terms)
         @points = points.map { |point| text_of(:point, point) }
-        @novelty = novelty && text_of(:novelty, novelty)
+        @novelty = novelty.presence && text_of(:novelty, novelty)
         @terms = terms.first(MAX_TERMS).map { |term| term_of(term) }
         validate_point_count
       end
