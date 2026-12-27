@@ -61,9 +61,18 @@ class Article
       end
 
       def read_page
-        article = @preview.article
-        page = PageParser.call(fetch(article.url, PAGE_REQUEST))
-        excerpt = Preview::Excerpt.call(page.text, title: article.title)
+        page = PageParser.call(fetch(@preview.article.url, PAGE_REQUEST))
+        add_published_at(page.published_at)
+        fill_from(page)
+      end
+
+      # 記事の保存と逆の順でロックすると、デッドロックするので、冒頭の文章とは別に確定する。
+      def add_published_at(published_at)
+        @preview.article.update!(published_at:) if published_at && @preview.article.published_at.nil?
+      end
+
+      def fill_from(page)
+        excerpt = Preview::Excerpt.call(page.text, title: @preview.article.title)
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
           @preview.image_url ||= page.image_url

@@ -35,6 +35,20 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(a_request(:get, article.url)).to have_been_made.once
   end
 
+  it "公開日時のない記事だけ、記事のページの公開日時を補うこと" do
+    dated = create_article(source, published_at: now - 1.day)
+    page = { body: %(<meta property="article:published_time" content="2026-05-20">#{html}),
+             headers: { "Content-Type" => "text/html" } }
+    [article, dated].each { |item| stub_request(:get, item.url).to_return(page) }
+
+    described_class.perform_now(preview.id)
+    open_sites
+    described_class.perform_now(ArticlePreview.create!(article: dated, attempt_count: 1).id)
+
+    expect(article.reload).to have_attributes(published_at: Time.utc(2026, 5, 20), posted_at: Time.utc(2026, 5, 20))
+    expect(dated.reload.published_at).to eq(now - 1.day)
+  end
+
   it "RSS から作った冒頭の文章と画像の URL を、記事のページのもので書き換えないこと" do
     preview.update!(excerpt: "RSS の冒頭")
     stub_page
