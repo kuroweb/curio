@@ -34,6 +34,12 @@ function renderBody() {
   return render(<TranslatableBody articleId={7} text='original' />)
 }
 
+function returnToBody() {
+  const names = ['translation-7', 'translation-7-language']
+  window.history.replaceState({ curioReturn: { names, scrollY: 0, itemIndex: -1 } }, '')
+  renderBody()
+}
+
 function renderUntranslated() {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   let current = translation()
@@ -84,9 +90,7 @@ describe('TranslatableBody', () => {
     await userEvent.click(screen.getByRole('radio', { name: language }))
     unmount()
 
-    const names = ['translation-7', 'translation-7-language']
-    window.history.replaceState({ curioReturn: { names, scrollY: 0, itemIndex: -1 } }, '')
-    renderBody()
+    returnToBody()
 
     expect(screen.getByText(shown)).toBeInTheDocument()
   })
@@ -128,6 +132,23 @@ describe('TranslatableBody', () => {
 
     await waitFor(() => expect(screen.queryByText('翻訳中')).not.toBeInTheDocument())
     expect(screen.getByRole('radio', { name: '原文' })).toBeChecked()
+    expect(screen.getByText('original')).toBeInTheDocument()
+  })
+
+  it('待つ間に画面を離れ、訳し終えたあとに履歴で戻っても、読み進めていた原文のままにすること', async () => {
+    let current = translation({ status: 'running' })
+    stubApi(() => Response.json(current))
+    const { unmount } = renderBody()
+    await screen.findByText('翻訳中')
+    unmount()
+
+    current = translation(TRANSLATED)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500, 100, 40),
+    )
+    returnToBody()
+
+    await waitFor(() => expect(screen.queryByText('翻訳中')).not.toBeInTheDocument())
     expect(screen.getByText('original')).toBeInTheDocument()
   })
 

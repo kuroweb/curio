@@ -15,6 +15,8 @@ import { ArticleBody } from './ArticleBody'
 import { ReadingAidProgress } from './ReadingAidProgress'
 import classes from './TranslatableBody.module.css'
 
+import type { ArticleTranslation } from '../api/types'
+
 const LANGUAGES = [
   { value: 'original', label: '原文' },
   { value: 'translation', label: '日本語' },
@@ -35,7 +37,7 @@ export function TranslatableBody({ articleId, text, children }: Props) {
   )
   useSnapshot(languageName, language)
   const controlRef = useRef<HTMLDivElement>(null)
-  const waitingRef = useRef(readSnapshot(name) === null)
+  const waitingRef = useRef((readSnapshot<ArticleTranslation>(name)?.body ?? null) === null)
 
   const load = useCallback(async (id: number, signal: AbortSignal) => {
     const translation = await fetchTranslation(id, signal)
