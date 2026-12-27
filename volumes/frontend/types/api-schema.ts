@@ -74,6 +74,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/articles/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 記事1件を、本文つきで返す。既読にはしない */
+    get: operations['ArticleOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/edition_recompositions': {
     parameters: {
       query?: never
@@ -376,7 +393,7 @@ export interface components {
     'Article.Article': {
       /**
        * Format: int64
-       * @description 記事の ID。既読、「あとで読む」、サムネイルの API に渡す
+       * @description 記事の ID。記事1件、既読、「あとで読む」、サムネイルの API に渡す
        */
       id: number
       /** @description 元の題名。最後に取得したときのもの */
@@ -409,6 +426,48 @@ export interface components {
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
+    }
+    /** @description 本文つきの記事 */
+    'Article.ArticleDetail': {
+      /**
+       * Format: int64
+       * @description 記事の ID。記事1件、既読、「あとで読む」、サムネイルの API に渡す
+       */
+      id: number
+      /** @description 元の題名。最後に取得したときのもの */
+      title: string
+      /** @description 元のページの URL。null は URL のない記事 */
+      url: string | null
+      /** @description 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない */
+      excerpt: string | null
+      /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
+      digest: components['schemas']['Article.ArticleDigest'] | null
+      /** @description LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない */
+      kind: components['schemas']['Article.ArticleKind'] | null
+      /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
+      fields: components['schemas']['Article.Field'][]
+      /** @description サムネイルのパス。null は画像がない */
+      thumbnail_url: string | null
+      /**
+       * Format: date-time
+       * @description 相手サイトが示した公開日時。間違っていることもある。null は不明
+       */
+      published_at: string | null
+      /**
+       * Format: date-time
+       * @description 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
+       */
+      posted_at: string
+      /** @description 最後の反応が opened か read か。反応がなければ false */
+      read: boolean
+      /** @description 「あとで読む」に取っておいているか。既読とは関係しない */
+      saved: boolean
+      /** @description この記事を載せた情報源。先に載せた順 */
+      sources: components['schemas']['Article.ArticleSource'][]
+      /** @description 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表に Markdown の印を付け、コード以外は1行に1つずつ書く。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられない */
+      body: string | null
+      /** @description 本文が長く、20,000文字で切ったか */
+      body_truncated: boolean
     }
     /** @description LLM が本文から書いた詳しい要点と、その状況。available の false は、本文がないか短い */
     'Article.ArticleDetailedDigest': {
@@ -731,7 +790,7 @@ export interface components {
       created_at: string
     }
     /**
-     * @description opened は元のページを開いた、read は開かずに既読にした、unread は未読に戻した
+     * @description opened は記事を開いた、read は開かずに既読にした、unread は未読に戻した
      * @enum {string}
      */
     'Feedback.ReactionKind': 'opened' | 'read' | 'unread'
@@ -1194,6 +1253,38 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 記事がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ArticleOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 読む記事の ID */
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 本文つきの記事 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ArticleDetail']
         }
       }
       /** @description 記事がない */

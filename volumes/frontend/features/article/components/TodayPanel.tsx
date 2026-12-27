@@ -25,14 +25,14 @@ function NoTopics({ title }: { title: string }) {
 }
 
 export function TodayPanel() {
-  const { data, error, refresh, changeArticle } = useEdition(fetchLatestEdition)
+  const { data, error, refresh, changeArticle } = useEdition('today', fetchLatestEdition)
   const edition = data?.edition
 
   return (
     <>
       <PageHeader title='今日'>
         {edition && (
-          <Group gap='md'>
+          <Group gap='sm' wrap='nowrap'>
             <EditionDate issuedOn={edition.issuedOn} />
             <EditionNavigation edition={edition} label='前後の紙面' />
           </Group>

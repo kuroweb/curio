@@ -5,11 +5,16 @@ import type { ReactionKind } from '@/features/feedback/api/types'
 import { errorMessage } from '@/lib/format'
 
 import { saveArticle, unsaveArticle } from '../api/savedArticles'
+import { rememberChange } from '../lib/change'
 
 import type { Article } from '../api/types'
 import type { ChangeArticle } from '../lib/change'
 
 export function useArticleActions({ id, read, saved }: Article, onChange: ChangeArticle) {
+  const apply: ChangeArticle = (id, change) => {
+    rememberChange(id, change)
+    onChange(id, change)
+  }
   const [readError, setReadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const readingRef = useRef(false)
@@ -19,12 +24,12 @@ export function useArticleActions({ id, read, saved }: Article, onChange: Change
     const change = { read: kind !== 'unread' }
     readingRef.current = true
     setReadError(null)
-    onChange(id, change)
+    apply(id, change)
     try {
       await createReaction({ articleId: id, kind })
-      onChange(id, change)
+      apply(id, change)
     } catch (error) {
-      onChange(id, { read })
+      apply(id, { read })
       setReadError(`既読の状態を保存できませんでした: ${errorMessage(error)}`)
     } finally {
       readingRef.current = false
@@ -35,12 +40,12 @@ export function useArticleActions({ id, read, saved }: Article, onChange: Change
     const change = { saved: !saved }
     savingRef.current = true
     setSaveError(null)
-    onChange(id, change)
+    apply(id, change)
     try {
       await (saved ? unsaveArticle(id) : saveArticle(id))
-      onChange(id, change)
+      apply(id, change)
     } catch (error) {
-      onChange(id, { saved })
+      apply(id, { saved })
       setSaveError(`「あとで読む」を変えられませんでした: ${errorMessage(error)}`)
     } finally {
       savingRef.current = false

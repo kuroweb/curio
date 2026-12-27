@@ -86,7 +86,8 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
 
     described_class.perform_now(preview.id)
 
-    expect(ArticleContent.sole).to have_attributes(article:, body: nil, page_body: "本文" * 30)
+    expect(ArticleContent.sole).to have_attributes(article:, body: nil, page_body: "本文" * 30,
+                                                   page_readable_body: "本文" * 30)
   end
 
   it "記事のページに本文の段落がなければ、本文を残さないこと" do

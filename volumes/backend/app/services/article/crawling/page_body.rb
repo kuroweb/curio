@@ -1,28 +1,14 @@
 class Article
   module Crawling
-    # 記事のページの本文を、ページの順のまま、LLM に渡すテキストにする。
+    # 記事のページの本文を、LLM に渡すテキストと、記事を読む画面に出すテキストにする。
     class PageBody
-      # 長いコードや表が、上限までの本文を占めないようにする。
+      # 長いコードや表が、LLM に渡す上限までの本文を占めないようにする。
       MAX_BLOCK_LENGTH = 1000
-      HEADINGS = %w[h1 h2 h3 h4 h5 h6].freeze
-      ITEMS = %w[li dt dd].freeze
-      # 項目の中にあっても、別に取り出す。
-      SEPARATED = [*ITEMS, "pre", "table"].freeze
       CONTAINERS = %w[div section article main].freeze
-      # th がない表と、段落などが入った表は、レイアウトに使われている。
-      DATA_TABLE = "self::table[.//th and not(.//p or .//li or .//pre or .//table)]".freeze
-      HEADED = "*[1][contains('#{HEADINGS.join(' ')}', name())]".freeze
+      HEADED = "*[1][contains('#{BodyBlocks::HEADINGS.join(' ')}', name())]".freeze
       HEADED_DIV = "self::div[#{HEADED}]/following-sibling::div[1][#{HEADED}]".freeze
-      MAX_LINK_RATIO = 0.7
       MIN_MAIN_RATIO = 0.75
-
-      Block = Data.define(:node, :text) do
-        delegate :length, to: :text
-
-        def heading_level
-          HEADINGS.index(node.name)
-        end
-      end
+      SENTENCE_END = /[。．.!?！？:：]\z/
 
       def self.call(...)
         new(...).call
@@ -32,86 +18,55 @@ class Article
         @bodies = bodies
       end
 
+      # 本文がなければ nil。
       def call
-        found = @bodies.flat_map { |body| blocks(body) }
-        return if found.all?(&:heading_level)
+        found = BodyBlocks.call(@bodies)
+        return if found.select(&:material?).all?(&:heading_level)
 
-        without_empty_headings(until_main_end(found)).map(&:text).join("\n")
+        blocks = until_main_end(found)
+        text = join(blocks.select(&:material?)) { |block| material(block) }
+        { text:, readable: join(readable(blocks), &:readable) }
       end
 
       private
 
-      def blocks(parent, in_item: false)
-        parent.element_children.reject { |node| skipped?(node, in_item) }.flat_map do |node|
-          text = block_text(node)
-          nested = nested?(node) ? blocks(node, in_item: in_item || ITEMS.include?(node.name)) : []
-          text ? [Block.new(node:, text:), *nested] : nested
+      def join(blocks, &)
+        without_empty_headings(blocks).map(&).join("\n")
+      end
+
+      def material(block)
+        case block.node.name
+        when "p" then block.text
+        when "pre" then "```\n#{block.text.truncate(MAX_BLOCK_LENGTH)}\n```"
+        when "table" then block.text.truncate(MAX_BLOCK_LENGTH)
+        when *BodyBlocks::ITEMS then "- #{block.text}"
+        else "#{'#' * block.node.name[1].to_i} #{block.text}"
         end
       end
 
-      # リンクの中の見出しと文章は、別の記事へのカード。項目の中の見出しと段落は、項目の文に入っている。
-      def skipped?(node, in_item)
-        (node.name == "a" && node["href"]) || (in_item && [*HEADINGS, "p"].include?(node.name))
-      end
-
-      def nested?(node)
-        [*HEADINGS, "p", "pre"].exclude?(node.name) && !node.at_xpath(DATA_TABLE)
-      end
-
-      def block_text(node)
-        case node.name
-        when *HEADINGS then heading(node)
-        when *ITEMS then item(node)
-        when "p" then PageParser.paragraph(node)
-        when "pre" then code(node)
-        when "table" then table(node)
+      # 書き出しより前と、最後の段落より後ろの短い段落は、投稿者、日付、タグのことが多いので、文だけを残す。
+      def readable(blocks)
+        inside = blocks.each_index.select { |index| blocks[index].material? && !blocks[index].heading_level }
+        blocks.select.with_index do |block, index|
+          block.material? || index.between?(inside.first, inside.last) || block.text.match?(SENTENCE_END)
         end
-      end
-
-      def heading(node)
-        text = node.text.squish
-        "#{'#' * node.name[1].to_i} #{text}" if text.present?
-      end
-
-      # 目次や関連記事のように、ほとんどがリンクの項目は除く。
-      def item(node)
-        texts = item_texts(node)
-        text = texts.map(&:text).join.squish
-        linked = texts.select { |part| part.at_xpath("ancestor::a[@href]") }.map(&:text).join.squish
-        "- #{text}" if text.present? && linked.length <= text.length * MAX_LINK_RATIO
-      end
-
-      def item_texts(node)
-        node.children.flat_map do |child|
-          next [] if SEPARATED.include?(child.name)
-
-          child.text? ? [child] : item_texts(child)
-        end
-      end
-
-      def code(node)
-        text = node.text.strip
-        "```\n#{text.truncate(MAX_BLOCK_LENGTH)}\n```" if text.match?(/[^\d\s]/)
-      end
-
-      def table(node)
-        return unless node.at_xpath(DATA_TABLE)
-
-        rows = node.css("tr").map { |row| row.css("th, td").map { |cell| cell.text.squish }.join(" | ") }
-        rows.join("\n").truncate(MAX_BLOCK_LENGTH).presence
       end
 
       # 本文の大半が入った要素より後ろには、コメントや関連記事が並ぶ。前には、書き出しだけを分けたページがあるので残す。
       def until_main_end(blocks)
-        main = main_node(blocks)
+        main = main_node(blocks.select(&:material?))
         main ? blocks[..(blocks.rindex { |block| block.node.ancestors.include?(main) })] : blocks
       end
 
       # ブロックを1つだけ包む要素は、長いコードや表の枠のことがあるので選ばない。
       def main_node(blocks)
-        minimum = blocks.sum(&:length) * MIN_MAIN_RATIO
-        large = blocks_by_container(blocks).select { |_, inside| inside.many? && inside.sum(&:length) >= minimum }
+        minimum = length(blocks) * MIN_MAIN_RATIO
+        large = blocks_by_container(blocks).select { |_, inside| inside.many? && length(inside) >= minimum }
         large.keys.reject { |node| section?(node) }.max_by { |node| node.ancestors.size }
+      end
+
+      def length(blocks)
+        blocks.sum { |block| material(block).length }
       end
 
       # 節ごとに包んだページの1つの節。本文の外の section は、レイアウトに使われている。

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 const ITEM = '[data-reading-item]'
 const LINK = '[data-reading-link]'
+const PAGE = '[data-reading-page]'
 
 function isTyping(target: EventTarget | null): boolean {
   return (
@@ -33,7 +34,8 @@ function move(step: 1 | -1) {
 }
 
 function click(selector: string) {
-  currentItem()?.querySelector<HTMLElement>(selector)?.click()
+  const target = currentItem() ?? document.querySelector<HTMLElement>(PAGE)
+  target?.querySelector<HTMLElement>(selector)?.click()
 }
 
 export function useReadingKeys(onHelp: () => void) {
@@ -48,6 +50,7 @@ export function useReadingKeys(onHelp: () => void) {
       else if (event.key === 'k') move(-1)
       else if (event.key === 'm') click('[data-reading-read]')
       else if (event.key === 's') click('[data-reading-save]')
+      else if (event.key === 'v') click('[data-reading-original]')
       else if (event.key === '?') onHelp()
       else if (event.key === '/') {
         const search = document.querySelector<HTMLElement>('[data-reading-search]')

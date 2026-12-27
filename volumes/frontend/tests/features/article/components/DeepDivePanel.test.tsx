@@ -43,8 +43,8 @@ describe('DeepDivePanel', () => {
     )
   })
 
-  it('段落の番号から、もとになった記事を開いて既読にすること', async () => {
-    const fetchMock = stubApi(() =>
+  it('段落の番号から、もとになった記事を開き、既読の見た目にすること', async () => {
+    stubApi(() =>
       Response.json(deepDive(pair, { what_happened: [{ text: '起きたこと', article_ids: [2] }] })),
     )
     render(<DeepDivePanel date='2026-01-02' topicId='1' />)
@@ -52,14 +52,11 @@ describe('DeepDivePanel', () => {
     const section = within(await screen.findByRole('region', { name: '何が起きたか' }))
     const link = section.getByRole('link')
     expect(link).toHaveAccessibleName(/^2\s?: 記事2/)
-    expect(link).toHaveAttribute('href', 'https://example.com/2')
+    expect(link).toHaveAttribute('href', '/article/2')
     await userEvent.click(link)
 
     expect(screen.getByRole('button', { name: '未読に戻す: 記事2' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '既読にする: 記事1' })).toBeInTheDocument()
-    const [path, init] = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
-    expect(path).toBe('/api/v1/feedback/reactions')
-    expect(JSON.parse(init?.body as string)).toEqual({ article_id: 2, kind: 'opened' })
   })
 
   it('記事ごとの違いを、記事の題名と、その記事へのリンクとともに表示すること', async () => {
@@ -72,7 +69,7 @@ describe('DeepDivePanel', () => {
 
     expect(section.getByRole('heading', { name: '記事2' })).toBeInTheDocument()
     expect(section.getByText('数字がある')).toBeInTheDocument()
-    expect(section.getByRole('link')).toHaveAttribute('href', 'https://example.com/2')
+    expect(section.getByRole('link')).toHaveAttribute('href', '/article/2')
     expect(section.queryByText('記事1')).not.toBeInTheDocument()
   })
 
@@ -105,7 +102,7 @@ describe('DeepDivePanel', () => {
     expect(section.queryByRole('link')).not.toBeInTheDocument()
     expect(
       within(screen.getByRole('list', { name: '元の記事' })).getByRole('link', { name: /記事1/ }),
-    ).toHaveAttribute('href', 'https://example.com/1')
+    ).toHaveAttribute('href', '/article/1')
   })
 
   it('既読を保存できなければ、未読に戻して理由を表示すること', async () => {

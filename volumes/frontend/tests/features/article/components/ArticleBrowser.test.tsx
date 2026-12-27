@@ -4,6 +4,7 @@ import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
+import { rememberChange } from '@/features/article/lib/change'
 import { formatDate } from '@/lib/format'
 import { render } from '@/tests/render'
 
@@ -119,7 +120,7 @@ describe('ArticleBrowser', () => {
     renderBrowser()
 
     const item = within(await screen.findByRole('listitem'))
-    expect(item.getByRole('link', { name: /記事1/ })).toHaveAttribute('target', '_blank')
+    expect(item.getByRole('link', { name: /記事1/ })).toHaveAttribute('href', '/article/1')
     expect(item.getByText('Ruby', { ignore: TILE.selector })).toBeInTheDocument()
     expect(item.getByText(formatDate('2026-01-02T00:00:00.000Z'))).toHaveAttribute(
       'datetime',
@@ -200,18 +201,6 @@ describe('ArticleBrowser', () => {
     expect(screen.getByText('Ruby', TILE)).toBeInTheDocument()
     expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
   })
-
-  it.each(['javascript:alert(1)', 'data:text/html,a', null])(
-    'URL が %j なら、リンクにしないこと',
-    async (url) => {
-      stubArticle({ url })
-
-      renderBrowser()
-
-      expect(await screen.findByText('記事1')).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /記事1/ })).not.toBeInTheDocument()
-    },
-  )
 
   it('公開日を並びに使えない記事は、取得した日として表示すること', async () => {
     stubArticle({ published_at: null })
@@ -328,5 +317,43 @@ describe('ArticleBrowser', () => {
     renderBrowser()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('記事を読み込めません')
+  })
+
+  it('記事を開いてから戻ると、読み込み直さずに、開いた記事へ移ること。記事を読む画面での変更も出すこと', async () => {
+    const urls = stubApi(
+      { articles: [article(1), article(2)], next_cursor: 'a_2' },
+      { articles: [article(3)], next_cursor: null },
+    )
+    const { unmount } = renderBrowser('?unread=true')
+    await userEvent.click(await screen.findByRole('button', { name: '続きを読み込む' }))
+    await userEvent.click(await screen.findByRole('link', { name: /記事3/ }))
+    unmount()
+    rememberChange(3, { read: false, saved: true })
+
+    renderBrowser('?unread=true')
+
+    const link = screen.getByRole('link', { name: /記事3/ })
+    await waitFor(() => expect(link).toHaveFocus())
+    expect(screen.getByRole('button', { name: '既読にする: 記事3' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '「あとで読む」から外す: 記事3' }),
+    ).toBeInTheDocument()
+    expect(urls).toHaveLength(2)
+  })
+
+  it('記事を開いてから、ナビゲーションで一覧を開くと、読み込み直すこと', async () => {
+    const urls = stubApi(
+      { articles: [article(1)], next_cursor: null },
+      { articles: [article(2)], next_cursor: null },
+    )
+    const { unmount } = renderBrowser()
+    await userEvent.click(await screen.findByRole('link', { name: /記事1/ }))
+    unmount()
+    window.history.pushState(null, '')
+
+    renderBrowser()
+
+    expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+    expect(urls).toHaveLength(2)
   })
 })

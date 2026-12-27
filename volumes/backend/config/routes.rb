@@ -6,7 +6,7 @@ Rails.application.routes.draw do
       resource :status, only: :show, controller: "status"
 
       namespace :article do
-        resources :articles, only: :index do
+        resources :articles, only: %i[index show] do
           resource :thumbnail, only: :show
           resource :translation, only: %i[show create]
           resource :detailed_digest, only: %i[show create]

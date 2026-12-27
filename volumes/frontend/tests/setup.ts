@@ -2,7 +2,11 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  // 前のテストで開いた画面に、履歴で戻ったとみなさないようにする。
+  if (typeof window !== 'undefined') window.history.replaceState(null, '')
+})
 
 // jsdom にない API のうち、Mantine の部品が使うもの。ESLint の設定のテストは node で動き、window がない。
 if (typeof window !== 'undefined') {
@@ -16,6 +20,7 @@ if (typeof window !== 'undefined') {
     removeEventListener: () => {},
     dispatchEvent: () => false,
   }))
+  window.scrollTo = () => {}
   window.ResizeObserver = class {
     observe() {}
     unobserve() {}

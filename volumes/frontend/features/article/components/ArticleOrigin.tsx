@@ -4,8 +4,14 @@ import classes from './ArticleOrigin.module.css'
 
 import type { Article } from '../api/types'
 
-export function ArticleOrigin({ article }: { article: Article }) {
+interface Props {
+  article: Article
+  withTime?: boolean
+}
+
+export function ArticleOrigin({ article, withTime = false }: Props) {
   const { postedAt, publishedAt, sources } = article
+  const date = withTime ? formatDateTime(postedAt) : formatDate(postedAt)
   const sourceNames = sources.map((source) => source.name).join('、')
 
   return (
@@ -14,7 +20,7 @@ export function ArticleOrigin({ article }: { article: Article }) {
         {sourceNames}
       </span>
       <time dateTime={postedAt} title={formatDateTime(postedAt)} className={classes.date}>
-        {publishedAt === postedAt ? formatDate(postedAt) : `${formatDate(postedAt)}に取得`}
+        {publishedAt === postedAt ? date : `${date}に取得`}
       </time>
     </span>
   )

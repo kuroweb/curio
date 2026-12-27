@@ -7,7 +7,7 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LoadMore } from '@/components/ui/LoadMore'
 import { useCursorPages } from '@/lib/useCursorPages'
 
-import { withChange } from '../lib/change'
+import { withChange, withLatestChange } from '../lib/change'
 import { articleElementId } from '../lib/elementId'
 
 import { ArticleItem } from './ArticleItem'
@@ -18,13 +18,14 @@ import type { Article, ArticleList } from '../api/types'
 import type { ArticleLayout } from '../hooks/useArticleLayout'
 
 interface Props {
+  name: string
   label: string
   layout: ArticleLayout
   fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<ArticleList>
   empty: ReactNode
 }
 
-export function ArticlePages({ label, layout, fetchPage, empty }: Props) {
+export function ArticlePages({ name, label, layout, fetchPage, empty }: Props) {
   const fetchItems = useCallback(
     async (cursor: string | undefined, signal: AbortSignal) => {
       const { articles, nextCursor } = await fetchPage(cursor, signal)
@@ -40,7 +41,7 @@ export function ArticlePages({ label, layout, fetchPage, empty }: Props) {
     reload,
     loadMore,
     update,
-  } = useCursorPages<Article>(fetchItems, articleElementId)
+  } = useCursorPages<Article>(name, fetchItems, articleElementId, withLatestChange)
 
   if (articles === null) {
     if (error === null) return <ArticleListSkeleton />

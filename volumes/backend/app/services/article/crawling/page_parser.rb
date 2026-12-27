@@ -9,8 +9,8 @@ class Article
                  "section[class*=comments], figcaption, figure:not(:has(pre)):not(:has(table))".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
-      Page = Data.define(:text, :lead, :image_url, :image_error, :published_at) do
-        def initialize(image_error: nil, published_at: nil, **) = super
+      Page = Data.define(:text, :readable, :lead, :image_url, :image_error, :published_at) do
+        def initialize(readable: nil, image_error: nil, published_at: nil, **) = super
       end
 
       def self.call(...)
@@ -40,7 +40,7 @@ class Article
         # JSON-LD の script は、prepare で消える。
         published_at = published_at(html)
         prepare(html)
-        Page.new(**image(html), published_at:, text: text(html), lead: lead(html))
+        Page.new(**image(html), published_at:, lead: lead(html), **body(html))
       rescue ArgumentError
         # 入れ子が深すぎる HTML と、知らない文字コードは Nokogiri が解析を断る。
         raise Source::Crawling::Error, "記事のページを読み取れませんでした"
@@ -94,9 +94,18 @@ class Article
       end
 
       # 段落のない article は、本文の外のカードのことがあるので、段落のあるほうを先に選ぶ。
-      def text(html)
+      def body(html)
         candidates = BODIES.map { |body| html.css(body) }.partition { |bodies| paragraphs(bodies).any? }
-        candidates.flatten(1).lazy.filter_map { |bodies| PageBody.call(outermost(bodies)) }.first
+        body = candidates.flatten(1).lazy.filter_map { |bodies| PageBody.call(outermost(bodies)) }.first
+        return { text: nil, readable: nil } unless body
+
+        { **body, readable: without_title(body[:readable], html) }
+      end
+
+      # 画面では、題名を本文の外に出す。
+      def without_title(readable, html)
+        title = readable[/\A# (.+)\n/, 1]
+        title && html.at_css("title")&.text.to_s.squish.include?(title) ? readable.lines.drop(1).join : readable
       end
 
       def outermost(bodies)

@@ -19,14 +19,20 @@ class Source
 
       def build_item(entry)
         url = entry_url(entry)
-        body = text(entry.content.presence || entry.summary).presence
+        html = entry.content.presence || entry.summary
+        body = text(html).presence
         title = title(entry, body, url)
         return unless title
 
         normalized_url = normalize_url(url)
         identifier = identifier(entry.entry_id.presence, normalized_url, title, body)
-        Item.new(identifier:, url:, normalized_url:, title:, body:, image_url: image_url(entry),
-                 published_at: published_at(entry))
+        Item.new(identifier:, url:, normalized_url:, title:, body:, readable_body: readable_body(html, body),
+                 image_url: image_url(entry), published_at: published_at(entry))
+      end
+
+      # 短いものは要約のことが多く、本文と見分けられない。
+      def readable_body(html, body)
+        FeedBody.call(html) if body && body.length >= ArticlePreview::MIN_BODY_LENGTH
       end
 
       def entry_url(entry)

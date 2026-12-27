@@ -18,7 +18,7 @@ import { EditionSkeleton } from './EditionSkeleton'
 
 export function PastEditionPanel({ date }: { date: string }) {
   const load = useCallback((signal: AbortSignal) => fetchEdition(date, signal), [date])
-  const { data, error, refresh, changeArticle } = useEdition(load)
+  const { data, error, refresh, changeArticle } = useEdition(`edition-${date}`, load)
   if (data?.edition === null) notFound()
 
   return (

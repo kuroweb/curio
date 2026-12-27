@@ -13,11 +13,19 @@ interface Props {
   title: string
   article: Article
   labeled: boolean
+  withTime?: boolean
   onToggleRead: () => void
   onToggleSaved: () => void
 }
 
-export function ArticleFooter({ title, article, labeled, onToggleRead, onToggleSaved }: Props) {
+export function ArticleFooter({
+  title,
+  article,
+  labeled,
+  withTime = false,
+  onToggleRead,
+  onToggleSaved,
+}: Props) {
   const { read, saved } = article
   const readLabel = read ? '未読に戻す' : '既読にする'
   const saveLabel = saved ? '「あとで読む」から外す' : 'あとで読む'
@@ -26,7 +34,7 @@ export function ArticleFooter({ title, article, labeled, onToggleRead, onToggleS
     <div className={classes.footer}>
       <div className={classes.meta}>
         {labeled && <ArticleLabels article={article} />}
-        <ArticleOrigin article={article} />
+        <ArticleOrigin article={article} withTime={withTime} />
       </div>
       <div className={classes.actions}>
         <ActionIcon

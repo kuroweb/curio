@@ -86,7 +86,7 @@ class Article
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
           assign_image(page) unless @preview.image_url
-          save_page_body(page.text.first(MAX_PAGE_BODY_LENGTH)) if page.text
+          save_page_body(page) if page.text
         end
       end
 
@@ -101,8 +101,10 @@ class Article
         @preview.assign_attributes(image_url: page.image_url, last_error: page.image_error)
       end
 
-      def save_page_body(page_body)
-        ArticleContent.upsert({ article_id: @preview.article_id, page_body: }, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 情報源の取得と同時に保存しても1行にする
+      def save_page_body(page)
+        attributes = { article_id: @preview.article_id, page_body: page.text.first(MAX_PAGE_BODY_LENGTH),
+                       page_readable_body: page.readable&.first(ArticleContent::MAX_READABLE_LENGTH) }
+        ArticleContent.upsert(attributes, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 情報源の取得と同時に保存しても1行にする
       end
 
       def fetch_thumbnail

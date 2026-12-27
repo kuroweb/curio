@@ -1,6 +1,7 @@
 import type { components } from '@/types/api-schema'
 
 type Article = components['schemas']['Article.Article']
+type ArticleDetail = components['schemas']['Article.ArticleDetail']
 type EditionTopic = components['schemas']['Article.EditionTopic']
 type Edition = components['schemas']['Article.Edition']
 type DeepDive = components['schemas']['Article.DeepDive']
@@ -22,6 +23,10 @@ export function article(id: number, attributes: Partial<Article> = {}): Article 
     sources: [{ id: 1, name: 'Ruby' }],
     ...attributes,
   }
+}
+
+export function articleDetail(id: number, attributes: Partial<ArticleDetail> = {}): ArticleDetail {
+  return { ...article(id), body: null, body_truncated: false, ...attributes }
 }
 
 export function topic(

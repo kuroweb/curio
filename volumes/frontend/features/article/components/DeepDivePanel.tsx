@@ -32,7 +32,11 @@ export function DeepDivePanel({ date, topicId }: Props) {
     async (signal: AbortSignal) => ({ deepDive: await fetchDeepDive(date, topicId, signal) }),
     [date, topicId],
   )
-  const { data, error, refresh, update } = usePolledData(load, REFRESH_INTERVAL_MS)
+  const { data, error, refresh, update } = usePolledData(
+    load,
+    REFRESH_INTERVAL_MS,
+    `deep-dive-${date}-${topicId}`,
+  )
   if (data?.deepDive === null) notFound()
 
   const changeArticle: ChangeArticle = (id, change) =>
