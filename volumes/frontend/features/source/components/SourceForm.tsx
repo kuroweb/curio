@@ -25,6 +25,7 @@ import { errorMessage } from '@/lib/format'
 import { createSource, updateSource } from '../api/sources'
 import { FETCH_METHOD_LABELS, formatInterval } from '../lib/format'
 
+import classes from './SourceForm.module.css'
 import { TrialFetchPanel } from './TrialFetchPanel'
 
 import type { FetchMethod, SearchAttribute, Source } from '../api/types'
@@ -146,17 +147,23 @@ export function SourceForm({ source }: { source?: Source }) {
           required
           maxLength={100}
           autoComplete='off'
+          classNames={{ input: classes.input }}
           {...form.getInputProps('name')}
         />
         {source ? (
           <Input.Wrapper label='取得方法' labelElement='div'>
-            <Text>{FETCH_METHOD_LABELS[fetchMethod]}</Text>
+            <Text size='sm'>{FETCH_METHOD_LABELS[fetchMethod]}</Text>
           </Input.Wrapper>
         ) : (
           <Radio.Group label='取得方法' {...form.getInputProps('fetchMethod')}>
             <Group mt='xs' gap='lg'>
               {Object.entries(FETCH_METHOD_LABELS).map(([value, label]) => (
-                <Radio key={value} value={value} label={label} />
+                <Radio
+                  key={value}
+                  value={value}
+                  label={label}
+                  classNames={{ label: classes.choiceLabel }}
+                />
               ))}
             </Group>
           </Radio.Group>
@@ -166,9 +173,10 @@ export function SourceForm({ source }: { source?: Source }) {
             label='URL'
             type='url'
             inputMode='url'
-            placeholder='https://example.com/feed.xml'
+            placeholder='例: https://example.com/feed.xml'
             required
             maxLength={2000}
+            classNames={{ input: classes.input }}
             {...form.getInputProps('url')}
           />
         ) : (
@@ -178,6 +186,7 @@ export function SourceForm({ source }: { source?: Source }) {
               description='空にすると、検索語で絞りません。空白で区切った語をすべて含む投稿を集めます。'
               maxLength={200}
               autoComplete='off'
+              classNames={{ input: classes.input }}
               {...form.getInputProps('searchQuery')}
             />
             <NativeSelect
@@ -191,13 +200,14 @@ export function SourceForm({ source }: { source?: Source }) {
             <NumberInput
               label='ポイントの下限'
               description='このポイント以上の投稿だけを集めます。'
-              placeholder='300'
+              placeholder='例: 300'
               required
               allowDecimal={false}
               allowNegative={false}
               clampBehavior='none'
               min={1}
               max={MIN_POINTS_LIMIT}
+              classNames={{ input: classes.input }}
               {...form.getInputProps('minPoints')}
             />
           </>
@@ -208,7 +218,11 @@ export function SourceForm({ source }: { source?: Source }) {
           validate={validateTarget}
         />
         <Divider />
-        <NativeSelect label='取得間隔' {...form.getInputProps('interval')}>
+        <NativeSelect
+          label='取得間隔'
+          classNames={{ input: classes.input }}
+          {...form.getInputProps('interval')}
+        >
           <option value=''>自動（投稿の頻度から決める）</option>
           {intervalOptions.map((minutes) => (
             <option key={minutes} value={minutes}>
@@ -219,21 +233,28 @@ export function SourceForm({ source }: { source?: Source }) {
         <Checkbox
           label='記事のページも読む'
           description='冒頭の文章か画像が取得した内容にない新しい記事だけ、ページを1回読んで補います。'
+          classNames={{ label: classes.choiceLabel }}
           {...form.getInputProps('readArticlePages', { type: 'checkbox' })}
         />
         <Checkbox
           label='有効にする'
           description='外すと休止し、集めた記事は残します。'
+          classNames={{ label: classes.choiceLabel }}
           {...form.getInputProps('enabled', { type: 'checkbox' })}
         />
         {error !== null && (
           <ErrorAlert message={`${source ? '変更' : '登録'}できませんでした: ${error}`} />
         )}
         <Group gap='sm'>
-          <PendingButton type='submit' pending={saving}>
+          <PendingButton type='submit' className={classes.button} pending={saving}>
             {saving ? '保存しています' : source ? '変更する' : '登録する'}
           </PendingButton>
-          <LinkButton href='/source' variant='subtle'>
+          <LinkButton
+            href='/source'
+            variant='subtle'
+            c='var(--mantine-color-anchor)'
+            className={classes.button}
+          >
             キャンセル
           </LinkButton>
         </Group>

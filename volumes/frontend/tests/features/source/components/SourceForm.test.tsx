@@ -159,6 +159,17 @@ describe('SourceForm', () => {
     })
   })
 
+  it('試し取得で記事が0件なら、読み取れたときと区別して表示すること', async () => {
+    stubFetch(trialFetch({ finished_at: '2026-01-01T00:00:00Z', item_count: 0 }))
+    render(<SourceForm />)
+
+    await userEvent.type(screen.getByLabelText(/^URL/), URL)
+    await userEvent.click(screen.getByRole('button', { name: '試しに取得する' }))
+
+    expect(await screen.findByText('記事が見つかりませんでした')).toBeInTheDocument()
+    expect(screen.queryByText(/読み取れました/)).not.toBeInTheDocument()
+  })
+
   it('試し取得が失敗したら理由を表示し、URL を変えると消すこと', async () => {
     stubFetch(trialFetch({ finished_at: '2026-01-01T00:00:00Z', error: 'HTTP 404' }))
     render(<SourceForm />)

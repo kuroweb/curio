@@ -45,7 +45,7 @@ describe('SourceList', () => {
     render(<SourceList />)
 
     const item = within(await screen.findByRole('region', { name: 'Ruby' }))
-    expect(item.getByText('自動')).toBeInTheDocument()
+    expect(item.getByText('取得間隔: 自動')).toBeInTheDocument()
     expect(item.getByText('20件（新着 3件）')).toBeInTheDocument()
     expect(item.getByText(formatDateTime(SOURCE.last_succeeded_at!))).toBeInTheDocument()
     expect(item.getByText(formatDateTime(SOURCE.next_fetch_at))).toBeInTheDocument()
@@ -69,8 +69,23 @@ describe('SourceList', () => {
 
     render(<SourceList />)
 
-    expect(await screen.findByText(/相手サイトの失敗が連続2回.*HTTP 404/)).toBeInTheDocument()
+    expect(await screen.findByText(/HTTP 404.*相手サイトの失敗が連続2回/)).toBeInTheDocument()
     expect(screen.getByText(/取りこぼした記事/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['正常', {}],
+    ['失敗', { last_error: 'HTTP 404', all_items_new: true }],
+    ['要確認', { all_items_new: true }],
+    ['取得中', { fetching: true, last_error: 'HTTP 404' }],
+    ['未取得', { last_succeeded_at: null }],
+    ['休止中', { enabled: false, last_error: 'HTTP 404' }],
+  ])('状態を「%s」と表示すること', async (label, attributes) => {
+    stubApi([{ ...SOURCE, ...attributes }])
+
+    render(<SourceList />)
+
+    expect(await screen.findByText(label)).toBeInTheDocument()
   })
 
   it('プロキシの失敗だけのときは、連続の回数を付けずに理由を表示すること', async () => {
@@ -78,9 +93,7 @@ describe('SourceList', () => {
 
     render(<SourceList />)
 
-    expect(
-      await screen.findByText('取得に失敗しています: プロキシに接続できませんでした'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('プロキシに接続できませんでした')).toBeInTheDocument()
   })
 
   it('0件のときは、読み込みの失敗と区別して表示すること', async () => {
@@ -139,7 +152,9 @@ describe('SourceList', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '今すぐ取得' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('休止中の情報源は取得できません')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '取得を始められませんでした: 休止中の情報源は取得できません',
+    )
     await waitFor(() => expect(screen.getByRole('button', { name: '今すぐ取得' })).toBeEnabled())
   })
 

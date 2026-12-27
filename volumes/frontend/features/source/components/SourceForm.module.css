@@ -1,0 +1,25 @@
+.input {
+  /* 誤りがあると赤くなり、入力した値に見える。 */
+  &::placeholder {
+    color: var(--mantine-color-placeholder);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+    /* 16px より小さいと、iOS の Safari が入力のときに画面を拡大する。 */
+    font-size: 16px;
+  }
+}
+
+.choiceLabel {
+  @media (pointer: coarse) {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+}
+
+.button {
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
