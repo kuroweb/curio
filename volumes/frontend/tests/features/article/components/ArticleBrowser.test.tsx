@@ -214,7 +214,7 @@ describe('ArticleBrowser', () => {
     expect(screen.getByRole('searchbox', { name: '検索' })).toHaveValue('')
   })
 
-  it('見出しだけに切り替えると、画像と冒頭の文章を隠し、次に開いたときも保つこと', async () => {
+  it('見出しだけに切り替えると、画像と冒頭の文章を隠し、次に開いたときも保つこと。続けてキーで移れること', async () => {
     const page = {
       articles: [article(1, { excerpt: '冒頭の文章', thumbnail_url: THUMBNAIL_URL })],
       next_cursor: null,
@@ -228,6 +228,8 @@ describe('ArticleBrowser', () => {
     expect(screen.getByRole('link', { name: /記事1/ })).toBeInTheDocument()
     expect(screen.queryByText('冒頭の文章')).not.toBeInTheDocument()
     expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+    await userEvent.keyboard('j')
+    expect(screen.getByRole('link', { name: /記事1/ })).toHaveFocus()
 
     unmount()
     renderBrowser()
