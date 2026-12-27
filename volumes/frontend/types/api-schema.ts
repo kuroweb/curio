@@ -21,6 +21,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/articles/{article_id}/detailed_digest': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 記事の詳しい要点と、その状況を返す */
+    get: operations['ArticleDetailedDigestOperations_show']
+    put?: never
+    /** @description 記事の詳しい要点を頼む。非同期に書く。書き終えているか、書いている途中なら、新しく始めずにその状況を返す */
+    post: operations['ArticleDetailedDigestOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/articles/{article_id}/thumbnail': {
     parameters: {
       query?: never
@@ -32,6 +50,24 @@ export interface paths {
     get: operations['ThumbnailOperations_show']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/articles/{article_id}/translation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 記事の日本語訳と、その状況を返す */
+    get: operations['ArticleTranslationOperations_show']
+    put?: never
+    /** @description 記事の日本語訳を頼む。非同期に訳す。訳し終えているか、訳している途中なら、新しく始めずにその状況を返す */
+    post: operations['ArticleTranslationOperations_create']
     delete?: never
     options?: never
     head?: never
@@ -374,6 +410,26 @@ export interface components {
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
     }
+    /** @description LLM が本文から書いた詳しい要点と、その状況。available の false は、本文がないか短い */
+    'Article.ArticleDetailedDigest': {
+      /** @description 頼めるか。false は、本文が条件に合わない */
+      available: boolean
+      /** @description null は、頼んでいないか、頼んだあとに本文が変わった */
+      status: components['schemas']['Article.ArticleReadingAidStatus'] | null
+      /** @description 書けなかった理由。null は失敗していない */
+      error: string | null
+      /**
+       * Format: int32
+       * @description 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
+       */
+      remaining_count: number
+      /** @description 何が書いてあるか。3〜5個。空は書き終えていない */
+      points: string[]
+      /** @description 何が新しいか。null は、書き終えていないか、記事に書かれていない */
+      novelty: string | null
+      /** @description 前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない */
+      terms: components['schemas']['Article.ArticleTerm'][]
+    }
     /** @description 話題の記事のうち、1つの記事だけに書いてあることや、結論の違い */
     'Article.ArticleDifference': {
       /**
@@ -404,6 +460,25 @@ export interface components {
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
+    /** @description 日本語訳と詳しい要点に共通の状況 */
+    'Article.ArticleReadingAid': {
+      /** @description 頼めるか。false は、本文が条件に合わない */
+      available: boolean
+      /** @description null は、頼んでいないか、頼んだあとに本文が変わった */
+      status: components['schemas']['Article.ArticleReadingAidStatus'] | null
+      /** @description 書けなかった理由。null は失敗していない */
+      error: string | null
+      /**
+       * Format: int32
+       * @description 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
+       */
+      remaining_count: number
+    }
+    /**
+     * @description queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった
+     * @enum {string}
+     */
+    'Article.ArticleReadingAidStatus': 'queued' | 'running' | 'succeeded' | 'failed'
     /** @description 記事を載せた情報源 */
     'Article.ArticleSource': {
       /**
@@ -413,6 +488,29 @@ export interface components {
       id: number
       /** @description 利用者が付けた名前 */
       name: string
+    }
+    /** @description 本文に出てくる言葉の補足 */
+    'Article.ArticleTerm': {
+      /** @description 本文にある表記のままの言葉 */
+      term: string
+      /** @description 言葉の短い説明 */
+      description: string
+    }
+    /** @description LLM が日本語に訳した記事の本文と、その状況。available の false は、本文がないか、日本語の記事 */
+    'Article.ArticleTranslation': {
+      /** @description 頼めるか。false は、本文が条件に合わない */
+      available: boolean
+      /** @description null は、頼んでいないか、頼んだあとに本文が変わった */
+      status: components['schemas']['Article.ArticleReadingAidStatus'] | null
+      /** @description 書けなかった理由。null は失敗していない */
+      error: string | null
+      /**
+       * Format: int32
+       * @description 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
+       */
+      remaining_count: number
+      /** @description 訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない */
+      body: string | null
     }
     /** @description 組み直しの始め方 */
     'Article.CreateEditionRecompositionRequest': {
@@ -905,6 +1003,79 @@ export interface operations {
       }
     }
   }
+  ArticleDetailedDigestOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 読む記事の ID */
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 詳しい要点と、その状況 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ArticleDetailedDigest']
+        }
+      }
+      /** @description 記事がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ArticleDetailedDigestOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description まとめる記事の ID */
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 受け付けた詳しい要点の状況 */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ArticleDetailedDigest']
+        }
+      }
+      /** @description 本文がないか短いか、1日の回数を使い切った */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 記事がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
   ThumbnailOperations_show: {
     parameters: {
       query?: never
@@ -927,6 +1098,79 @@ export interface operations {
         }
       }
       /** @description 記事がないか、記事の thumbnail_url が null */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ArticleTranslationOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 読む記事の ID */
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 日本語訳と、その状況 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ArticleTranslation']
+        }
+      }
+      /** @description 記事がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ArticleTranslationOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 訳す記事の ID */
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 受け付けた日本語訳の状況 */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ArticleTranslation']
+        }
+      }
+      /** @description 本文がないか、日本語の記事か、1日の回数を使い切った */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 記事がない */
       404: {
         headers: {
           [name: string]: unknown

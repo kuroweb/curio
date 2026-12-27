@@ -14,6 +14,7 @@ class Article < ApplicationRecord
   has_many :fields, through: :article_fields
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
+  has_many :reading_aids, class_name: "ArticleReadingAid", dependent: :restrict_with_exception
   has_many :edition_articles, dependent: :restrict_with_exception
 
   validates :title, presence: true

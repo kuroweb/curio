@@ -1,0 +1,56 @@
+class Article
+  module Translation
+    # 1行に1ブロックを書いた本文を、訳す行と、そのまま残すコードに分ける。
+    class SourceText
+      Block = Data.define(:number, :kind, :text) do
+        def mark
+          text[MARK].to_s
+        end
+
+        def table?
+          text.start_with?("|")
+        end
+
+        def column_count
+          text.scan(SEPARATOR).size
+        end
+      end
+
+      FENCE = /\A`{3,}\z/
+      MARK = /\A *(?:\#{1,6} |- |\d+\. )/
+      SEPARATOR = /(?<!\\)\|/
+
+      attr_reader :blocks
+
+      def initialize(body)
+        @blocks = split(body.lines(chomp: true)).map.with_index(1) do |(kind, text), number|
+          Block.new(number:, kind:, text:)
+        end
+      end
+
+      def translated_blocks
+        blocks.select { |block| block.kind == :text }
+      end
+
+      private
+
+      def split(lines)
+        found = []
+        found << (code(lines) || line(lines.shift)) until lines.empty?
+        found
+      end
+
+      # 本文が上限で切れると、囲みが終わらないことがある。
+      def code(lines)
+        return unless FENCE.match?(lines.first)
+
+        last = lines.drop(1).index(lines.first)
+        [:code, lines.shift(last ? last + 2 : lines.size).join("\n")]
+      end
+
+      def line(text)
+        [text.match?(/\p{L}/) ? :text : :symbol, text]
+      end
+    end
+  end
+end

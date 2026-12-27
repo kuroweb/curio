@@ -299,6 +299,63 @@ model CreateEditionRecompositionRequest {
   issued_on: plainDate;
 }
 
+@doc("queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった")
+enum ArticleReadingAidStatus {
+  queued,
+  running,
+  succeeded,
+  failed,
+}
+
+@doc("日本語訳と詳しい要点に共通の状況")
+model ArticleReadingAid {
+  @doc("頼めるか。false は、本文が条件に合わない")
+  available: boolean;
+
+  @doc("null は、頼んでいないか、頼んだあとに本文が変わった")
+  status: ArticleReadingAidStatus | null;
+
+  @doc("書けなかった理由。null は失敗していない")
+  error: string | null;
+
+  @doc("日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数")
+  remaining_count: int32;
+}
+
+@doc("LLM が日本語に訳した記事の本文と、その状況。available の false は、本文がないか、日本語の記事")
+@extension("additionalProperties", false)
+model ArticleTranslation {
+  ...ArticleReadingAid;
+
+  @doc("訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない")
+  body: string | null;
+}
+
+@doc("本文に出てくる言葉の補足")
+@extension("additionalProperties", false)
+model ArticleTerm {
+  @doc("本文にある表記のままの言葉")
+  term: string;
+
+  @doc("言葉の短い説明")
+  description: string;
+}
+
+@doc("LLM が本文から書いた詳しい要点と、その状況。available の false は、本文がないか短い")
+@extension("additionalProperties", false)
+model ArticleDetailedDigest {
+  ...ArticleReadingAid;
+
+  @doc("何が書いてあるか。3〜5個。空は書き終えていない")
+  points: string[];
+
+  @doc("何が新しいか。null は、書き終えていないか、記事に書かれていない")
+  novelty: string | null;
+
+  @doc("前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない")
+  terms: ArticleTerm[];
+}
+
 @tag("Article")
 @route("/api/v1/article/articles")
 interface ArticleOperations {
@@ -459,6 +516,62 @@ interface EditionCandidateOperations {
     @path
     issued_on: plainDate,
   ): EditionCandidateList | Common.BadRequest<"組めない日付">;
+}
+
+@tag("Article")
+@route("/api/v1/article/articles/{article_id}/translation")
+interface ArticleTranslationOperations {
+  @doc("記事の日本語訳と、その状況を返す")
+  @returnsDoc("日本語訳と、その状況")
+  @get
+  show(
+    @doc("読む記事の ID")
+    @path
+    article_id: int64,
+  ): ArticleTranslation | Common.NotFound<"記事がない">;
+
+  @doc("記事の日本語訳を頼む。非同期に訳す。訳し終えているか、訳している途中なら、新しく始めずにその状況を返す")
+  @returnsDoc("受け付けた日本語訳の状況")
+  @post
+  create(
+    @doc("訳す記事の ID")
+    @path
+    article_id: int64,
+  ):
+    | {
+        @statusCode _: 202;
+        @body body: ArticleTranslation;
+      }
+    | Common.BadRequest<"本文がないか、日本語の記事か、1日の回数を使い切った">
+    | Common.NotFound<"記事がない">;
+}
+
+@tag("Article")
+@route("/api/v1/article/articles/{article_id}/detailed_digest")
+interface ArticleDetailedDigestOperations {
+  @doc("記事の詳しい要点と、その状況を返す")
+  @returnsDoc("詳しい要点と、その状況")
+  @get
+  show(
+    @doc("読む記事の ID")
+    @path
+    article_id: int64,
+  ): ArticleDetailedDigest | Common.NotFound<"記事がない">;
+
+  @doc("記事の詳しい要点を頼む。非同期に書く。書き終えているか、書いている途中なら、新しく始めずにその状況を返す")
+  @returnsDoc("受け付けた詳しい要点の状況")
+  @post
+  create(
+    @doc("まとめる記事の ID")
+    @path
+    article_id: int64,
+  ):
+    | {
+        @statusCode _: 202;
+        @body body: ArticleDetailedDigest;
+      }
+    | Common.BadRequest<"本文がないか短いか、1日の回数を使い切った">
+    | Common.NotFound<"記事がない">;
 }
 
 @tag("Article")

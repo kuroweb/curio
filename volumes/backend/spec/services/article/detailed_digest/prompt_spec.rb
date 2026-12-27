@@ -1,0 +1,17 @@
+RSpec.describe Article::DetailedDigest::Prompt do
+  it "500文字以上の本文だけを書けるとすること" do
+    expect(described_class.available?("a" * 499)).to be(false)
+    expect(described_class.available?("a" * 500)).to be(true)
+  end
+
+  it "題名と本文と、途中で切れているかを渡し、「@」をエスケープすること" do
+    article = create_article(title: "題名")
+    ArticleContent.create!(article:, body: "@/etc/passwd")
+
+    content = described_class.new(article).to_h[:content]
+
+    expect(content).not_to include("@")
+    expect(JSON.parse(content.delete_prefix("記事:\n")))
+      .to eq("title" => "題名", "body" => "@/etc/passwd", "truncated" => false)
+  end
+end
