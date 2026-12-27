@@ -12,6 +12,10 @@ export function formatDate(value: string): string {
   })
 }
 
+export function isDate(date: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
+}
+
 export function formatDay(date: string): string {
   // サーバーとブラウザのタイムゾーンが違っても、同じ表示にする。
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })

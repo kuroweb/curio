@@ -14,10 +14,11 @@ const INITIAL_COUNT = 10
 
 interface Props {
   topics: EditionTopic[]
+  issuedOn: string
   onChange: ChangeArticle
 }
 
-export function BriefList({ topics, onChange }: Props) {
+export function BriefList({ topics, issuedOn, onChange }: Props) {
   const [expanded, setExpanded] = useState(false)
   const firstAddedRef = useRef<HTMLLIElement>(null)
   const shown = expanded ? topics : topics.slice(0, INITIAL_COUNT)
@@ -36,7 +37,7 @@ export function BriefList({ topics, onChange }: Props) {
       <ul className={classes.grid}>
         {shown.map((topic, index) => (
           <li key={topic.id} ref={index === INITIAL_COUNT ? firstAddedRef : undefined}>
-            <TopicItem topic={topic} onChange={onChange} />
+            <TopicItem topic={topic} issuedOn={issuedOn} onChange={onChange} />
           </li>
         ))}
       </ul>

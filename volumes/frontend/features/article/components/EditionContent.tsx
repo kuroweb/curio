@@ -14,16 +14,14 @@ interface Props {
 }
 
 export function EditionContent({ edition, noTopics, onChange }: Props) {
-  const { topics } = edition
-
   return (
     <>
-      {topics.length === 0 ? (
+      {edition.topics.length === 0 ? (
         noTopics
       ) : (
         <>
           <ReadingKeys />
-          <EditionView topics={topics} onChange={onChange} />
+          <EditionView edition={edition} onChange={onChange} />
         </>
       )}
       <EditionNavigation edition={edition} label='前後の紙面（下）' />
