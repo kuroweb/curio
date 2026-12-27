@@ -23,12 +23,13 @@ class ArticlePreview < ApplicationRecord
   # 次に取りに行く URL。取りに行くものがなければ nil。
   def target_url
     return page_url if page_needed?
+    return next_page_url if next_page_needed?
 
-    next_page_needed? ? next_page_url : image_url
+    image_url unless article.thumbnail
   end
 
   def page_needed?
-    page_read_at.nil? && insufficient? && page_readable?
+    (reread_requested? || (page_read_at.nil? && insufficient?)) && page_readable?
   end
 
   def next_page_needed?

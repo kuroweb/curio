@@ -19,8 +19,9 @@ class Article
       private
 
       def candidates
-        ArticlePreview.due.joins(:article).merge(Article.newest_first).limit(CANDIDATE_LIMIT)
-                      .preload(article: [:content, { entries: :source }])
+        # 読み直しが、新しい記事を待たせないようにする。
+        ArticlePreview.due.joins(:article).order(:reread_requested).merge(Article.newest_first).limit(CANDIDATE_LIMIT)
+                      .preload(article: [:content, :thumbnail, { entries: :source }])
       end
 
       def host_of(preview)
@@ -45,7 +46,7 @@ class Article
 
       # 消されたポストや、読めなくなった入口に、繰り返し取りに行かない。
       def max_attempts(preview)
-        preview.page_needed? && preview.article.x_post? ? 1 : MAX_ATTEMPTS
+        preview.page_needed? && (preview.reread_requested? || preview.article.x_post?) ? 1 : MAX_ATTEMPTS
       end
     end
   end

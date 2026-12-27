@@ -66,7 +66,7 @@ class Article
       end
 
       def finish_page(**attributes)
-        save(page_read_at: Time.current, attempt_count: 0, **attributes) do
+        save(page_read_at: Time.current, reread_requested: false, attempt_count: 0, **attributes) do
           yield if block_given?
           @preview.next_fetch_at = @preview.target_url && Time.current
         end
@@ -74,6 +74,8 @@ class Article
 
       def read_page
         page = PageFetcher.call(@preview)
+        return fill_body_html(page) if @preview.reread_requested?
+
         add_published_at(page.published_at)
         fill_from(page)
       end
@@ -95,13 +97,18 @@ class Article
         end
       end
 
+      # 冒頭の文章や LLM に渡す本文が変わらないよう、画面に出す本文だけを入れる。
+      def fill_body_html(page)
+        finish_page(last_error: nil, next_page_url: page.next_url) do
+          PageBodyWriter.new(@preview.article_id).save_html(page)
+        end
+      end
+
       def read_next_page
         page = PageFetcher.call(@preview)
         # 前のページへリダイレクトされると、読み終わらなくなる。
         next_page_url = page.next_url if TogetterPosts.later?(page.next_url, than: @preview.next_page_url)
-        finish_page(last_error: nil, next_page_url:) do
-          PageBodyWriter.new(@preview.article_id).append(page)
-        end
+        finish_page(last_error: nil, next_page_url:) { PageBodyWriter.new(@preview.article_id).append(page) }
       end
 
       def assign_image(page)
