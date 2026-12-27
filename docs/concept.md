@@ -369,7 +369,7 @@ Next.jsに決めた（2026-12-26）。
 | Ruby Weekly | RSS | https://rubyweekly.com/rss/ | 1件に多数のリンクが入る |
 | Zenn（Rails） | RSS | https://zenn.dev/topics/rails/feed | |
 | Zenn（AI） | RSS | https://zenn.dev/topics/ai/feed | 載るのは20件（確認時は約2時間分）で、最大12時間キャッシュされるため取りこぼす。より狭いトピックに分ける |
-| OpenAI | RSS | https://openai.com/news/rss.xml | 過去分を含めて約1,500件。リンク先の本文は自動取得しない。[規約](https://openai.com/policies/terms-of-use/)は、サービス（関連するWebサイトを含む）からの自動でのデータ抽出を禁じている。公式がRSSを配っているが、RSSの扱いは規約に書かれていない（2026-12-27に確認）。RSSだけを読み、記事のページは読まない設定で登録する（2026-12-27、オーナーの判断） |
+| OpenAI | RSS | https://openai.com/news/rss.xml | 過去分を含めて約1,500件。記事のページも読む（2026-12-27に変更。それまでは、規約を見てRSSだけを読む設定にしていた）。[規約](https://openai.com/policies/terms-of-use/)は、サービスからの自動でのデータ抽出を禁じている |
 | Hugging Face | RSS | https://huggingface.co/blog/feed.xml | |
 | Simon Willison | RSS | https://simonwillison.net/atom/everything/ | 本人が購読用に案内している（2026-12-27に確認）。引用や短い投稿も含む |
 | Hacker News | API | https://hn.algolia.com/api/v1/search_by_date | 1つのIPから1時間10,000回まで。検索するのは題名だけ。検索語なしの1日あたりの投稿は、100ポイント以上で約43件、300以上で約17件、500以上で約11件（2026-12-27に計測）。検索語なしなら300以上を勧める |
