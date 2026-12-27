@@ -62,13 +62,18 @@ class Article
 
       def read_page
         article = @preview.article
-        page = PageParser.call(fetch(article.url, PAGE_REQUEST))
+        page = fetch_page(article)
         excerpt = Preview::Excerpt.call(page.text, title: article.title)
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
           @preview.image_url ||= page.image_url
           save_page_body(page.text.first(MAX_PAGE_BODY_LENGTH)) if page.text
         end
+      end
+
+      def fetch_page(article)
+        document = fetch(article.url, PAGE_REQUEST) { |headers| PageParser.check_headers(headers) }
+        PageParser.call(document)
       end
 
       def save_page_body(page_body)
@@ -82,8 +87,8 @@ class Article
         end
       end
 
-      def fetch(url, request)
-        Source::Crawling::Crawler.call(url, **request)
+      def fetch(url, request, &)
+        Source::Crawling::Crawler.call(url, **request, &)
       end
 
       # 情報源の削除と同じ順でロックしないと、デッドロックする。

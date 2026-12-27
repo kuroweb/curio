@@ -14,14 +14,20 @@ class Article
         new(...).call
       end
 
+      # 大きな PDF などを読み込んで制限時間を使い切らないよう、本文を取る前にも呼ぶ。
+      def self.check_headers(headers)
+        return if headers["content-type"].to_s.match?(/html/i)
+
+        raise Source::Crawling::Error, "記事のページが HTML ではありません"
+      end
+
       def initialize(document)
         @document = document
       end
 
       def call
-        content_type = @document.headers["content-type"].to_s
-        raise Source::Crawling::Error, "記事のページが HTML ではありません" unless content_type.match?(/html/i)
-
+        self.class.check_headers(@document.headers)
+        content_type = @document.headers["content-type"]
         html = Nokogiri::HTML5.parse(@document.body, encoding: content_type[/charset=["']?([\w-]+)/i, 1])
         Page.new(image_url: image_url(html), text: text(html))
       rescue ArgumentError
