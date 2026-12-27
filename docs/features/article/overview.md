@@ -23,7 +23,7 @@ flowchart LR
     browser -->|"記事を押して開く"| page
     api -->|"記事を読み、既読を記録する"| db
     worker -->|"今日の記事を選び、紙面、冒頭の文章、サムネイルを保存する"| db
-    worker -->|"候補の記事を渡し、紙面を受け取る"| llm
+    worker -->|"Claude Code で候補の記事を渡し、紙面を受け取る"| llm
     worker -->|"記事のページと画像を取る"| proxy
     proxy --> page
 ```
@@ -35,7 +35,7 @@ flowchart LR
 - [組む時刻](edition.md#組む時刻)
 - [候補](edition.md#候補)
 - [LLM の呼び出し](edition.md#llm-の呼び出し)
-- [費用の上限](edition.md#費用の上限)
+- [回数の上限](edition.md#回数の上限)
 - [紙面を出せないとき](edition.md#紙面を出せないとき)
 - [すべての記事](#すべての記事)
 - [既読](#既読)
@@ -143,7 +143,7 @@ flowchart LR
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
-| [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、モデル、指示文の版、トークン数、費用を持つ |
+| [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、モデル、指示文の版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、今日の記事の選び方が読む |
 

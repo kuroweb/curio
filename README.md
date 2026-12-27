@@ -54,20 +54,20 @@ docker compose up -d
 
 ## LLM を設定する
 
-「今日」の[紙面](docs/features/article/edition.md)は、LLM が組む。設定しなくても動き、「今日」は新着順になる。
+「今日」の[紙面](docs/features/article/edition.md)は、LLM が組む。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても動き、「今日」は新着順になる。
 
-1. `.env` に次の変数を書く
+1. Claude Code を入れた手元の端末で `claude setup-token` を実行し、ブラウザで許可して、表示されたトークンを控える。有効期間は1年なので、切れる前に発行し直す
+2. `.env` に次の変数を書く
 
    | 変数 | 内容 |
    | --- | --- |
-   | `ANTHROPIC_API_KEY` | Anthropic の API キー |
-   | `LLM_DAILY_LIMIT_USD` | 1日に使ってよい費用（米ドル）。`1` のように数で書く |
+   | `CLAUDE_CODE_OAUTH_TOKEN` | 1で控えたトークン |
    | `EDITION_FIELDS` | 任意。重要度を判断する分野を `<分野>、<分野>` のように書く。なければ、LLM が候補の記事から読み取る |
 
-2. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
+3. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
 
-- API を呼ぶと費用がかかる。1日の上限額のほかに、Anthropic の管理画面でも支出の上限を設定する
-- 上限額が小さいと、候補が多い日に組めない。目安は[費用の試算](docs/concept.md#費用の試算)にある
+- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日3回までである
+- トークンは秘密情報なので、人に見せない
 
 ## 使う
 
@@ -83,7 +83,7 @@ flowchart LR
   proxy -->|それ以外| frontend["frontend（Next.js）"]
   api --> db[("db（PostgreSQL 18）")]
   worker["worker（Solid Queue）"] --> db
-  worker --> llm["Anthropic の API"]
+  worker --> llm["Anthropic の API（Claude Code から）"]
   worker --> crawl_proxy["外部のプロキシ"] --> feeds["RSS・Atom・記事のページ・画像"]
 ```
 
