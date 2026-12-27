@@ -1,6 +1,6 @@
 RSpec.describe Source::Crawling::Client do
-  def call(url, time_limit: 2)
-    described_class.call(url, proxy: Source::Crawling::Proxy.new, headers: {}, time_limit:)
+  def call(url, time_limit: 2, &)
+    described_class.call(url, proxy: Source::Crawling::Proxy.new, headers: {}, time_limit:, &)
   end
 
   def error_of(url, **)
@@ -229,6 +229,22 @@ RSpec.describe Source::Crawling::Client do
       stub_proxies(start_proxy("HTTP/1.1 200 OK\r\n#{headers.join("\r\n")}\r\n\r\n").endpoint)
 
       expect(call("http://example.com/").headers).to eq("etag" => "v1", "content-length" => "0")
+    end
+
+    it "成功の応答のヘッダーをブロックに渡し、断られたら、本文を読み終えるのを待たずに終えること" do
+      proxy = start_proxy("HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\n\r\n") do |socket|
+        loop { socket.write("a") && sleep(0.1) }
+      end
+      stub_proxies(proxy.endpoint)
+
+      expect { call("http://example.com/") { |headers| raise Source::Crawling::Error, headers["content-type"] } }
+        .to raise_error(Source::Crawling::Error, "application/pdf")
+    end
+
+    it "エラーの応答は、ヘッダーをブロックに渡さずに返すこと" do
+      stub_proxies(start_proxy("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n").endpoint)
+
+      expect { |block| expect(call("http://example.com/", &block).status).to eq(403) }.not_to yield_control
     end
 
     it "少しずつ返し続ける応答を、全体の制限時間で打ち切ること" do

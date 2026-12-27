@@ -31,6 +31,7 @@ RSpec.describe Source::Crawling::RssParser do
       '<enclosure url="/a.png?v=1" type="false" length="0"/>' => "https://example.com/a.png?v=1",
       '<enclosure url="/a.mp3" type="audio/mpeg" length="1"/>' => nil,
       '<media:thumbnail url="/t.jpg"/><media:content url="/c.jpg"/>' => "https://example.com/t.jpg",
+      '<media:thumbnail url="/https%3A%2F%2Fa?t=a%2Cb"/>' => "https://example.com/https%3A%2F%2Fa?t=a%2Cb",
       '<media:content url="/c" medium="image"/>' => "https://example.com/c",
       '<media:content url="/c.jpg?w=1"/>' => "https://example.com/c.jpg?w=1",
       '<media:content url="/c.mp4" type="video/mp4"/>' => nil,

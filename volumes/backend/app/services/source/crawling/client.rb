@@ -32,12 +32,14 @@ class Source
         new(...).call
       end
 
-      def initialize(url, proxy:, headers:, time_limit:, max_bytes: MAX_BYTES)
+      # ブロックには、成功の応答のヘッダーを、本文を読む前に渡す。ブロックで例外を投げると、本文を読まずに終える。
+      def initialize(url, proxy:, headers:, time_limit:, max_bytes: MAX_BYTES, &check_headers)
         @url = url
         @proxy = proxy
         @headers = { "User-Agent" => USER_AGENT, "Accept" => ACCEPT }.merge(headers)
         @time_limit = time_limit
         @max_bytes = max_bytes
+        @check_headers = check_headers
       end
 
       def call
@@ -79,7 +81,10 @@ class Source
         body = nil
         options = { headers: @headers, http_options: http_options(endpoint), resolver: method(:resolve),
                     max_redirects: 0, allow_unfollowed_redirects: true }
-        response = SsrfFilter.get(@url, options) { |res| body = read_body(res) }
+        response = SsrfFilter.get(@url, options) do |res|
+          @check_headers&.call(response_headers(res, endpoint)) if res.is_a?(Net::HTTPSuccess)
+          body = read_body(res)
+        end
         status = response.code.to_i
         reject_authentication if status == PROXY_AUTHENTICATION_REQUIRED && URI(@url).scheme == "http"
 

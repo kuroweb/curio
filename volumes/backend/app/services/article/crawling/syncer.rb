@@ -61,7 +61,7 @@ class Article
       end
 
       def read_page
-        page = PageParser.call(fetch(@preview.article.url, PAGE_REQUEST))
+        page = fetch_page(@preview.article)
         add_published_at(page.published_at)
         fill_from(page)
       end
@@ -80,6 +80,11 @@ class Article
         end
       end
 
+      def fetch_page(article)
+        document = fetch(article.url, PAGE_REQUEST) { |headers| PageParser.check_headers(headers) }
+        PageParser.call(document)
+      end
+
       def save_page_body(page_body)
         ArticleContent.upsert({ article_id: @preview.article_id, page_body: }, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 情報源の取得と同時に保存しても1行にする
       end
@@ -91,8 +96,8 @@ class Article
         end
       end
 
-      def fetch(url, request)
-        Source::Crawling::Crawler.call(url, **request)
+      def fetch(url, request, &)
+        Source::Crawling::Crawler.call(url, **request, &)
       end
 
       # 情報源の削除と同じ順でロックしないと、デッドロックする。

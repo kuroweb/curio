@@ -24,7 +24,7 @@ class Article
       end
 
       def host_of(preview)
-        Site.host_of(Source::FeedUrl.call(preview.target_url))
+        Site.host_of(Source::FeedUrl.call(preview.target_url, max_length: Source::Crawling::ImageUrl::MAX_LENGTH))
       rescue ArgumentError
         nil
       end
