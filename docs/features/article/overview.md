@@ -22,7 +22,7 @@ flowchart LR
     browser -->|"API を呼ぶ"| api
     browser -->|"記事を押して開く"| page
     api -->|"記事を読み、既読と「あとで読む」を記録する"| db
-    worker -->|"紙面、深掘り、冒頭の文章、サムネイルを保存する"| db
+    worker -->|"紙面、深掘り、冒頭の文章、本文、サムネイルを保存する"| db
     worker -->|"Claude Code で記事を渡し、紙面と深掘りを受け取る"| llm
     worker -->|"記事のページと画像を取る"| proxy
     proxy --> page
@@ -84,7 +84,7 @@ flowchart LR
 ### 言葉で探す
 
 - 「すべての記事」の検索欄に言葉を入れ、Enter か「検索」を押す。情報源と未読での絞り込み、続きの読み込みと組み合わせられる。
-- 題名、冒頭の文章、本文のどれかに含む記事を返す。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
+- 題名、冒頭の文章、取得した応答にあった本文のどれかに含む記事を返す。[記事のページの本文](preview.md#記事のページと画像の取得)は探さない。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
 - 英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。
 - 日本語は、語の途中からでも一致する。英数字は、単語の先頭からの一致だけを数える。「ai」で「said」や「available」を拾わないためである。「rail」は「rails」に一致し、「sql」は「postgresql」に一致しない。
 - 題名、冒頭の文章、本文をつなげて変えた、検索用のテキストを `article_search_texts` に持ち、PostgreSQL の `pg_trgm` の索引で探す。索引は3文字からしか効かないので、日本語の1文字を2つに増やして、2文字の言葉でも効かせる。探す言葉も同じ決まりで変えるので、決まりを変えるときは、すべての記事の検索用のテキストを作り直す。
@@ -199,7 +199,7 @@ flowchart LR
 | テーブル | 役割 |
 | --- | --- |
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
-| [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
+| [`article_contents`](../../development/database/schema/public.article_contents.md) | 取得した応答にあった本文と、記事のページの本文を別の列に持つ。情報源の取得と記事のページの取得が書く。画面には、冒頭の文章だけを出す |
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得と記事のページの取得が書く |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |

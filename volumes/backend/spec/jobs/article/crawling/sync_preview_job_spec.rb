@@ -44,6 +44,34 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(preview.reload).to have_attributes(excerpt: "RSS の冒頭", image_url:)
   end
 
+  it "記事のページの本文を、RSS の本文と検索用のテキストを変えずに、上限の長さまで残すこと" do
+    stub_const("Article::Crawling::Syncer::MAX_PAGE_BODY_LENGTH", 50)
+    ArticleContent.create!(article:, body: "RSS の本文")
+    preview.update!(excerpt: "RSS の冒頭")
+    Article::SearchText::Writer.call(article)
+    stub_page
+
+    expect { described_class.perform_now(preview.id) }.not_to(change { ArticleSearchText.sole.attributes })
+    expect(ArticleContent.sole).to have_attributes(body: "RSS の本文", page_body: "本文" * 25)
+  end
+
+  it "RSS に本文がなくても、記事のページの本文を残すこと" do
+    stub_page
+
+    described_class.perform_now(preview.id)
+
+    expect(ArticleContent.sole).to have_attributes(article:, body: nil, page_body: "本文" * 30)
+  end
+
+  it "記事のページに本文の段落がなければ、本文を残さないこと" do
+    stub_page(body: "<p>短い</p>", headers: { "Content-Type" => "text/html" })
+
+    described_class.perform_now(preview.id)
+
+    expect(preview.reload.page_read_at).to eq(now)
+    expect(ArticleContent.count).to eq(0)
+  end
+
   it "冒頭の文章と画像の URL が RSS にあれば、記事のページを読まないこと" do
     preview.update!(excerpt: "冒頭", image_url:)
     stub_request(:get, image_url).to_return(body: png)
@@ -51,6 +79,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     described_class.perform_now(preview.id)
 
     expect(ArticleThumbnail.count).to eq(1)
+    expect(ArticleContent.count).to eq(0)
     expect(a_request(:get, article.url)).not_to have_been_made
   end
 

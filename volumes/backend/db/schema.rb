@@ -17,9 +17,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_210001) do
 
   create_table "article_contents", comment: "記事の本文", force: :cascade do |t|
     t.bigint "article_id", null: false, comment: "本文を抜き出した記事"
-    t.text "body", null: false, comment: "HTML のタグを除いたテキスト"
+    t.text "body", comment: "取得した応答にあった本文か要約。HTML のタグを除いたテキスト。NULL は応答になかった"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "page_body", comment: "記事のページから抜き出した段落。長いページでは途中まで。NULL は、読んでいないか、段落が見つかっていない"
     t.index ["article_id"], name: "index_article_contents_on_article_id", unique: true
   end
 
