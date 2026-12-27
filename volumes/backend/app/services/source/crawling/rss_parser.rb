@@ -49,13 +49,13 @@ class Source
       # 音声や動画のファイルが、同じ要素で示されることがある。
       def image_url(entry)
         media_types = [entry.media_content_medium, entry.media_content_type]
-        absolute_url(entry.media_thumbnail_url) ||
+        ImageUrl.call(entry.media_thumbnail_url, base: @document.url) ||
           image_file_url(entry.media_content_url, media_types) ||
           image_file_url(entry.enclosure_url, [entry.enclosure_type])
       end
 
       def image_file_url(value, types)
-        url = absolute_url(value)
+        url = ImageUrl.call(value, base: @document.url)
         # Zenn は、画像の enclosure に type="false" を付ける。
         types = types.compact.grep(%r{\Aimage\z|/})
         url if types.any? { |type| type.start_with?("image") } || (types.empty? && url&.match?(IMAGE_EXTENSION))
