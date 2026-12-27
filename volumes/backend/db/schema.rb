@@ -13,6 +13,7 @@
 ActiveRecord::Schema[8.1].define(version: 2026_12_27_100002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "article_contents", comment: "記事の本文", force: :cascade do |t|
     t.bigint "article_id", null: false, comment: "本文を抜き出した記事"
@@ -34,6 +35,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100002) do
     t.datetime "updated_at", null: false
     t.index ["article_id"], name: "index_article_previews_on_article_id", unique: true
     t.index ["next_fetch_at"], name: "index_article_previews_on_next_fetch_at"
+  end
+
+  create_table "article_search_texts", comment: "記事を言葉で探すためのテキスト", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "探す記事"
+    t.text "body", null: false, comment: "題名、冒頭の文章、本文を改行でつなぎ、NFKC で正規化して小文字にし、ASCII でない文字を2つずつ並べ、英数字の並びの前に空白を入れたもの"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id"], name: "index_article_search_texts_on_article_id", unique: true
+    t.index ["body"], name: "index_article_search_texts_on_body", opclass: :gin_trgm_ops, using: :gin
   end
 
   create_table "article_thumbnails", comment: "記事のサムネイル", force: :cascade do |t|
@@ -354,6 +364,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_100002) do
 
   add_foreign_key "article_contents", "articles"
   add_foreign_key "article_previews", "articles", on_delete: :cascade
+  add_foreign_key "article_search_texts", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "edition_topics"

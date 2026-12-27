@@ -137,6 +137,11 @@ interface ArticleOperations {
     @query
     unread?: boolean = false,
 
+    @doc("空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない")
+    @maxLength(100)
+    @query
+    query?: string,
+
     @doc("前の応答の next_cursor。省略すると先頭から返す")
     @query
     cursor?: string,

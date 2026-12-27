@@ -41,4 +41,80 @@ RSpec.describe Article::Search::Timeline do
 
     expect(described_class.call.next_cursor).to be_nil
   end
+
+  describe "言葉での絞り込み" do
+    def create_searchable(*sources, title: "題名", excerpt: nil, body: nil, **)
+      create_article(*sources, title:, **).tap do |article|
+        ArticlePreview.create!(article:, excerpt:)
+        ArticleContent.create!(article:, body:) if body
+        Article::SearchText::Writer.call(article)
+      end
+    end
+
+    def found(query, **)
+      described_class.call(query:, **).articles
+    end
+
+    it "題名、冒頭の文章、本文のどこにあっても見つけ、新しい順に返すこと" do
+      title = create_searchable(title: "全文検索を試す", published_at: 3.days.ago)
+      excerpt = create_searchable(excerpt: "社内の検索を作り直す", published_at: 1.day.ago)
+      body = create_searchable(body: "索引と検索の話", published_at: 2.days.ago)
+      create_searchable(body: "検証と索引")
+
+      expect(found("検索")).to eq([excerpt, body, title])
+    end
+
+    it "空白で区切った言葉を、別々の場所でも、すべて含む記事に絞ること" do
+      both = create_searchable(title: "Railsの更新", body: "索引の話")
+      create_searchable(title: "Railsの更新")
+
+      expect(found("rails　索引")).to eq([both])
+    end
+
+    it "英字の大文字と小文字、英数字とカタカナの全角と半角を区別しないこと" do
+      article = create_searchable(title: "ＰｏｓｔｇｒｅＳＱＬ 18 のサーバー")
+
+      %w[postgresql PostgreSQL １８ ｻｰﾊﾞｰ].each { |query| expect(found(query)).to eq([article]) }
+    end
+
+    it "英数字の言葉は、単語の先頭からだけ一致させること" do
+      article = create_searchable(title: "最新AIエージェント")
+      create_searchable(title: "He said it is available")
+
+      expect(found("ai")).to eq([article])
+      expect(found("aiエ")).to eq([article])
+    end
+
+    it "記号も文字のまま探すこと" do
+      article = create_searchable(title: "Next.js 100%_\\ C++")
+      create_searchable(title: "Next js 1000 C")
+
+      ["next.js", "100%", "%_\\", "c++"].each { |query| expect(found(query)).to eq([article]) }
+    end
+
+    it "空白だけなら絞り込まないこと" do
+      article = create_article
+
+      expect(found(" 　")).to eq([article])
+    end
+
+    it "情報源、未読と組み合わせて絞り込むこと" do
+      source = create_source
+      article = create_searchable(source, title: "検索")
+      create_searchable(source, title: "検索", read_at: Time.current)
+      create_searchable(title: "検索")
+
+      expect(found("検索", source_id: source.id.to_s, unread: true)).to eq([article])
+    end
+
+    it "新しい記事だけで1ページに足りないときも、古い記事まで探し、続きを抜けも重なりもなく返すこと" do
+      stub_const("#{described_class}::RECENT_SIZE", 60)
+      articles = Array.new(described_class::PAGE_SIZE + 20) { |index| create_searchable(title: "検索#{index}") }
+      first = described_class.call(query: "検索")
+      second = described_class.call(query: "検索", cursor: first.next_cursor)
+
+      expect((first.articles + second.articles).map(&:id)).to eq(articles.map(&:id).reverse)
+      expect(second.next_cursor).to be_nil
+    end
+  end
 end

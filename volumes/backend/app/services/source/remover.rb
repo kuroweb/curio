@@ -26,7 +26,9 @@ class Source
 
     def delete_articles(ids)
       Entry.where(article_id: ids).delete_all
-      [ArticleContent, ArticlePreview, ArticleThumbnail].each { |model| model.where(article_id: ids).delete_all }
+      [ArticleContent, ArticlePreview, ArticleThumbnail, ArticleSearchText].each do |model|
+        model.where(article_id: ids).delete_all
+      end
       Reaction.where(article_id: ids).delete_all
       EditionArticle.where(article_id: ids).delete_all
       Article.where(id: ids).delete_all

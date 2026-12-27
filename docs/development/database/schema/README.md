@@ -6,6 +6,7 @@
 | ---- | ------- | ------- | ---- |
 | [public.article_contents](public.article_contents.md) | 5 | 記事の本文 | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
+| [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
@@ -21,6 +22,42 @@
 | [public.trial_fetches](public.trial_fetches.md) | 8 | 情報源を登録する前の試し取得 | BASE TABLE |
 | [public.worker_heartbeats](public.worker_heartbeats.md) | 2 | worker の稼働の記録。全ワーカーで1行だけを持つ | BASE TABLE |
 
+## Stored procedures and functions
+
+| Name | ReturnType | Arguments | Type |
+| ---- | ------- | ------- | ---- |
+| public.set_limit | float4 | real | FUNCTION |
+| public.show_limit | float4 |  | FUNCTION |
+| public.show_trgm | _text | text | FUNCTION |
+| public.similarity | float4 | text, text | FUNCTION |
+| public.similarity_op | bool | text, text | FUNCTION |
+| public.word_similarity | float4 | text, text | FUNCTION |
+| public.word_similarity_op | bool | text, text | FUNCTION |
+| public.word_similarity_commutator_op | bool | text, text | FUNCTION |
+| public.similarity_dist | float4 | text, text | FUNCTION |
+| public.word_similarity_dist_op | float4 | text, text | FUNCTION |
+| public.word_similarity_dist_commutator_op | float4 | text, text | FUNCTION |
+| public.gtrgm_in | gtrgm | cstring | FUNCTION |
+| public.gtrgm_out | cstring | gtrgm | FUNCTION |
+| public.gtrgm_consistent | bool | internal, text, smallint, oid, internal | FUNCTION |
+| public.gtrgm_distance | float8 | internal, text, smallint, oid, internal | FUNCTION |
+| public.gtrgm_compress | internal | internal | FUNCTION |
+| public.gtrgm_decompress | internal | internal | FUNCTION |
+| public.gtrgm_penalty | internal | internal, internal, internal | FUNCTION |
+| public.gtrgm_picksplit | internal | internal, internal | FUNCTION |
+| public.gtrgm_union | gtrgm | internal, internal | FUNCTION |
+| public.gtrgm_same | internal | gtrgm, gtrgm, internal | FUNCTION |
+| public.gin_extract_value_trgm | internal | text, internal | FUNCTION |
+| public.gin_extract_query_trgm | internal | text, internal, smallint, internal, internal, internal, internal | FUNCTION |
+| public.gin_trgm_consistent | bool | internal, smallint, text, integer, internal, internal, internal, internal | FUNCTION |
+| public.gin_trgm_triconsistent | char | internal, smallint, text, integer, internal, internal, internal | FUNCTION |
+| public.strict_word_similarity | float4 | text, text | FUNCTION |
+| public.strict_word_similarity_op | bool | text, text | FUNCTION |
+| public.strict_word_similarity_commutator_op | bool | text, text | FUNCTION |
+| public.strict_word_similarity_dist_op | float4 | text, text | FUNCTION |
+| public.strict_word_similarity_dist_commutator_op | float4 | text, text | FUNCTION |
+| public.gtrgm_options | void | internal | FUNCTION |
+
 ## Relations
 
 ```mermaid
@@ -28,6 +65,7 @@ erDiagram
 
 "public.article_contents" }o--|| "public.articles" : ""
 "public.article_previews" }o--|| "public.articles" : ""
+"public.article_search_texts" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
 "public.edition_articles" }o--|| "public.articles" : ""
 "public.edition_articles" }o--o| "public.edition_topics" : ""
@@ -44,6 +82,9 @@ erDiagram
   bigint article_id FK
 }
 "public.article_previews" {
+  bigint article_id FK
+}
+"public.article_search_texts" {
   bigint article_id FK
 }
 "public.article_thumbnails" {
