@@ -44,4 +44,15 @@ describe('ArticleImage', () => {
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
+
+  it.each([
+    [0, 0],
+    [75, 150],
+    [1250, 133],
+  ])('大きさの分からない画像と、片方だけが小さい画像は残すこと（%i x %i）', (width, height) => {
+    render(<ArticleImage image={image} />)
+    load(width, height)
+
+    expect(screen.getByRole('img', { name: '構成図' })).toBeInTheDocument()
+  })
 })

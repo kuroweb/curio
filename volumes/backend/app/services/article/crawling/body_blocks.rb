@@ -59,9 +59,10 @@ class Article
 
       # 文章と一緒にリンクで包まれた画像は、別の記事への案内に付いている。
       def images(node)
-        return [] if %w[pre table].include?(node.name) || (node.name == "a" && node.text.present?)
+        return [] if %w[pre table].include?(node.name)
 
-        node.xpath("descendant-or-self::img").map { |image| Block.new(node: image, text: image["alt"].to_s.squish) }
+        node.xpath("descendant-or-self::img[not(ancestor::a[normalize-space()])]")
+            .map { |image| Block.new(node: image, text: image["alt"].to_s.squish) }
       end
 
       # 項目の中の見出しと段落は、項目の文に入っている。

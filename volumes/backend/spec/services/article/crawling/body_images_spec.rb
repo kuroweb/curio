@@ -17,8 +17,15 @@ RSpec.describe Article::Crawling::BodyImages do
     html = "<img><img src='data:image/png;base64,AA'><img src='javascript:alert(1)'>" \
            "<img src='/me.png' class='rounded-full size-4'><img src='/avatars/1.png'>" \
            "<img src='/pixel.gif' width='1' height='1'>" \
-           "<img src='/icon.png' width='40px'><img src='/line.png' width='600' height='20'>" \
+           "<img src='/icon.png' width='40px'><img src='/code.png' width='600' height='20'>" \
            "<img src='/a.png' width='100%' height='auto'>"
+
+    expect(images(html).map(&:first)).to eq(%w[https://example.com/code.png https://example.com/a.png])
+  end
+
+  it "JavaScript が動かないときの画像を使い、計測用の画像は使わないこと" do
+    html = "<noscript><img src='/a.png' alt='図'><p>JavaScript を有効にしてください</p></noscript>" \
+           "<noscript><img src='/count'></noscript>"
 
     expect(images(html).map(&:first)).to eq(%w[https://example.com/a.png])
   end

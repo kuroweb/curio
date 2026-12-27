@@ -8,9 +8,8 @@ import classes from './ArticleImage.module.css'
 
 import type { BodyImage } from '../lib/body'
 
-// これより小さい画像は、アイコン、アバター、計測用の画像である。
-const MIN_WIDTH = 150
-const MIN_HEIGHT = 50
+// 幅も高さもこれより小さい画像は、アイコン、投稿者の写真、計測用の画像である。
+const MIN_SIZE = 150
 
 export function ArticleImage({ image }: { image: BodyImage }) {
   const [hidden, setHidden] = useState(false)
@@ -19,9 +18,9 @@ export function ArticleImage({ image }: { image: BodyImage }) {
   if (hidden) return null
 
   const hideIfSmall = ({ currentTarget }: SyntheticEvent<HTMLImageElement>) => {
-    if (currentTarget.naturalWidth < MIN_WIDTH || currentTarget.naturalHeight < MIN_HEIGHT) {
-      setHidden(true)
-    }
+    const size = Math.max(currentTarget.naturalWidth, currentTarget.naturalHeight)
+    // 大きさを書いていない SVG では、0 になるブラウザがある。
+    if (size > 0 && size < MIN_SIZE) setHidden(true)
   }
 
   return (

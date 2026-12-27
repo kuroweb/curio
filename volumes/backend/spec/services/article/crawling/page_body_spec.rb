@@ -172,12 +172,21 @@ RSpec.describe Article::Crawling::PageBody do
       TEXT
     end
 
+    it "Togetter のまとめから、投稿の写真を取り出すこと" do
+      photo = "<figure class='list_photo'><a href='/photo'><img data-s='1' src='/p.gif'></a></figure>"
+      script = %(<script>var usedImages = ["p1\\/icon.jpg","mAb_1-c.jpg:medium"];</script>)
+
+      expect(parse("#{script}<main><p>#{sentence}</p>#{photo}<img data-s='0' src='/p.gif'></main>").readable)
+        .to eq("#{sentence}\n![](https://pbs.twimg.com/media/Ab_1-c.jpg:medium)\n![](https://example.com/p.gif)")
+    end
+
     it "本文の前後から離れた画像と、別の記事への案内に付いた画像を除くこと" do
-      card = "<a href='/2'><img src='/card.png'><h3>別の記事</h3></a>"
+      card = "<a href='/2'><img src='/card.png'><h3>別の記事</h3></a>" \
+             "<h3><a href='/3'><img src='/h.png'>見出し</a></h3><p>#{sentence}<a href='/4'>次<img src='/p.png'></a></p>"
       html = "<main><img src='/logo.png'><p>著者</p><p>#{sentence}</p>#{card}" \
              "<p>#{sentence}</p><img src='/last.png'><p>タグ</p><img src='/ad.png'></main>"
 
-      expect(parse(html).readable).to eq("#{sentence}\n#{sentence}\n![](https://example.com/last.png)")
+      expect(parse(html).readable).to eq("#{sentence}\n### 見出し\n#{sentence}次\n#{sentence}\n![](https://example.com/last.png)")
     end
   end
 end

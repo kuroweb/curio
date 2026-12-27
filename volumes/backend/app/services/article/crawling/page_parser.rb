@@ -76,6 +76,7 @@ class Article
       end
 
       def prepare(html)
+        TogetterImages.call(html)
         BodyImages.call(html, base: @document.url)
         unwrap_figures(html)
         html.css(NOT_BODY).remove

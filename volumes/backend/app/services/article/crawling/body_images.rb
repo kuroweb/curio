@@ -5,8 +5,9 @@ class Article
       # 遅れて読み込む画像は、src に仮の画像を置き、ほかの属性に URL を書く。
       URL_ATTRIBUTES = %w[data-src data-original data-lazy-src src].freeze
       CAPTION = "data-caption".freeze
-      MIN_WIDTH = 150
-      MIN_HEIGHT = 50
+      # JavaScript が動かないときの画像。計測用の画像は、説明も大きさも書かないことが多い。
+      FALLBACK = "img[alt]:not([alt='']), img[width]".freeze
+      MIN_SIZE = 150
       # 投稿者の写真は、元の画像が大きくても、ページでは小さく出している。
       AVATAR = /avatar|rounded-full/i
 
@@ -20,6 +21,7 @@ class Article
       end
 
       def call
+        @html.css("noscript").each { |noscript| noscript.replace(noscript.css(FALLBACK)) }
         @html.css("img").each { |image| prepare(image) }
         @html.css("figcaption").each { |caption| add_caption(caption) }
       end
@@ -33,10 +35,10 @@ class Article
         image["src"] = url
       end
 
-      # アイコンと、計測用の画像を除く。
+      # アイコンと、計測用の画像を除く。片方だけが小さいものは、数行のコードや縦長の図のことがある。
       def small?(image)
-        width, height = %w[width height].map { |name| image[name].to_s[/\A\d+(?=(?:px)?\z)/]&.to_i }
-        (width && width < MIN_WIDTH) || (height && height < MIN_HEIGHT)
+        sizes = %w[width height].filter_map { |name| image[name].to_s[/\A\d+(?=(?:px)?\z)/]&.to_i }
+        sizes.any? && sizes.max < MIN_SIZE
       end
 
       def avatar?(image, url)
