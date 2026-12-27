@@ -35,6 +35,12 @@ RSpec.describe Article::Crawling::PageParser do
     end
   end
 
+  it "署名が無効にならないよう、画像の URL のエスケープを変えないこと" do
+    url = "https://img.example.net/https%3A%2F%2Fexample.com%2Fa.png?txt=a%2Cb%7E&s=0a1b"
+
+    expect(parse(%(<meta property="og:image" content="#{ERB::Util.html_escape(url)}">)).image_url).to eq(url)
+  end
+
   it "UTF-8 以外の文字コードを、ヘッダーか meta 要素から見分けること" do
     html = "<p>#{sentence}</p>".encode("EUC-JP")
 

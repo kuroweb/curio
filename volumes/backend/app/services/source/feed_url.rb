@@ -6,8 +6,9 @@ class Source
       new(...).call
     end
 
-    def initialize(value)
+    def initialize(value, max_length: MAX_LENGTH)
       @value = value.to_s.strip
+      @max_length = max_length
     end
 
     def call
@@ -19,7 +20,7 @@ class Source
 
       uri.fragment = nil
       url = uri.to_s
-      raise ArgumentError, "URL は#{MAX_LENGTH}文字以内で入力してください" if url.length > MAX_LENGTH
+      raise ArgumentError, "URL は#{@max_length}文字以内で入力してください" if url.length > @max_length
 
       url
     end

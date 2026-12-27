@@ -33,9 +33,7 @@ class Article
 
       def image_url(html)
         value = html.css(IMAGES).filter_map { |meta| meta["content"].presence }.first
-        value && Source::FeedUrl.call(Addressable::URI.join(@document.url, value.strip).normalize.to_s)
-      rescue ArgumentError, Addressable::URI::InvalidURIError
-        nil
+        Source::Crawling::ImageUrl.call(value, base: @document.url)
       end
 
       def text(html)
