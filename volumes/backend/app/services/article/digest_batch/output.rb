@@ -17,7 +17,7 @@ class Article
 
       def initialize(output, articles:)
         @articles = articles.index_by(&:id)
-        digests = digests_of(output).map { |digest| drop_guess(digest) }
+        digests = digests_of(output).map { |digest| drop_unused(digest) }
         valid, invalid = digests.partition { |digest| valid?(digest) }
         @items = valid.map { |digest| build_item(digest) }
         @rejected_ids = invalid.pluck(:id) + (@articles.keys - digests.pluck(:id))
@@ -37,9 +37,12 @@ class Article
         digests
       end
 
-      # 題名しか渡していない記事の要点は、推測で書かれている。
-      def drop_guess(digest)
-        @articles.fetch(digest[:id]).longest_text ? digest : digest.merge(summary: nil)
+      # 要点を書き終えた記事では、ラベルだけを使う。題名しか渡していない記事の要点は、推測で書かれている。
+      def drop_unused(digest)
+        article = @articles.fetch(digest[:id])
+        return digest.merge(title: nil, summary: nil) if article.digest&.finished_at
+
+        article.longest_text ? digest : digest.merge(summary: nil)
       end
 
       def valid?(digest)

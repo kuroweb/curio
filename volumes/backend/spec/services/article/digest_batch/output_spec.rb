@@ -68,6 +68,13 @@ RSpec.describe Article::DigestBatch::Output do
     expect(item).to have_attributes(kind: "guide", fields: ["料理", "園芸 入門"])
   end
 
+  it "要点を書き終えた記事では、使えない題名と要点が返っても、ラベルを使うこと" do
+    ArticleDigest.create!(article: articles.first, finished_at: Time.current)
+    item = output(digest(ids[0], title: "あ" * 151, summary: "In English", kind: "guide")).items.sole
+
+    expect(item).to have_attributes(title: nil, summary: nil, kind: "guide")
+  end
+
   it "使えない種類と分野だけを捨て、要点は残すこと" do
     fields = [" ", "あ" * 21, "文字\u{FFFD}け", 1, "Ｃｏｏｋ", "cook"]
     item = output(digest(ids[0], kind: "unknown", fields:)).items.sole
