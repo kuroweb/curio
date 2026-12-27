@@ -205,7 +205,7 @@
 | 409 | The request conflicts with the current state of the server. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [DELETE] /api/v1/source/sources/{id}
-この情報源だけから集めた記事と、その反応も消す
+この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む
 
 #### Parameters
 

@@ -40,6 +40,7 @@ flowchart LR
 - [組めないとき](edition.md#組めないとき)
 - [すべての記事](#すべての記事)
 - [既読](#既読)
+- [あとで読む](#あとで読む)
 - [冒頭の文章](preview.md#冒頭の文章)
 - [サムネイル](preview.md#サムネイル)
 - [情報源の名前の枠](preview.md#情報源の名前の枠)
@@ -77,6 +78,14 @@ flowchart LR
 - ブラウザの右クリックや長押しのメニューから開いたときは、既読にならない。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
 - 操作のたびに反応を1件足し、上書きしない。記事には、いま既読かどうかも持つ。2つが食い違わないよう、記事の行をロックし、同じトランザクションで書く。
+
+### あとで読む
+
+- 記事を取っておく、外す、取っておいた記事だけを読む API がある。画面はまだない。
+- 取っておいた記事は、公開日時によらず、取っておいた日時の新しい順に、50件ずつ返す。続きは、最後の記事の位置から読む。取っておいた記事をもう一度取っておいても、日時と並びは変わらない。
+- 既読とは別に扱う。取っておいても既読にならず、読んでも外れない。
+- 反応には記録しない。反応は好みの学習に使う記録で、「あとで読む」は学習に使わないためである。
+- 取っておいた記事も、[情報源の削除](../source/overview.md#情報源の削除)では残さない。
 
 ## 画面一覧
 
@@ -135,13 +144,16 @@ flowchart LR
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | 「今日」、過去の紙面、「すべての記事」で、サムネイルを読む |
+| [`GET /api/v1/article/saved_articles`](../../development/api/schema/README.md#get-apiv1articlesaved_articles) | 取っておいた記事を50件ずつ読む |
+| [`PUT /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#put-apiv1articlesaved_articlesarticle_id) | 記事を取っておく |
+| [`DELETE /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#delete-apiv1articlesaved_articlesarticle_id) | 取っておいた記事を外す |
 | [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
 
 ## テーブル一覧
 
 | テーブル | 役割 |
 | --- | --- |
-| [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうかを持つ。情報源の取得が作り、既読の操作が書き換える |
+| [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
