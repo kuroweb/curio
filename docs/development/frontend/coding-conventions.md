@@ -7,7 +7,7 @@ frontend のコードとテストを書く開発者と AI エージェント向�
 | レイヤー | 書くもの | 書かないもの（置くレイヤー） |
 | --- | --- | --- |
 | page（`app/`） | 画面の入口。layout と component の組み立て | 画面の部品と状態（component）、データの取得（component から api を呼ぶ） |
-| layout（`components/layouts/`） | 全画面に共通の枠（ヘッダー、ナビゲーション） | 画面ごとの部品と状態（component） |
+| layout（`components/layouts/`） | 全画面に共通の枠（ナビゲーション、本文の幅、テーマを渡す provider） | 画面ごとの部品と状態（component） |
 | component（`features/<機能>/components/`・`hooks/`） | 画面の部品、その画面だけの状態、api の呼び出し、読み込み中と失敗の表示 | HTTP の呼び出しと API のパス（api） |
 | api（`features/<機能>/api/`） | HTTP の呼び出し、要求と応答の型 | 画面の表示や状態の都合の処理（component） |
 | 共通部品（`components/ui/`・`lib/`） | 機能に依らない部品と関数 | 機能ごとの条件分岐（component） |
@@ -52,6 +52,8 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 ## 読み込み中、失敗、0件
 
 - データはブラウザから取るので、読み込み中と失敗は component の中で表示する。失敗は `role='alert'` で出す。
+- 送っている間のボタンは `components/ui/PendingButton.tsx` で書く。`Button` の `loading` は `disabled` になり、押したボタンからキーボードの位置が失われる。
+- フォームの入力は `@mantine/form` の `useForm` で検証し、誤りを項目の下に出して、最初の誤りの項目へ移る。
 - 取得できて対象が0件のときは、取得の失敗と区別して、0件であることを表示する。
 
 ## 見た目
