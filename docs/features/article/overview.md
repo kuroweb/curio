@@ -195,6 +195,9 @@ flowchart LR
 | [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「紙面一覧」で、紙面の日付、先頭から最大5件の話題、先頭の話題の代表の記事を、50件ずつ読む |
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
 | [`GET /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_ontopicstopic_iddeep_dive) | 話題のページで、話題とその深掘りを読む |
+| [`GET /api/v1/article/editions/{issued_on}/candidates`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_oncandidates) | 「稼働状況」で、その日付の紙面を手動で組むときの候補を読む |
+| [`GET /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#get-apiv1articleedition_recompositions) | 「稼働状況」で、組み直しの状況と、今日の残りの回数を読む |
+| [`POST /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#post-apiv1articleedition_recompositions) | 紙面の組み直しを始める |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」で、絞り込みに使う分野を読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
@@ -218,6 +221,7 @@ flowchart LR
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
+| [`edition_recompositions`](../../development/database/schema/public.edition_recompositions.md) | 紙面の手動の組み直しごとの、日付、始まりと終わりの日時、失敗の理由を持つ |
 | [`deep_dives`](../../development/database/schema/public.deep_dives.md) | 話題の深掘りの文章と、段落ごとのもとになった記事の ID を持つ。記事の ID は外部キーではない |
 | [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、用途、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
@@ -268,6 +272,9 @@ erDiagram
     bigint edition_id FK
     bigint edition_topic_id FK
     bigint article_id FK
+  }
+  edition_recompositions {
+    bigint id PK
   }
   deep_dives {
     bigint id PK
