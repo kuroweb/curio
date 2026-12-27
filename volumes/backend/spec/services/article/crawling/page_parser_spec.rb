@@ -25,8 +25,9 @@ RSpec.describe Article::Crawling::PageParser do
     expect(parse("<nav><p>外#{sentence}</p></nav><p>#{sentence}</p>").text).to eq(sentence)
   end
 
-  it "外側の article が枠だけなら、中の article から読み取ること" do
-    page = parse("<article><h1>題名</h1><article><p>#{sentence}</p></article></article>")
+  it "外側の article が枠だけなら、中の article から、コメントを除いて読み取ること" do
+    comment = "<article><p>コメント。#{sentence}</p></article>"
+    page = parse("<article><h1>題名</h1><article><p>#{sentence}</p>#{comment}</article></article>")
 
     expect(page).to have_attributes(text: "# 題名\n#{sentence}", lead: sentence)
   end

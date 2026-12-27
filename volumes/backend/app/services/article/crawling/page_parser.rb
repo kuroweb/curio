@@ -55,7 +55,9 @@ class Article
       def remove_nested_articles(article)
         nested = article.css("article")
         own = article.css("p").reject { |node| nested.any? { |inner| node.ancestors.include?(inner) } }
-        nested.remove if own.any? { |node| self.class.paragraph(node) }
+        return nested.remove if own.any? { |node| self.class.paragraph(node) }
+
+        outermost(nested).each { |inner| remove_nested_articles(inner) }
       end
 
       def lead(html)

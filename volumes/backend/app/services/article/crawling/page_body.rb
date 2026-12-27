@@ -11,7 +11,8 @@ class Article
       CONTAINERS = %w[div section article main].freeze
       # th がない表と、段落などが入った表は、レイアウトに使われている。
       DATA_TABLE = "self::table[.//th and not(.//p or .//li or .//pre or .//table)]".freeze
-      HEADED_DIV = "self::div/following-sibling::div[1][*[1][contains('#{HEADINGS.join(' ')}', name())]]".freeze
+      HEADED = "*[1][contains('#{HEADINGS.join(' ')}', name())]".freeze
+      HEADED_DIV = "self::div[#{HEADED}]/following-sibling::div[1][#{HEADED}]".freeze
       MAX_LINK_RATIO = 0.7
       MIN_MAIN_RATIO = 0.75
 
@@ -115,14 +116,13 @@ class Article
 
       # 節ごとに包んだページの1つの節。本文の外の section は、レイアウトに使われている。
       def section?(node)
-        inside = [node, *node.ancestors.take_while { |parent| @bodies.exclude?(parent) }]
+        inside = [node, *node.ancestors].take_while { |part| @bodies.exclude?(part) }
         inside.any? { |part| part.at_xpath("self::section/following-sibling::section") } || node.at_xpath(HEADED_DIV)
       end
 
       def blocks_by_container(blocks)
         blocks.each_with_object({}) do |block, containers|
-          nodes = block.node.ancestors.select { |node| CONTAINERS.include?(node.name) }
-          nodes.each { |node| (containers[node] ||= []) << block }
+          block.node.ancestors.each { |node| (containers[node] ||= []) << block if CONTAINERS.include?(node.name) }
         end
       end
 
