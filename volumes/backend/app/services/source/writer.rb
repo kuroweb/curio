@@ -10,7 +10,8 @@ class Source
     def initialize(source, attributes)
       @source = source
       @attributes = attributes.to_h.symbolize_keys.slice(:name, :fetch_method, *FetchTarget::ATTRIBUTES,
-                                                         :fetch_interval_minutes, :enabled, :read_article_pages)
+                                                         :fetch_interval_minutes, :enabled, :read_article_pages,
+                                                         :trending)
     end
 
     def call
@@ -81,6 +82,12 @@ class Source
       return value if [true, false].include?(value)
 
       raise ArgumentError, "記事のページも読むかを指定してください"
+    end
+
+    def normalize_trending(value)
+      return value if [true, false].include?(value)
+
+      raise ArgumentError, "トレンドの情報源かを指定してください"
     end
 
     # 前の設定の結果が残ると、新しい設定で一度も取得していないことが分からなくなる。
