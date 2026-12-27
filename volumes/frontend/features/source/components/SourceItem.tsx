@@ -89,12 +89,12 @@ export function SourceItem({ source, onChange, onDelete }: Props) {
         <span className={classes.method}>{FETCH_METHOD_LABELS[source.fetchMethod]}</span>
         <span>取得間隔: {formatInterval(source.fetchIntervalMinutes)}</span>
       </div>
-      {source.fetchMethod === 'rss' ? (
+      {source.fetchMethod === 'hacker_news' ? (
+        <Text className={classes.target}>{formatSearch(source)}</Text>
+      ) : (
         <Text className={`${classes.target} ${classes.url}`} lineClamp={2} title={source.url}>
           {source.url}
         </Text>
-      ) : (
-        <Text className={classes.target}>{formatSearch(source)}</Text>
       )}
       {source.lastError !== null && (
         <Alert
