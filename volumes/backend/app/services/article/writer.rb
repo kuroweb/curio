@@ -37,7 +37,8 @@ class Article
     end
 
     def update_article(article, item)
-      # はてなブックマークのように、公開日時ではなく、載せた日時を示す情報源がある。
+      # 別の情報源の保存と重なっても、先に確定した掲載を含めて読めるよう、行をロックしてから読む。
+      article.lock!("FOR NO KEY UPDATE")
       published_at = article.entries.minimum(:published_at) || article.published_at
       article.update!(title: item.title, published_at:)
       Preview::Writer.call(article, body: item.body, image_url: item.image_url)

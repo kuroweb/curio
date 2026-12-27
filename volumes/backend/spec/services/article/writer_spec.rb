@@ -77,4 +77,35 @@ RSpec.describe Article::Writer do
 
     expect(Article.sole.normalized_url).to be_nil
   end
+
+  context "別の情報源の保存と重なるとき" do
+    self.use_transactional_tests = false
+
+    after { [ArticleSearchText, ArticleContent, ArticlePreview, Entry, Article, Source].each(&:delete_all) }
+
+    it "先に保存した情報源の確定を待ち、いちばん早い日時を記事の公開日時にすること" do
+      other = create_source(url: "https://example.org/feed")
+      described_class.call(source, [item(published_at: seen_at)], seen_at:)
+      late = nil
+
+      Article.transaction do
+        described_class.call(other, [item(published_at: seen_at - 2.days)], seen_at:)
+        late = Thread.new { save_in_other_connection(item(published_at: seen_at - 1.day)) }
+        Timeout.timeout(10) { sleep 0.1 until waiting_for_lock? }
+      end
+      late.value
+
+      expect(Article.sole.published_at).to eq(seen_at - 2.days)
+    end
+
+    def save_in_other_connection(found)
+      Article.connection_pool.with_connection do
+        Article.transaction { described_class.call(source, [found], seen_at:) }
+      end
+    end
+
+    def waiting_for_lock?
+      Article.uncached { Article.connection.select_value("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)") }
+    end
+  end
 end
