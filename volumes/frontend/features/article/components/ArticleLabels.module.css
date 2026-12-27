@@ -1,0 +1,14 @@
+.labels {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--mantine-spacing-xs);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  font-weight: 700;
+}

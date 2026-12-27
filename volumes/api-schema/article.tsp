@@ -22,6 +22,30 @@ model ArticleDigest {
   summary: string | null;
 }
 
+@doc("release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品")
+enum ArticleKind {
+  release,
+  incident,
+  news,
+  guide,
+  experience,
+  opinion,
+  research,
+  tool,
+}
+
+@extension("additionalProperties", false)
+model Field {
+  id: int64;
+  name: string;
+}
+
+@extension("additionalProperties", false)
+model FieldList {
+  @doc("公開から30日以内の記事に付いた分野。名前の順")
+  fields: Field[];
+}
+
 @extension("additionalProperties", false)
 model Article {
   id: int64;
@@ -37,6 +61,12 @@ model Article {
 
   @doc("LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない")
   digest: ArticleDigest | null;
+
+  @doc("LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない")
+  kind: ArticleKind | null;
+
+  @doc("LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない")
+  fields: Field[];
 
   @doc("サムネイルのパス。null は画像がない")
   thumbnail_url: string | null;
@@ -197,6 +227,14 @@ interface ArticleOperations {
     @query
     source_id?: int64,
 
+    @doc("この種類の記事に絞る")
+    @query
+    kind?: ArticleKind,
+
+    @doc("この分野が付いた記事に絞る")
+    @query
+    field_id?: int64,
+
     @doc("true は未読に絞る")
     @query
     unread?: boolean = false,
@@ -210,6 +248,13 @@ interface ArticleOperations {
     @query
     cursor?: string,
   ): ArticleList | Common.BadRequest;
+}
+
+@tag("Article")
+@route("/api/v1/article/fields")
+interface FieldOperations {
+  @get
+  index(): FieldList;
 }
 
 @tag("Article")

@@ -1,5 +1,7 @@
 class Article < ApplicationRecord
   RECENT_PERIOD = 7.days
+  # 一覧に出す項目を、記事ごとに読まないためのもの。
+  LISTED_ASSOCIATIONS = [:preview, :digest, :thumbnail, :fields, { entries: :source }].freeze
 
   has_one :content, class_name: "ArticleContent", dependent: :restrict_with_exception
   has_one :preview, class_name: "ArticlePreview", dependent: :restrict_with_exception
@@ -8,6 +10,8 @@ class Article < ApplicationRecord
                                                        inverse_of: :article,
                                                        dependent: :restrict_with_exception
   has_one :search_text, class_name: "ArticleSearchText", dependent: :restrict_with_exception
+  has_many :article_fields, -> { order(:position) }, inverse_of: :article, dependent: :restrict_with_exception
+  has_many :fields, through: :article_fields
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
   has_many :edition_articles, dependent: :restrict_with_exception
@@ -19,6 +23,8 @@ class Article < ApplicationRecord
   scope :saved, -> { where.not(saved_at: nil) }
   scope :recent, -> { where(posted_at: RECENT_PERIOD.ago..) }
   scope :in_source, ->(source_id) { where(id: Entry.where(source_id:).select(:article_id)) }
+  scope :of_kind, ->(kind) { where(id: ArticleDigest.where(kind:).select(:article_id)) }
+  scope :in_field, ->(field_id) { where(id: ArticleField.where(field_id:).select(:article_id)) }
   scope :only_in_source, lambda { |source_id|
     others = Entry.where.not(source_id:).where("entries.article_id = articles.id")
     in_source(source_id).where.not(others.arel.exists)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_400001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -32,7 +32,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
     t.datetime "finished_at", comment: "書けるかどうかが決まった日時。NULL は決まっていない"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "kind", comment: "LLM が選んだ記事の種類。release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品。NULL は、選んでいないか、どれにも当たらない"
+    t.datetime "labeled_at", comment: "種類と分野を付けるかどうかが決まった日時。NULL は決まっていない"
     t.index ["article_id"], name: "index_article_digests_on_article_id", unique: true
+  end
+
+  create_table "article_fields", comment: "記事に付けた分野", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "分野を付けた記事"
+    t.bigint "field_id", null: false, comment: "付けた分野"
+    t.integer "position", null: false, comment: "記事の中での順番。1は最も当てはまる分野"
+    t.datetime "created_at", null: false
+    t.index ["article_id", "field_id"], name: "index_article_fields_on_article_id_and_field_id", unique: true
+    t.index ["field_id"], name: "index_article_fields_on_field_id"
   end
 
   create_table "article_previews", comment: "記事の冒頭の文章と、サムネイルを取るための状況", force: :cascade do |t|
@@ -161,6 +172,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
     t.datetime "updated_at", null: false
     t.index ["fetched_at"], name: "index_fetch_results_on_fetched_at"
     t.index ["source_id", "content_digest"], name: "index_fetch_results_on_source_id_and_content_digest", unique: true
+  end
+
+  create_table "fields", comment: "記事が何についてのものかを表す分野", force: :cascade do |t|
+    t.text "name", null: false, comment: "LLM が最初に書いたとおりの名前"
+    t.text "normalized_name", null: false, comment: "全角と半角、大文字と小文字、空白の違いを除いた名前"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["normalized_name"], name: "index_fields_on_normalized_name", unique: true
   end
 
   create_table "llm_calls", comment: "LLM の呼び出しの1回ごとの記録", force: :cascade do |t|
@@ -393,6 +412,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
 
   add_foreign_key "article_contents", "articles"
   add_foreign_key "article_digests", "articles", on_delete: :cascade
+  add_foreign_key "article_fields", "articles", on_delete: :cascade
+  add_foreign_key "article_fields", "fields"
   add_foreign_key "article_previews", "articles", on_delete: :cascade
   add_foreign_key "article_search_texts", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade

@@ -4,7 +4,7 @@ class Article
       PAGE_SIZE = 50
       RECENT_SIZE = 1500
       MAX_QUERY_LENGTH = 100
-      SOURCE_ID = /\A\d{1,18}\z/
+      ID = /\A\d{1,18}\z/
 
       Page = Data.define(:articles, :next_cursor)
 
@@ -12,8 +12,10 @@ class Article
         new(...).call
       end
 
-      def initialize(source_id: nil, unread: false, query: nil, cursor: nil)
+      def initialize(source_id: nil, kind: nil, field_id: nil, unread: false, query: nil, cursor: nil) # rubocop:disable Metrics/ParameterLists -- 画面の絞り込みの条件と揃える
         @source_id = source_id
+        @kind = kind
+        @field_id = field_id
         @unread = unread
         @query = query.to_s
         @cursor = cursor
@@ -28,7 +30,7 @@ class Article
       private
 
       def first_page(articles)
-        articles.newest_first.preload(:preview, :digest, :thumbnail, entries: :source).limit(PAGE_SIZE + 1).to_a
+        articles.newest_first.preload(*LISTED_ASSOCIATIONS).limit(PAGE_SIZE + 1).to_a
       end
 
       # 索引は、言葉を含む記事をすべて読むので、多くの記事が含む言葉では遅い。先に新しい記事だけを順に調べる。
@@ -56,15 +58,23 @@ class Article
 
       def scope
         articles = @unread ? Article.unread : Article.all
-        articles = articles.in_source(parse_source_id) if @source_id
+        articles = articles.in_source(parse_id(@source_id, "情報源")) if @source_id
+        articles = articles.of_kind(parse_kind) if @kind
+        articles = articles.in_field(parse_id(@field_id, "分野")) if @field_id
         articles = articles.where("(posted_at, articles.id) < (?, ?)", *Cursor.parse(@cursor)) if @cursor
         articles
       end
 
-      def parse_source_id
-        raise ArgumentError, "情報源の指定が正しくありません" unless SOURCE_ID.match?(@source_id)
+      def parse_id(value, name)
+        raise ArgumentError, "#{name}の指定が正しくありません" unless ID.match?(value)
 
-        @source_id.to_i
+        value.to_i
+      end
+
+      def parse_kind
+        raise ArgumentError, "種類の指定が正しくありません" unless ArticleDigest.kinds.key?(@kind)
+
+        @kind
       end
     end
   end

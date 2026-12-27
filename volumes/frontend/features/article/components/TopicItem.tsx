@@ -67,6 +67,7 @@ export function TopicItem({ topic, issuedOn, onChange }: Props) {
           <ArticleFooter
             title={headline}
             article={article}
+            labeled
             onToggleRead={toggleRead}
             onToggleSaved={toggleSaved}
           />

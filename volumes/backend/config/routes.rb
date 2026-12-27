@@ -9,15 +9,14 @@ Rails.application.routes.draw do
         resources :articles, only: :index do
           resource :thumbnail, only: :show
         end
+        resources :fields, only: :index
         resources :saved_articles, only: %i[index update destroy], param: :article_id
         get "editions/latest", to: "editions#latest"
         get "editions/:issued_on/topics/:topic_id/deep_dive", to: "deep_dives#show"
         resources :editions, only: %i[index show], param: :issued_on
       end
 
-      namespace :feedback do
-        resources :reactions, only: :create
-      end
+      namespace(:feedback) { resources :reactions, only: :create }
 
       namespace :source do
         resources :sources, only: %i[index show create update destroy] do

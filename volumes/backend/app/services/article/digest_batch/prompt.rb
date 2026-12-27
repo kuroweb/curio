@@ -7,13 +7,16 @@ class Article
 
       NULLABLE_TEXT = { anyOf: [{ type: "string" }, { type: "null" }] }.freeze
       DIGEST = { type: "object",
-                 properties: { id: { type: "integer" }, title: NULLABLE_TEXT, summary: NULLABLE_TEXT },
-                 required: %w[id title summary], additionalProperties: false }.freeze
+                 properties: { id: { type: "integer" }, title: NULLABLE_TEXT, summary: NULLABLE_TEXT,
+                               kind: { anyOf: [{ type: "string", enum: ArticleDigest.kinds.keys }, { type: "null" }] },
+                               fields: { type: "array", items: { type: "string" } } },
+                 required: %w[id title summary kind fields], additionalProperties: false }.freeze
       SCHEMA = { type: "object", properties: { digests: { type: "array", items: DIGEST } },
                  required: %w[digests], additionalProperties: false }.freeze
 
-      def initialize(articles)
+      def initialize(articles, field_names:)
         @articles = articles
+        @field_names = field_names
       end
 
       def to_h
@@ -29,7 +32,11 @@ class Article
 
       # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
-        "記事:\n#{JSON.generate(@articles.map { |article| material(article) }).gsub('@', '\\u0040')}"
+        "いまある分野:\n#{json_of(@field_names)}\n記事:\n#{json_of(@articles.map { |article| material(article) })}"
+      end
+
+      def json_of(value)
+        JSON.generate(value).gsub("@", '\\u0040')
       end
 
       def material(article)

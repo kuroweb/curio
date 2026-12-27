@@ -14,7 +14,7 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
   end
 
   it "書き終えた記事、5回渡した記事、公開から7日を過ぎた記事、題名しかない日本語の記事を除くこと" do
-    ArticleDigest.create!(article: add_article, finished_at: Time.current)
+    ArticleDigest.create!(article: add_article, finished_at: Time.current, labeled_at: Time.current)
     ArticleDigest.create!(article: add_article, attempt_count: 5)
     add_article(published_at: 8.days.ago)
     %w[最新の記事 ニュース].each { |title| ArticlePreview.create!(article: add_article(body: nil, title:)) }
@@ -55,5 +55,18 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
     31.times { ArticleContent.create!(article: create_article(source), body: "本文") }
 
     expect(described_class.call.size).to eq(30)
+  end
+
+  it "要点がまだの記事のあとに、ラベルだけがまだの記事を、30日以内なら新しい順に選ぶこと" do
+    _expired, old, new = [31, 9, 8].map do |days|
+      add_article(published_at: days.days.ago).tap do |article|
+        ArticleDigest.create!(article:, attempt_count: 1, finished_at: Time.current)
+      end
+    end
+    undigested = add_article(published_at: 1.day.ago)
+
+    expect(described_class.call).to eq([undigested, new, old])
+    stub_const("#{described_class}::SIZE", 1)
+    expect(described_class.call).to eq([undigested])
   end
 end

@@ -16,6 +16,11 @@ const SOURCES = [
   { id: 2, name: 'Rails' },
 ]
 
+const FIELDS = [
+  { id: 5, name: '料理' },
+  { id: 6, name: '園芸' },
+]
+
 const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
 const TILE = { selector: '[aria-hidden=true] *' }
 
@@ -26,6 +31,7 @@ function stubApi(...pages: (object | Response)[]) {
     vi.fn<typeof fetch>(async (input) => {
       const url = String(input)
       if (url === '/api/v1/source/sources') return Response.json({ sources: SOURCES })
+      if (url === '/api/v1/article/fields') return Response.json({ fields: FIELDS })
       articleUrls.push(url)
       const page = pages.shift() ?? { articles: [], next_cursor: null }
       return page instanceof Response ? page : Response.json(page)
@@ -75,6 +81,36 @@ describe('ArticleBrowser', () => {
     expect(screen.queryByRole('link', { name: /記事1/ })).not.toBeInTheDocument()
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?source=2')
     expect(urls.at(-1)).toBe('/api/v1/article/articles?source_id=2&unread=false')
+  })
+
+  it('種類と分野で絞り込み、URL に残すこと', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    const urls = stubApi()
+    renderBrowser('', onUrlUpdate)
+
+    await userEvent.selectOptions(screen.getByLabelText('種類'), '解説')
+    await userEvent.selectOptions(
+      screen.getByLabelText('分野'),
+      await screen.findByRole('option', { name: '園芸' }),
+    )
+
+    expect(await screen.findByText('条件に合う記事はありません')).toBeInTheDocument()
+    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?kind=guide&field=6')
+    expect(urls.at(-1)).toBe('/api/v1/article/articles?kind=guide&field_id=6&unread=false')
+
+    await userEvent.selectOptions(screen.getByLabelText('種類'), 'すべての種類')
+    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?field=6')
+  })
+
+  it('種類と分野を表示し、見出しだけのときも出すこと', async () => {
+    stubArticle({ kind: 'guide', fields: FIELDS })
+    renderBrowser()
+
+    const item = within(await screen.findByRole('listitem'))
+    for (const label of ['解説', '料理', '園芸']) expect(item.getByText(label)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: '見出しだけ' }))
+    for (const label of ['解説', '料理', '園芸']) expect(item.getByText(label)).toBeInTheDocument()
   })
 
   it('題名、情報源、公開日を表示すること', async () => {

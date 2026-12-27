@@ -8,6 +8,7 @@
 .meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 var(--mantine-spacing-sm);
   min-width: 0;
   color: var(--mantine-color-dimmed);

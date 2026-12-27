@@ -6,8 +6,8 @@ RSpec.describe Article::DigestBatch::Output do
   end
   let(:ids) { articles.map(&:id) }
 
-  def digest(id, title: nil, summary: "記事の要点")
-    { id:, title:, summary: }
+  def digest(id, title: nil, summary: "記事の要点", kind: nil, fields: [])
+    { id:, title:, summary:, kind:, fields: }
   end
 
   def output(*digests)
@@ -17,8 +17,9 @@ RSpec.describe Article::DigestBatch::Output do
   it "要点を記事ごとに返し、材料が足りない記事も書き終えたものとして返すこと" do
     result = output(digest(ids[0], title: " Ruby リリース "), digest(ids[1], summary: nil))
 
-    expect(result.items.map(&:to_h)).to eq([{ article_id: ids[0], title: "Ruby リリース", summary: "記事の要点" },
-                                            { article_id: ids[1], title: nil, summary: nil }])
+    expect(result.items.map(&:to_h)).to eq([{ article_id: ids[0], title: "Ruby リリース", summary: "記事の要点",
+                                              kind: nil, fields: [] },
+                                            { article_id: ids[1], title: nil, summary: nil, kind: nil, fields: [] }])
     expect(result.rejected_ids).to eq([])
   end
 
@@ -59,5 +60,25 @@ RSpec.describe Article::DigestBatch::Output do
     expect { described_class.new({ digests: ["a"] }, articles:) }.to raise_error(described_class::InvalidError, /形/)
     expect { output(digest(0)) }.to raise_error(described_class::InvalidError, /渡していない/)
     expect { output(digest(ids[0]), digest(ids[0])) }.to raise_error(described_class::InvalidError, /2回/)
+  end
+
+  it "種類と、2つまでの分野を返すこと" do
+    item = output(digest(ids[0], kind: "guide", fields: ["料理", "園芸 入門", "天文"])).items.sole
+
+    expect(item).to have_attributes(kind: "guide", fields: ["料理", "園芸 入門"])
+  end
+
+  it "要点を書き終えた記事では、使えない題名と要点が返っても、ラベルを使うこと" do
+    ArticleDigest.create!(article: articles.first, finished_at: Time.current)
+    item = output(digest(ids[0], title: "あ" * 151, summary: "In English", kind: "guide")).items.sole
+
+    expect(item).to have_attributes(title: nil, summary: nil, kind: "guide")
+  end
+
+  it "使えない種類と分野だけを捨て、要点は残すこと" do
+    fields = [" ", "あ" * 21, "文字\u{FFFD}け", 1, "Ｃｏｏｋ", "cook"]
+    item = output(digest(ids[0], kind: "unknown", fields:)).items.sole
+
+    expect(item).to have_attributes(summary: "記事の要点", kind: nil, fields: ["Ｃｏｏｋ"])
   end
 end

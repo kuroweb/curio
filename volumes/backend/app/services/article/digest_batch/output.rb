@@ -4,10 +4,12 @@ class Article
     class Output
       class InvalidError < StandardError; end
 
-      Item = Data.define(:article_id, :title, :summary)
+      Item = Data.define(:article_id, :title, :summary, :kind, :fields)
 
       # 指示した文字数を少し超えただけで捨てないよう、指示より長くする。
       MAX_LENGTHS = { title: 150, summary: 160 }.freeze
+      MAX_FIELDS = 2
+      MAX_FIELD_LENGTH = 20
       BROKEN_TEXT = Edition::Layout::BROKEN_TEXT
       KANA = /[\p{Hiragana}\p{Katakana}]/
 
@@ -15,7 +17,7 @@ class Article
 
       def initialize(output, articles:)
         @articles = articles.index_by(&:id)
-        digests = digests_of(output).map { |digest| drop_guess(digest) }
+        digests = digests_of(output).map { |digest| drop_unused(digest) }
         valid, invalid = digests.partition { |digest| valid?(digest) }
         @items = valid.map { |digest| build_item(digest) }
         @rejected_ids = invalid.pluck(:id) + (@articles.keys - digests.pluck(:id))
@@ -35,9 +37,12 @@ class Article
         digests
       end
 
-      # 題名しか渡していない記事の要点は、推測で書かれている。
-      def drop_guess(digest)
-        @articles.fetch(digest[:id]).longest_text ? digest : digest.merge(summary: nil)
+      # 要点を書き終えた記事では、ラベルだけを使う。題名しか渡していない記事の要点は、推測で書かれている。
+      def drop_unused(digest)
+        article = @articles.fetch(digest[:id])
+        return digest.merge(title: nil, summary: nil) if article.digest&.finished_at
+
+        article.longest_text ? digest : digest.merge(summary: nil)
       end
 
       def valid?(digest)
@@ -53,7 +58,18 @@ class Article
       def build_item(digest)
         title = digest[:title]&.strip
         title = nil if title == @articles.fetch(digest[:id]).title
-        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip)
+        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip, **labels_of(digest))
+      end
+
+      # ラベルが使えなくても、要点は使う。
+      def labels_of(digest)
+        kind = digest[:kind] if ArticleDigest.kinds.key?(digest[:kind])
+        names = Array(digest[:fields]).select { |name| valid_field?(name) }.map(&:squish)
+        { kind:, fields: names.uniq { |name| Field.normalize(name) }.first(MAX_FIELDS) }
+      end
+
+      def valid_field?(name)
+        name.is_a?(String) && name.present? && name.length <= MAX_FIELD_LENGTH && !BROKEN_TEXT.match?(name)
       end
     end
   end

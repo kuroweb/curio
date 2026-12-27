@@ -103,6 +103,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/fields': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['FieldOperations_index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/saved_articles': {
     parameters: {
       query?: never
@@ -289,6 +305,10 @@ export interface components {
       excerpt: string | null
       /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
+      /** @description LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない */
+      kind: components['schemas']['Article.ArticleKind'] | null
+      /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
+      fields: components['schemas']['Article.Field'][]
       /** @description サムネイルのパス。null は画像がない */
       thumbnail_url: string | null
       /**
@@ -322,6 +342,12 @@ export interface components {
       /** @description 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない */
       summary: string | null
     }
+    /**
+     * @description release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品
+     * @enum {string}
+     */
+    'Article.ArticleKind':
+      'release' | 'incident' | 'news' | 'guide' | 'experience' | 'opinion' | 'research' | 'tool'
     'Article.ArticleList': {
       /** @description posted_at の新しい順。50件まで */
       articles: components['schemas']['Article.Article'][]
@@ -412,6 +438,15 @@ export interface components {
       section: components['schemas']['Article.EditionSection']
       /** @description LLM が書いた見出し */
       headline: string
+    }
+    'Article.Field': {
+      /** Format: int64 */
+      id: number
+      name: string
+    }
+    'Article.FieldList': {
+      /** @description 公開から30日以内の記事に付いた分野。名前の順 */
+      fields: components['schemas']['Article.Field'][]
     }
     'Article.LatestEdition': {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
@@ -661,6 +696,10 @@ export interface operations {
       query?: {
         /** @description この情報源に載った記事に絞る */
         source_id?: number
+        /** @description この種類の記事に絞る */
+        kind?: components['schemas']['Article.ArticleKind']
+        /** @description この分野が付いた記事に絞る */
+        field_id?: number
         /** @description true は未読に絞る */
         unread?: boolean
         /** @description 空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない */
@@ -836,6 +875,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  FieldOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.FieldList']
         }
       }
     }

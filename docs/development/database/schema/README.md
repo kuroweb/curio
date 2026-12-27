@@ -5,7 +5,8 @@
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
 | [public.article_contents](public.article_contents.md) | 6 | 記事の本文 | BASE TABLE |
-| [public.article_digests](public.article_digests.md) | 8 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
+| [public.article_digests](public.article_digests.md) | 10 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
+| [public.article_fields](public.article_fields.md) | 5 | 記事に付けた分野 | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
@@ -17,6 +18,7 @@
 | [public.entries](public.entries.md) | 10 | 情報源への記事の掲載。同じ記事が複数の情報源に載ることがある | BASE TABLE |
 | [public.fetch_histories](public.fetch_histories.md) | 9 | 取得の1回ごとの結果 | BASE TABLE |
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
+| [public.fields](public.fields.md) | 5 | 記事が何についてのものかを表す分野 | BASE TABLE |
 | [public.llm_calls](public.llm_calls.md) | 13 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
@@ -67,6 +69,8 @@ erDiagram
 
 "public.article_contents" }o--|| "public.articles" : ""
 "public.article_digests" }o--|| "public.articles" : ""
+"public.article_fields" }o--|| "public.articles" : ""
+"public.article_fields" }o--|| "public.fields" : ""
 "public.article_previews" }o--|| "public.articles" : ""
 "public.article_search_texts" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
@@ -88,6 +92,10 @@ erDiagram
 }
 "public.article_digests" {
   bigint article_id FK
+}
+"public.article_fields" {
+  bigint article_id FK
+  bigint field_id FK
 }
 "public.article_previews" {
   bigint article_id FK
@@ -125,6 +133,9 @@ erDiagram
 }
 "public.fetch_results" {
   bigint source_id FK
+}
+"public.fields" {
+  bigint id
 }
 "public.llm_calls" {
   bigint edition_id FK

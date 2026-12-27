@@ -4,7 +4,7 @@
 
 - [情報源](../source/overview.md)から集めた記事を読む機能。
 - 「今日」に、LLM が重要度を判断して組んだ[紙面](edition.md)を出す。集めた記事は、すべて「すべての記事」で読める。取っておいた記事は「あとで読む」に並ぶ。
-- 一覧には、中身の見当がつくように、LLM が日本語でまとめた[要点](digest.md)か[冒頭の文章](preview.md)と、サムネイルも出す。本文の全体は画面に出さず、記事を押して元のページを開いて読む。
+- 一覧には、中身の見当がつくように、LLM が日本語でまとめた[要点](digest.md)か[冒頭の文章](preview.md)、種類と分野の[ラベル](label.md)、サムネイルを出す。本文の全体は画面に出さず、記事を押して元のページを開いて読む。
 
 ## システム構成
 
@@ -22,8 +22,8 @@ flowchart LR
     browser -->|"API を呼ぶ"| api
     browser -->|"記事を押して開く"| page
     api -->|"記事を読み、既読と「あとで読む」を記録する"| db
-    worker -->|"紙面、深掘り、要点、冒頭の文章、本文、サムネイルを保存する"| db
-    worker -->|"Claude Code で記事を渡し、紙面、深掘り、要点を受け取る"| llm
+    worker -->|"紙面、深掘り、要点、ラベル、冒頭の文章、本文、サムネイルを保存する"| db
+    worker -->|"Claude Code で記事を渡し、紙面、深掘り、要点、ラベルを受け取る"| llm
     worker -->|"記事のページと画像を取る"| proxy
     proxy --> page
 ```
@@ -51,6 +51,11 @@ flowchart LR
 - [要点の見せ方](digest.md#一覧での見せ方)
 - [要点を書く記事](digest.md#要点を書く記事)
 - [要点を書く時刻と回数の上限](digest.md#書く時刻と回数の上限)
+- [種類](label.md#種類)
+- [分野](label.md#分野)
+- [ラベルの見せ方](label.md#見せ方)
+- [ラベルでの絞り込み](label.md#絞り込み)
+- [ラベルの付け方](label.md#付け方)
 - [冒頭の文章](preview.md#冒頭の文章)
 - [サムネイル](preview.md#サムネイル)
 - [情報源の名前の枠](preview.md#情報源の名前の枠)
@@ -68,9 +73,9 @@ flowchart LR
 ### すべての記事
 
 - 集めた記事を新着順に表示する。50件ずつ、「続きを読み込む」で足す。
-- 言葉、情報源、「未読だけ」で絞り込める。条件は組み合わせられ、URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。
+- 言葉、情報源、[種類と分野](label.md#絞り込み)、「未読だけ」で絞り込める。条件は組み合わせられ、URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。
 - [言葉で探す](#言葉で探す)ときは、100文字まで入力できる。
-- 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、情報源、日付だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
+- 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、ラベル、情報源、日付だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
 - 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
 - 続きは、最後に表示した記事の位置から読む。読み進める間に記事が増えても、抜けや重なりが出ないようにするためである。
 
@@ -86,7 +91,7 @@ flowchart LR
 
 ### 言葉で探す
 
-- 「すべての記事」の検索欄に言葉を入れ、Enter か「検索」を押す。情報源と未読での絞り込み、続きの読み込みと組み合わせられる。
+- 「すべての記事」の検索欄に言葉を入れ、Enter か「検索」を押す。ほかの絞り込み、続きの読み込みと組み合わせられる。
 - 題名、冒頭の文章、取得した応答にあった本文、[要点](digest.md)と訳した題名のどれかに含む記事を返す。英語の記事も、要点があれば日本語の言葉で見つかる。[記事のページの本文](preview.md#記事のページと画像の取得)は探さない。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
 - 英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。
 - 日本語は、語の途中からでも一致する。英数字は、単語の先頭からの一致だけを数える。「ai」で「said」や「available」を拾わないためである。「rail」は「rails」に一致し、「sql」は「postgresql」に一致しない。
@@ -104,7 +109,7 @@ flowchart LR
 
 - 題名、要点、冒頭の文章、サムネイル、情報源、日付と、その間の余白のどこを押しても、元のページを開く。既読と「あとで読む」の印と、保存に失敗した理由は除く。
 - 元のページの URL がない記事と、URL が `http`・`https` でない記事は、どこを押しても開かない。
-- 既読の記事は、題名、要点、冒頭の文章、情報源、日付、サムネイルをまとめて薄くし、丸いチェックの印を塗りつぶす。サムネイルは白黒にする。サムネイルの代わりの[情報源の名前の枠](preview.md#情報源の名前の枠)も、サムネイルと同じにする。もう一度読めるよう、枠の中を除く文字は背景とのコントラスト比4.5:1以上に保つ。
+- 既読の記事は、題名、ラベル、要点、冒頭の文章、情報源、日付、サムネイルをまとめて薄くし、丸いチェックの印を塗りつぶす。サムネイルは白黒にする。サムネイルの代わりの[情報源の名前の枠](preview.md#情報源の名前の枠)も、サムネイルと同じにする。もう一度読めるよう、枠の中を除く文字は背景とのコントラスト比4.5:1以上に保つ。
 - 印の位置は、押しても動かない。
 - ブラウザの右クリックや長押しのメニューから開いたときは、既読にならない。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
@@ -133,7 +138,7 @@ flowchart LR
 | 紙面一覧 | `/article/edition` | 組み終えた紙面を、その日の話題とともに日付の新しい順に並べる |
 | 日付ごとの紙面 | `/article/edition/<日付>` | その日の紙面を読む。前後の紙面へ移る |
 | 話題のページ | `/article/edition/<日付>/topic/<話題の ID>` | 話題の[深掘り](deep-dive.md)を読む |
-| すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、未読で絞り込む |
+| すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、種類、分野、未読で絞り込む |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
 
 ## 画面遷移図
@@ -191,6 +196,7 @@ flowchart LR
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
 | [`GET /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_ontopicstopic_iddeep_dive) | 話題のページで、話題とその深掘りを読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
+| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」で、絞り込みに使う分野を読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/saved_articles`](../../development/api/schema/README.md#get-apiv1articlesaved_articles) | 「あとで読む」で、取っておいた記事を50件ずつ読む |
 | [`PUT /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#put-apiv1articlesaved_articlesarticle_id) | 記事を取っておく |
@@ -204,7 +210,9 @@ flowchart LR
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 取得した応答にあった本文と、記事のページの本文を別の列に持つ。情報源の取得と記事のページの取得が書く。画面には、冒頭の文章だけを出す |
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
-| [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、LLM に渡した回数を持つ |
+| [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、種類、LLM に渡した回数を持つ |
+| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存が足す |
+| [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けた分野と、その順番を持つ |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
@@ -231,6 +239,14 @@ erDiagram
   article_digests {
     bigint id PK
     bigint article_id FK
+  }
+  fields {
+    bigint id PK
+  }
+  article_fields {
+    bigint id PK
+    bigint article_id FK
+    bigint field_id FK
   }
   article_previews {
     bigint id PK
@@ -277,6 +293,8 @@ erDiagram
   articles ||--o| article_contents : "has one"
   articles ||--o| article_search_texts : "has one"
   articles ||--o| article_digests : "has one"
+  articles ||--o{ article_fields : "has many"
+  fields ||--o{ article_fields : "has many"
   articles ||--o| article_previews : "has one"
   articles ||--o| article_thumbnails : "has one"
   articles ||--o{ edition_articles : "has many"

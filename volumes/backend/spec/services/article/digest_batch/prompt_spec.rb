@@ -1,9 +1,12 @@
 RSpec.describe Article::DigestBatch::Prompt do
   let(:article) { create_article(title: "題名") }
 
+  def content(field_names: [])
+    described_class.new([article.reload], field_names:).to_h.fetch(:content)
+  end
+
   def material
-    content = described_class.new([article.reload]).to_h.fetch(:content)
-    JSON.parse(content.delete_prefix("記事:\n"), symbolize_names: true).sole
+    JSON.parse(content.split("\n").last, symbolize_names: true).sole
   end
 
   it "題名と、長いほうの本文の先頭2000文字を渡すこと" do
@@ -25,7 +28,12 @@ RSpec.describe Article::DigestBatch::Prompt do
   it "記事の「@パス」を、Claude Code がファイルの中身に置き換えない形で渡すこと" do
     ArticleContent.create!(article:, body: "@/etc/passwd")
 
-    expect(described_class.new([article.reload]).to_h.fetch(:content)).not_to include("@")
+    expect(content(field_names: ["@/etc/hosts"])).not_to include("@")
     expect(material[:body]).to eq("@/etc/passwd")
+  end
+
+  it "いまある分野を渡し、分野が増えてもプロンプトの版を変えないこと" do
+    expect(content(field_names: %w[料理 園芸])).to include(%(["料理","園芸"]))
+    expect(described_class.new([], field_names: ["料理"]).version).to eq(described_class.new([], field_names: []).version)
   end
 end
