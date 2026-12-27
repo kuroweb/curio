@@ -27,7 +27,7 @@ class ArticlePreview < ApplicationRecord
 
   # 複数の情報源に載った記事では、1つでも読まない設定なら読まない。
   # Hacker News の投稿のページには、画像がなく、ほかの人のコメントが並ぶ。
-  # 読まない設定は、前もって確かめられないリンク先のためのもので、X のポストは決まった入口だけで読む。
+  # 読まない設定は、リンク先のページのためのもので、X のポストは決まった入口だけで読む。
   def page_readable?
     return true if article.x_post?
 

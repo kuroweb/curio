@@ -104,13 +104,6 @@ export function SourceForm({ source }: { source?: Source }) {
 
   const focusField = (name: FieldName) => form.getInputNode(name)?.focus()
 
-  const changeFetchMethod = (value: string) => {
-    const next = value as FetchMethod
-    form.setFieldValue('fetchMethod', next)
-    // Hacker News のリンク先は、規約を前もって確かめられない。
-    form.setFieldValue('readArticlePages', next === 'rss')
-  }
-
   const validateTarget = () => {
     const name = fetchMethod === 'rss' ? 'url' : 'minPoints'
     const { hasError } = form.validateField(name)
@@ -160,7 +153,7 @@ export function SourceForm({ source }: { source?: Source }) {
             <Text>{FETCH_METHOD_LABELS[fetchMethod]}</Text>
           </Input.Wrapper>
         ) : (
-          <Radio.Group label='取得方法' value={fetchMethod} onChange={changeFetchMethod}>
+          <Radio.Group label='取得方法' {...form.getInputProps('fetchMethod')}>
             <Group mt='xs' gap='lg'>
               {Object.entries(FETCH_METHOD_LABELS).map(([value, label]) => (
                 <Radio key={value} value={value} label={label} />

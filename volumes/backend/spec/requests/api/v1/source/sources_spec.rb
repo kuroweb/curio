@@ -47,7 +47,7 @@ RSpec.describe "/api/v1/source/sources", type: :request do
       assert_schema_conform(201)
       expect(response.parsed_body).to include("fetch_method" => "hacker_news", "search_query" => "ruby",
                                               "search_attribute" => "url", "min_points" => 10,
-                                              "read_article_pages" => false)
+                                              "read_article_pages" => true)
 
       post "/api/v1/source/sources", params: hacker_news, headers:, as: :json
 

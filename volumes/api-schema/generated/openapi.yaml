@@ -1048,7 +1048,8 @@ components:
           default: true
         read_article_pages:
           type: boolean
-          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false
+          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+          default: true
       additionalProperties: false
     Source.CreateTrialFetchRequest:
       type: object

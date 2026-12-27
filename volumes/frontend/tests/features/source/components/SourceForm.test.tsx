@@ -74,7 +74,7 @@ describe('SourceForm', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('Hacker News を選ぶと、検索の条件を登録し、記事のページは読まない設定にすること', async () => {
+  it('Hacker News を選ぶと、検索の条件を登録すること', async () => {
     const fetchMock = stubFetch(Response.json({}, { status: 201 }))
     render(<SourceForm />)
 
@@ -94,7 +94,7 @@ describe('SourceForm', () => {
       min_points: 50,
       fetch_interval_minutes: null,
       enabled: true,
-      read_article_pages: false,
+      read_article_pages: true,
     })
   })
 
