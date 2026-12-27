@@ -369,7 +369,7 @@ Next.jsに決めた（2026-12-26）。
 | Hugging Face | RSS | https://huggingface.co/blog/feed.xml | |
 | Simon Willison | RSS | https://simonwillison.net/atom/everything/ | 本人が購読用に案内している（2026-12-27に確認）。引用や短い投稿も含む |
 | Hacker News | API | https://hn.algolia.com/api/v1/search_by_date | 1つのIPから1時間10,000回まで。検索するのは題名だけ。検索語なしの1日あたりの投稿は、100ポイント以上で約43件、300以上で約17件、500以上で約11件（2026-12-27に計測）。検索語なしなら300以上を勧める |
-| Anthropicニュース | 保留 | https://www.anthropic.com/news | [規約](https://www.anthropic.com/legal/consumer-terms)がサービスからの無断のスクレイピングを禁じている。ニュースページが対象かは断定できない。先にHacker Newsなどを経由して拾う |
+| Anthropicニュース | Webページ | https://www.anthropic.com/news | RSSもAPIもない。一覧のHTMLに24件ほどの題名、リンク、日付（時刻はない）が入っていて、記事のページから本文と画像が取れる（2026-12-27に確認）。製品の発表は `/news/` の外にあるので、記事へのリンクのセレクターは `main li a:has(h3)` にする。[規約](https://www.anthropic.com/legal/consumer-terms)はサービスからの無断のスクレイピングを禁じているが、ニュースページが対象かは断定できない。robots.txt はすべて許可している |
 
 # 画面
 
