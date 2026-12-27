@@ -36,6 +36,13 @@ RSpec.describe Source::Writer do
     end
   end
 
+  it "RSS の情報源では、検索語の null は何も変えず、値は受け付けないこと" do
+    source = create_source(fetched)
+
+    expect { described_class.call(source, search_query: nil) }.not_to(change { source.reload.attributes })
+    expect { described_class.call(source, search_query: "ruby") }.to raise_error(ArgumentError, /Hacker News でだけ/)
+  end
+
   context "Hacker News の情報源のとき" do
     def create_hacker_news(attributes = {})
       described_class.call(Source.new, { name: "HN", fetch_method: "hacker_news", min_points: 100 }.merge(attributes))
