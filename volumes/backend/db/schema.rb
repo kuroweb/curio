@@ -338,7 +338,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000004) do
   end
 
   create_table "trial_fetches", comment: "情報源を登録する前の試し取得", force: :cascade do |t|
-    t.text "url", null: false, comment: "取得する RSS か Atom の URL。フラグメントは除く"
+    t.text "url", null: false, comment: "取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る"
     t.datetime "finished_at", comment: "NULL は終わっていない"
     t.integer "item_count", comment: "読み取れた件数。NULL は終わっていないか、失敗した"
     t.jsonb "titles", default: [], null: false, comment: "読み取れた記事の題名。先頭の一部だけを持つ"

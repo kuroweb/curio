@@ -9,7 +9,7 @@
 | Name | Type | Default | Nullable | Comment |
 | ---- | ---- | ------- | -------- | ------- |
 | id | bigint | nextval('trial_fetches_id_seq'::regclass) | false |  |
-| url | text |  | false | 取得する RSS か Atom の URL。フラグメントは除く |
+| url | text |  | false | 取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る |
 | finished_at | timestamp(6) with time zone |  | true | NULL は終わっていない |
 | item_count | integer |  | true | 読み取れた件数。NULL は終わっていないか、失敗した |
 | titles | jsonb | '[]'::jsonb | false | 読み取れた記事の題名。先頭の一部だけを持つ |
