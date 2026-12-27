@@ -1,0 +1,43 @@
+.digest {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.subtitle {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.points {
+  margin: 0;
+  padding-left: 1.4em;
+
+  > li + li {
+    margin-top: 6px;
+  }
+}
+
+.novelty,
+.terms {
+  margin: 4px 0 0;
+}
+
+.terms {
+  font-size: var(--mantine-font-size-sm);
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--mantine-color-dimmed);
+  }
+
+  > div + div {
+    margin-top: 6px;
+  }
+}
