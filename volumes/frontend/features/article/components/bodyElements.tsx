@@ -46,7 +46,11 @@ export function bodyElements(html: string): ReactNode {
       return createElement(`h${level}`, { key }, ...children(element))
     }
     if (PLAIN_TAGS.has(tag)) {
-      return createElement(tag, { key, 'data-kind': element.getAttribute('data-kind') ?? undefined }, ...children(element))
+      return createElement(
+        tag,
+        { key, 'data-kind': element.getAttribute('data-kind') ?? undefined },
+        ...children(element),
+      )
     }
     switch (tag) {
       case 'a': {
@@ -97,7 +101,10 @@ export function bodyElements(html: string): ReactNode {
         )
       case 'th':
       case 'td': {
-        const span = { colSpan: numberOf(element, 'colspan'), rowSpan: numberOf(element, 'rowspan') }
+        const span = {
+          colSpan: numberOf(element, 'colspan'),
+          rowSpan: numberOf(element, 'rowspan'),
+        }
         return createElement(tag, { key, ...span }, ...children(element))
       }
       default:

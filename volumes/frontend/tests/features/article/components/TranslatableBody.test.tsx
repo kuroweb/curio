@@ -10,7 +10,7 @@ import { apiError } from '../articles'
 
 type Translation = components['schemas']['Article.ArticleTranslation']
 
-const TRANSLATED: Partial<Translation> = { status: 'succeeded', body: '訳文' }
+const TRANSLATED: Partial<Translation> = { status: 'succeeded', body: '<p>訳文</p>' }
 
 function translation(attributes: Partial<Translation> = {}): Translation {
   return {
@@ -31,7 +31,7 @@ function stubApi(respond: () => Response, request: () => Response = respond) {
 }
 
 function renderBody() {
-  return render(<TranslatableBody articleId={7} text='original' />)
+  return render(<TranslatableBody articleId={7} html='<p>original</p>' />)
 }
 
 function returnToBody() {

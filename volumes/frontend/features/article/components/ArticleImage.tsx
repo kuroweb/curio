@@ -59,12 +59,7 @@ export function ArticleImage({ url, alt, width, height, caption }: Props) {
         closeButtonProps={{ 'aria-label': '閉じる' }}
       >
         <div className={classes.large}>
-          <img
-            className={classes.largeImage}
-            src={url}
-            alt={alt}
-            referrerPolicy='no-referrer'
-          />
+          <img className={classes.largeImage} src={url} alt={alt} referrerPolicy='no-referrer' />
         </div>
       </Modal>
     </figure>

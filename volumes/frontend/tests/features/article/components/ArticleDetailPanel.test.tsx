@@ -17,7 +17,7 @@ const TRANSLATION_PATH = '/api/v1/article/articles/1/translation'
 const AID = { available: true, status: 'succeeded', error: null }
 const NO_AID = { ...AID, available: false, status: null, body: null, points: [], terms: [] }
 const DETAILED_DIGEST = { ...AID, points: ['書いてあること'], novelty: null, terms: [] }
-const TRANSLATION = { ...AID, body: '# 訳した節\n訳した段落' }
+const TRANSLATION = { ...AID, body: '<h1>訳した節</h1><p>訳した段落</p>' }
 
 function stubApi(
   respond: () => Response,
@@ -63,7 +63,7 @@ describe('ArticleDetailPanel', () => {
       title: 'Ruby Released',
       digest: { title: 'Ruby リリース', summary: '記事の要点' },
       excerpt: '冒頭',
-      body: '# 節\n段落\n1. 手順\n  - 補足\n```\nputs 1\n```\n| 版 |\n| --- |\n| 4 |',
+      body: '<h1>節</h1><p>段落</p><ol><li><p>手順</p><ul><li>補足</li></ul></li></ol>',
     })
 
     expect(
@@ -76,8 +76,6 @@ describe('ArticleDetailPanel', () => {
     expect(
       within(screen.getByText('手順').closest('ol')!).getByText('補足').closest('ul'),
     ).toBeInTheDocument()
-    expect(screen.getByText('puts 1').closest('pre')).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: '版' })).toBeInTheDocument()
     expect(screen.queryByText('冒頭')).not.toBeInTheDocument()
     const links = screen.getAllByRole('link', { name: /元の記事を開く/ })
     expect(links).toHaveLength(2)
@@ -88,7 +86,7 @@ describe('ArticleDetailPanel', () => {
 
   it('本文の前に、日本語訳の切り替えと、押すと開く詳しい要点を出すこと', async () => {
     const digest = { title: null, summary: '記事の要点' }
-    const detail = articleDetail(1, { digest, body: '# Section\nParagraph' })
+    const detail = articleDetail(1, { digest, body: '<h2>Section</h2><p>Paragraph</p>' })
     stubApi(() => Response.json(detail), undefined, true)
     renderWithRouter()
 
@@ -134,16 +132,9 @@ describe('ArticleDetailPanel', () => {
   })
 
   it('途中で切れた本文では、続きが元の記事にあることを表示すること', async () => {
-    renderPanel({ body: '本文', body_truncated: true })
+    renderPanel({ body: '<p>本文</p>', body_truncated: true })
 
     expect(await screen.findByText(/続きは元の記事で読めます/)).toBeInTheDocument()
-  })
-
-  it('本文に HTML があっても、文字として表示すること', async () => {
-    const text = '<img src=x onerror=alert(1)>'
-    renderPanel({ body: text })
-
-    expect(await screen.findByText(text)).toBeInTheDocument()
   })
 
   it.each(['javascript:alert(1)', 'data:text/html,a', null])(

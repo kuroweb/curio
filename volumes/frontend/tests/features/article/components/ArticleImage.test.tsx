@@ -19,7 +19,7 @@ function load(width: number, height: number) {
 
 describe('ArticleImage', () => {
   it('参照元を送らずに画像を読み込み、押すと大きく表示すること', async () => {
-    render(<ArticleImage image={image} />)
+    render(<ArticleImage {...image} />)
     load(800, 600)
 
     expect(screen.getByRole('img', { name: '構成図' })).toHaveAttribute(
@@ -31,7 +31,7 @@ describe('ArticleImage', () => {
   })
 
   it('読み込めない画像は、説明も出さないこと', () => {
-    render(<ArticleImage image={image} />)
+    render(<ArticleImage {...image} />)
     fireEvent.error(screen.getByRole('img', { name: '構成図' }))
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
@@ -39,7 +39,7 @@ describe('ArticleImage', () => {
   })
 
   it('小さい画像は、読み込んだあとに消すこと', () => {
-    render(<ArticleImage image={image} />)
+    render(<ArticleImage {...image} />)
     load(48, 48)
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
@@ -50,7 +50,7 @@ describe('ArticleImage', () => {
     [75, 150],
     [1250, 133],
   ])('大きさの分からない画像と、片方だけが小さい画像は残すこと（%i x %i）', (width, height) => {
-    render(<ArticleImage image={image} />)
+    render(<ArticleImage {...image} />)
     load(width, height)
 
     expect(screen.getByRole('img', { name: '構成図' })).toBeInTheDocument()
