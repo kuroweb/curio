@@ -1,0 +1,50 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+
+import { Button } from '@mantine/core'
+
+import classes from './EditionView.module.css'
+import { TopicItem } from './TopicItem'
+
+import type { EditionTopic } from '../api/types'
+import type { ChangeArticle } from '../lib/change'
+
+const INITIAL_COUNT = 10
+
+interface Props {
+  topics: EditionTopic[]
+  onChange: ChangeArticle
+}
+
+export function BriefList({ topics, onChange }: Props) {
+  const [expanded, setExpanded] = useState(false)
+  const firstAddedRef = useRef<HTMLLIElement>(null)
+  const shown = expanded ? topics : topics.slice(0, INITIAL_COUNT)
+  const rest = topics.length - shown.length
+
+  // 押したボタンは消えるので、キーボードの位置を足した短信の先頭に合わせる。
+  useEffect(() => {
+    if (!expanded) return
+    firstAddedRef.current
+      ?.querySelector<HTMLElement>('[data-reading-item]')
+      ?.focus({ preventScroll: true })
+  }, [expanded])
+
+  return (
+    <>
+      <ul className={classes.grid}>
+        {shown.map((topic, index) => (
+          <li key={topic.id} ref={index === INITIAL_COUNT ? firstAddedRef : undefined}>
+            <TopicItem topic={topic} onChange={onChange} />
+          </li>
+        ))}
+      </ul>
+      {rest > 0 && (
+        <Button variant='default' fullWidth mt='md' onClick={() => setExpanded(true)}>
+          残り{rest}件の短信を見る
+        </Button>
+      )}
+    </>
+  )
+}

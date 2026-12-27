@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
 import { formatDate } from '@/lib/format'
@@ -39,12 +39,14 @@ function stubArticle(attributes: Parameters<typeof article>[1]) {
 }
 
 function renderBrowser(searchParams = '', onUrlUpdate?: OnUrlUpdateFunction) {
-  render(<ArticleBrowser />, {
+  return render(<ArticleBrowser />, {
     wrapper: withNuqsTestingAdapter({ searchParams, onUrlUpdate, hasMemory: true }),
   })
 }
 
 describe('ArticleBrowser', () => {
+  beforeEach(() => localStorage.clear())
+
   it('URL の絞り込みで記事を読み込むこと', async () => {
     const urls = stubApi({ articles: [article(1)], next_cursor: null })
 
@@ -183,6 +185,56 @@ describe('ArticleBrowser', () => {
     await userEvent.click(await screen.findByRole('button', { name: '既読にする: 記事1' }))
 
     expect(screen.getByRole('button', { name: '未読に戻す: 記事1' })).toBeInTheDocument()
+  })
+
+  it('言葉で検索し、ほかの絞り込みと合わせて URL に残すこと', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    const urls = stubApi(
+      { articles: [article(1)], next_cursor: null },
+      { articles: [article(2)], next_cursor: null },
+    )
+    renderBrowser('?unread=true', onUrlUpdate)
+    await screen.findByRole('link', { name: /記事1/ })
+
+    await userEvent.type(screen.getByRole('searchbox', { name: '検索' }), ' Rails 8 {Enter}')
+
+    expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+    expect(onUrlUpdate.mock.lastCall?.[0].searchParams.get('query')).toBe('Rails 8')
+    expect(urls.at(-1)).toBe('/api/v1/article/articles?query=Rails+8&unread=true')
+  })
+
+  it('検索して0件なら、そのことを表示し、検索の欄も含めて絞り込みを外せること', async () => {
+    stubApi({ articles: [], next_cursor: null }, { articles: [article(1)], next_cursor: null })
+    renderBrowser('?query=Rails')
+
+    expect(await screen.findByText('「Rails」に合う記事は見つかりません')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '絞り込みを外す' }))
+
+    expect(await screen.findByRole('link', { name: /記事1/ })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: '検索' })).toHaveValue('')
+  })
+
+  it('見出しだけに切り替えると、画像と冒頭の文章を隠し、次に開いたときも保つこと。続けてキーで移れること', async () => {
+    const page = {
+      articles: [article(1, { excerpt: '冒頭の文章', thumbnail_url: THUMBNAIL_URL })],
+      next_cursor: null,
+    }
+    stubApi(page, page)
+    const { unmount } = renderBrowser()
+    await screen.findByText('冒頭の文章')
+
+    await userEvent.click(screen.getByRole('radio', { name: '見出しだけ' }))
+
+    expect(screen.getByRole('link', { name: /記事1/ })).toBeInTheDocument()
+    expect(screen.queryByText('冒頭の文章')).not.toBeInTheDocument()
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+    await userEvent.keyboard('j')
+    expect(screen.getByRole('link', { name: /記事1/ })).toHaveFocus()
+
+    unmount()
+    renderBrowser()
+    expect(await screen.findByRole('link', { name: /記事1/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '見出しだけ' })).toBeChecked()
   })
 
   it('絞り込んで0件なら、絞り込みを外せること', async () => {

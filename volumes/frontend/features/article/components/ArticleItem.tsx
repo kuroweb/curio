@@ -1,52 +1,64 @@
 'use client'
 
-import { useReaction } from '../hooks/useReaction'
+import { Text } from '@mantine/core'
+
+import { useArticleActions } from '../hooks/useArticleActions'
 import { articleElementId } from '../lib/elementId'
 
+import { ActionErrors } from './ActionErrors'
 import { ArticleEyecatch } from './ArticleEyecatch'
+import { ArticleFooter } from './ArticleFooter'
+import classes from './ArticleItem.module.css'
 import { ArticleLink } from './ArticleLink'
-import { ArticleMeta } from './ArticleMeta'
-import { ReactionError } from './ReactionError'
-import { ReadToggle } from './ReadToggle'
 
 import type { Article } from '../api/types'
+import type { ArticleLayout } from '../hooks/useArticleLayout'
+import type { ChangeArticle } from '../lib/change'
 
 interface Props {
   article: Article
-  onReadChange: (id: number, read: boolean) => void
+  layout: ArticleLayout
+  onChange: ChangeArticle
 }
 
-export function ArticleItem({ article, onReadChange }: Props) {
-  const { error, open, toggle } = useReaction(article, onReadChange)
+export function ArticleItem({ article, layout, onChange }: Props) {
+  const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
   const { title, url, read, excerpt } = article
+  const detail = layout === 'detail'
 
   return (
-    <li id={articleElementId(article)} tabIndex={-1}>
+    <li id={articleElementId(article)} tabIndex={-1} data-reading-item className={classes.item}>
       <div
-        className={`relative isolate flex items-start gap-3 py-3 sm:gap-4 ${read ? 'text-(--color-read-content)' : ''}`}
+        className={`${classes.body} ${detail ? '' : classes.titleOnly}`}
+        data-read={read || undefined}
       >
-        <div className='min-w-0 flex-1'>
-          <ArticleLink
-            url={url}
-            stretched
-            className={`leading-snug wrap-anywhere ${read ? '' : 'font-semibold'}`}
-            onOpen={open}
-          >
-            {title}
-          </ArticleLink>
-          {excerpt !== null && (
-            <p
-              className={`mt-1.5 line-clamp-3 text-sm leading-relaxed wrap-anywhere ${read ? '' : 'text-base-content/85'}`}
-            >
+        <div>
+          <div className={classes.title}>
+            <ArticleLink url={url} stretched onOpen={open}>
+              {title}
+            </ArticleLink>
+          </div>
+          {detail && excerpt !== null && (
+            <Text lineClamp={3} className={classes.excerpt}>
               {excerpt}
-            </p>
+            </Text>
           )}
-          <ArticleMeta article={article} className='mt-1.5' />
         </div>
-        <ArticleEyecatch article={article} className='mt-1 mb-7 w-26 shrink-0 sm:w-36' />
-        <ReadToggle title={title} read={read} onToggle={toggle} />
+        {detail && (
+          <div className={classes.eyecatch}>
+            <ArticleEyecatch article={article} faded={read} />
+          </div>
+        )}
+        <div className={classes.footer}>
+          <ArticleFooter
+            title={title}
+            article={article}
+            onToggleRead={toggleRead}
+            onToggleSaved={toggleSaved}
+          />
+        </div>
       </div>
-      <ReactionError message={error} />
+      <ActionErrors errors={errors} />
     </li>
   )
 }

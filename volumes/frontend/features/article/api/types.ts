@@ -7,5 +7,7 @@ export type Edition = ApiSchema<'Article.Edition'>
 export type EditionList = ApiSchema<'Article.EditionList'>
 export type EditionQuery = ApiQuery<'EditionOperations_index'>
 export type EditionSummary = ApiSchema<'Article.EditionSummary'>
+export type SavedArticleList = ApiSchema<'Article.SavedArticleList'>
 export type LatestEdition = ApiSchema<'Article.LatestEdition'>
 export type EditionTopic = ApiSchema<'Article.EditionTopic'>
+export type SavedArticleQuery = ApiQuery<'SavedArticleOperations_index'>

@@ -10,7 +10,7 @@ export type ApiResponse<T> =
   { data: T; error: null; status: number } | { data: null; error: ErrorData; status: number }
 
 export interface HttpRequestConfig {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   query?: Record<string, string | number | boolean | null | undefined>
   body?: Record<string, unknown>
   signal?: AbortSignal

@@ -1,8 +1,12 @@
-import { parseAsBoolean, parseAsInteger, useQueryStates } from 'nuqs'
+import { parseAsBoolean, parseAsInteger, parseAsString, useQueryStates } from 'nuqs'
 
 export function useArticleFilter() {
   return useQueryStates(
-    { source: parseAsInteger, unread: parseAsBoolean.withDefault(false) },
+    {
+      query: parseAsString.withDefault(''),
+      source: parseAsInteger,
+      unread: parseAsBoolean.withDefault(false),
+    },
     { history: 'push' },
   )
 }

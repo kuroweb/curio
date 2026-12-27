@@ -1,34 +1,48 @@
-import Link from 'next/link'
+import { Group } from '@mantine/core'
 
+import { LinkButton } from '@/components/ui/LinkButton'
 import { formatDay } from '@/lib/format'
 
 import { EDITION_PATH } from '../lib/path'
 
 import type { Edition } from '../api/types'
 
-export function EditionNavigation({ edition }: { edition: Edition }) {
+interface Props {
+  edition: Edition
+  label: string
+}
+
+export function EditionNavigation({ edition, label }: Props) {
   const { previousIssuedOn, nextIssuedOn } = edition
   if (previousIssuedOn === null && nextIssuedOn === null) return null
 
   return (
-    <nav
-      aria-label='前後の紙面'
-      className='flex flex-wrap justify-between gap-2 border-t border-base-300 pt-4'
-    >
+    <Group component='nav' aria-label={label} justify='space-between' gap='xs'>
       {previousIssuedOn !== null && (
-        <Link href={`${EDITION_PATH}/${previousIssuedOn}`} className='btn btn-sm' rel='prev'>
-          <span aria-hidden='true'>←</span>
-          <span className='sr-only'>前の紙面: </span>
+        <LinkButton
+          href={`${EDITION_PATH}/${previousIssuedOn}`}
+          rel='prev'
+          variant='default'
+          size='sm'
+          aria-label={`前の紙面: ${formatDay(previousIssuedOn)}`}
+          leftSection={<span aria-hidden='true'>←</span>}
+        >
           {formatDay(previousIssuedOn)}
-        </Link>
+        </LinkButton>
       )}
       {nextIssuedOn !== null && (
-        <Link href={`${EDITION_PATH}/${nextIssuedOn}`} className='btn ml-auto btn-sm' rel='next'>
-          <span className='sr-only'>次の紙面: </span>
+        <LinkButton
+          href={`${EDITION_PATH}/${nextIssuedOn}`}
+          rel='next'
+          variant='default'
+          size='sm'
+          ml='auto'
+          aria-label={`次の紙面: ${formatDay(nextIssuedOn)}`}
+          rightSection={<span aria-hidden='true'>→</span>}
+        >
           {formatDay(nextIssuedOn)}
-          <span aria-hidden='true'>→</span>
-        </Link>
+        </LinkButton>
       )}
-    </nav>
+    </Group>
   )
 }
