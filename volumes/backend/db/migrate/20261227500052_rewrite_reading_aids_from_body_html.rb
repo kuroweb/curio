@@ -1,5 +1,7 @@
 class RewriteReadingAidsFromBodyHtml < ActiveRecord::Migration[8.1]
   MAX_COUNT = 20
+  # 入れ替わる前の worker が始めると、途中で止められる。
+  WAIT = 15.minutes
 
   # 画面に出す本文が HTML に替わり、替わる前に書いた日本語訳と詳しい要点は、画面に出なくなった。
   def up
@@ -19,11 +21,11 @@ class RewriteReadingAidsFromBodyHtml < ActiveRecord::Migration[8.1]
     !aid.written_from?(body) && Article::ReadingAid::Kind.fetch(aid.kind).available?(body)
   end
 
-  # 入れ替わる前の worker が始めると途中で止められるので、15分空ける。
+  # 始めるまでの時間を、途中で止まったとみなすまでの時間に数えない。
   def rewrite(aid)
     source_digest = ArticleReadingAid.digest_of(aid.article.content.displayed_body)
     aid.destroy!
-    created = aid.article.reading_aids.create!(kind: aid.kind, source_digest:)
-    Article::ReadingAid::RunJob.set(wait: 15.minutes).perform_later(created.id)
+    created = aid.article.reading_aids.create!(kind: aid.kind, source_digest:, created_at: WAIT.from_now)
+    Article::ReadingAid::RunJob.set(wait: WAIT).perform_later(created.id)
   end
 end
