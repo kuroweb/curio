@@ -264,11 +264,14 @@ export interface components {
     'Article.Article': {
       /** Format: int64 */
       id: number
+      /** @description 元の題名 */
       title: string
       /** @description 元のページの URL。null は URL のない記事 */
       url: string | null
       /** @description 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない */
       excerpt: string | null
+      /** @description LLM が書いた要点。null は、まだ書いていないか、材料が足りずに書けない */
+      digest: components['schemas']['Article.ArticleDigest'] | null
       /** @description サムネイルのパス。null は画像がない */
       thumbnail_url: string | null
       /**
@@ -286,6 +289,12 @@ export interface components {
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
+    }
+    'Article.ArticleDigest': {
+      /** @description 日本語に訳した題名。null は、元の題名が日本語 */
+      title: string | null
+      /** @description 何が書いてあるかを、LLM が日本語の2〜3文にまとめたもの */
+      summary: string
     }
     'Article.ArticleList': {
       /** @description posted_at の新しい順。50件まで */
@@ -609,7 +618,7 @@ export interface operations {
         source_id?: number
         /** @description true は未読に絞る */
         unread?: boolean
-        /** @description 空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない */
+        /** @description 空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない */
         query?: string
         /** @description 前の応答の next_cursor。省略すると先頭から返す */
         cursor?: string

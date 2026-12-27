@@ -4,7 +4,7 @@ module Api
       class EditionsController < Api::ApplicationController
         include ArticleJson
 
-        ARTICLE_ASSOCIATIONS = [:preview, :thumbnail, { entries: :source }].freeze
+        ARTICLE_ASSOCIATIONS = [:preview, :digest, :thumbnail, { entries: :source }].freeze
 
         def index
           page = ::Article::Search::EditionArchive.call(cursor: params.permit(:cursor)[:cursor])

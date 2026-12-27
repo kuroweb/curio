@@ -11,9 +11,21 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     assert_schema_conform(200)
     expect(response.parsed_body["articles"]).to match(
       [include("id" => article.id, "title" => "題名", "url" => "https://example.com/#{article.id}", "published_at" => nil,
-               "excerpt" => "冒頭", "thumbnail_url" => nil,
+               "excerpt" => "冒頭", "digest" => nil, "thumbnail_url" => nil,
                "read" => true, "saved" => false, "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
     )
+  end
+
+  it "GET は、書けた要点だけを返すこと" do
+    written, unwritten = Array.new(2) { create_article(source) }
+    ArticleDigest.create!(article: written, title: "訳した題名", summary: "要点")
+    ArticleDigest.create!(article: unwritten, finished_at: Time.current)
+
+    get "/api/v1/article/articles"
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["articles"].pluck("digest"))
+      .to eq([nil, { "title" => "訳した題名", "summary" => "要点" }])
   end
 
   it "GET は、query の言葉を含む記事に絞ること" do
