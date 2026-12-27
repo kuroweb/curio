@@ -35,6 +35,8 @@ class Article
       end
 
       def diagram
+        return "" if content.blank?
+
         %(<pre><code data-language="mermaid">#{ERB::Util.h(content.strip)}</code></pre>)
       end
 
