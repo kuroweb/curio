@@ -39,7 +39,7 @@ function reactions(fetchMock: ReturnType<typeof stubApi>) {
 }
 
 describe('TodayPanel', () => {
-  it('紙面の日付、残りの件数、一面、主な話題、短信を表示すること', async () => {
+  it('紙面の日付、一面、主な話題、短信を表示すること', async () => {
     stubApi({
       topics: [
         topic(1, [article(1)], { section: 'front' }),
@@ -61,8 +61,6 @@ describe('TodayPanel', () => {
       within(screen.getByRole('region', { name: '短信' })).getByText('見出し3'),
     ).toBeInTheDocument()
     expect(screen.getByText(formatDay('2026-01-02'))).toHaveAttribute('datetime', '2026-01-02')
-    expect(screen.getByText('残り 2件')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33.33333333333333')
   })
 
   it('上と下から前の紙面へ移れ、後の紙面へのリンクを出さないこと', async () => {
@@ -87,7 +85,6 @@ describe('TodayPanel', () => {
 
     const section = within(await screen.findByRole('region', { name: '短信' }))
     expect(section.getAllByRole('article')).toHaveLength(10)
-    expect(screen.getByText('残り 12件')).toBeInTheDocument()
     await userEvent.click(section.getByRole('button', { name: '残り2件の短信を見る' }))
 
     expect(section.getAllByRole('article')).toHaveLength(12)
@@ -109,7 +106,7 @@ describe('TodayPanel', () => {
     )
 
     expect(await screen.findByRole('button', { name: 'あとで読む: 見出し1' })).toBeInTheDocument()
-    expect(screen.getByText('残り 1件')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '既読にする: 見出し1' })).toBeInTheDocument()
     expect(
       fetchMock.mock.calls
         .filter(([path]) => String(path).includes('saved_articles'))
@@ -157,7 +154,6 @@ describe('TodayPanel', () => {
     await userEvent.click(link)
 
     expect(screen.getByRole('button', { name: '未読に戻す: 見出し1' })).toBeInTheDocument()
-    expect(screen.getByText('すべて読み終わりました')).toBeInTheDocument()
     expect(screen.queryByText('（既読）')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: /記事2/ }))
     expect(screen.getByText('（既読）')).toBeInTheDocument()
@@ -174,7 +170,7 @@ describe('TodayPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: '既読にする: 見出し1' }))
     await userEvent.click(await screen.findByRole('button', { name: '未読に戻す: 見出し1' }))
 
-    expect(await screen.findByText('残り 1件')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '既読にする: 見出し1' })).toBeInTheDocument()
     expect(reactions(fetchMock).map(([, body]) => body.kind)).toEqual(['read', 'unread'])
   })
 
@@ -188,7 +184,6 @@ describe('TodayPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: '既読にする: 見出し1' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('見つかりません')
-    expect(screen.getByText('残り 1件')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '既読にする: 見出し1' })).toBeInTheDocument()
   })
 
@@ -211,7 +206,6 @@ describe('TodayPanel', () => {
       'href',
       '/article',
     )
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -222,7 +216,6 @@ describe('TodayPanel', () => {
 
     expect(await screen.findByText('この日の話題はありません')).toBeInTheDocument()
     expect(screen.getByText(formatDay('2026-01-02'))).toBeInTheDocument()
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
   it('情報源が1件もなければ、登録へ案内すること', async () => {
@@ -244,7 +237,7 @@ describe('TodayPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('紙面を読み込めません')
     await userEvent.click(screen.getByRole('button', { name: 'もう一度読み込む' }))
 
-    expect(await screen.findByText('残り 1件')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /見出し1/ })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
