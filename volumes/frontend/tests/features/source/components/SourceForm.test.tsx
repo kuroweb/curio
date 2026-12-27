@@ -44,14 +44,16 @@ describe('SourceForm', () => {
     const fetchMock = stubFetch(Response.json({}, { status: 201 }))
     render(<SourceForm />)
 
-    await userEvent.type(screen.getByLabelText('名前'), 'Ruby')
+    await userEvent.type(screen.getByLabelText(/^名前/), 'Ruby')
     await userEvent.type(screen.getByLabelText(/^URL/), URL)
     await userEvent.selectOptions(screen.getByLabelText('取得間隔'), '1時間')
     await userEvent.click(screen.getByRole('button', { name: '登録する' }))
 
     expect(requestBody(fetchMock, 0)).toEqual({
       name: 'Ruby',
+      fetch_method: 'rss',
       url: URL,
+      search_query: null,
       fetch_interval_minutes: 60,
       enabled: true,
       read_article_pages: true,
@@ -65,8 +67,45 @@ describe('SourceForm', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '登録する' }))
 
-    expect(screen.getByLabelText('名前')).toBeInvalid()
+    expect(screen.getByLabelText(/^名前/)).toBeInvalid()
+    expect(screen.getByLabelText(/^名前/)).toHaveFocus()
+    expect(screen.getByLabelText(/^名前/)).toHaveAccessibleDescription('名前を入力してください')
     expect(screen.getByLabelText(/^URL/)).toBeInvalid()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('Hacker News を選ぶと、検索語とポイントの下限を登録し、記事のページは読まない設定にすること', async () => {
+    const fetchMock = stubFetch(Response.json({}, { status: 201 }))
+    render(<SourceForm />)
+
+    await userEvent.type(screen.getByLabelText(/^名前/), 'HN')
+    await userEvent.click(screen.getByRole('radio', { name: 'Hacker News' }))
+    expect(screen.queryByLabelText(/^URL/)).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('検索語'), ' ruby ')
+    await userEvent.type(screen.getByLabelText(/^ポイントの下限/), '50')
+    await userEvent.click(screen.getByRole('button', { name: '登録する' }))
+
+    expect(requestBody(fetchMock, 0)).toEqual({
+      name: 'HN',
+      fetch_method: 'hacker_news',
+      search_query: 'ruby',
+      min_points: 50,
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: false,
+    })
+  })
+
+  it.each(['0', '10001'])('ポイントの下限が%sなら、送信しないこと', async (points) => {
+    const fetchMock = stubFetch()
+    render(<SourceForm />)
+
+    await userEvent.type(screen.getByLabelText(/^名前/), 'HN')
+    await userEvent.click(screen.getByRole('radio', { name: 'Hacker News' }))
+    await userEvent.type(screen.getByLabelText(/^ポイントの下限/), points)
+    await userEvent.click(screen.getByRole('button', { name: '登録する' }))
+
+    expect(screen.getByLabelText(/^ポイントの下限/)).toBeInvalid()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -75,12 +114,14 @@ describe('SourceForm', () => {
     stubFetch(Response.json({ error }, { status: 409 }))
     render(<SourceForm />)
 
-    await userEvent.type(screen.getByLabelText('名前'), 'Ruby')
+    await userEvent.type(screen.getByLabelText(/^名前/), 'Ruby')
     await userEvent.type(screen.getByLabelText(/^URL/), URL)
     await userEvent.click(screen.getByRole('button', { name: '登録する' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('すでに登録されています')
-    expect(screen.getByLabelText('名前')).toHaveValue('Ruby')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '登録できませんでした: すでに登録されています',
+    )
+    expect(screen.getByLabelText(/^名前/)).toHaveValue('Ruby')
     expect(screen.getByRole('button', { name: '登録する' })).toBeEnabled()
     expect(push).not.toHaveBeenCalled()
   })
@@ -94,7 +135,9 @@ describe('SourceForm', () => {
     const fetchMock = stubFetch(trialFetch({}), trialFetch(finished))
     render(<SourceForm />)
 
-    expect(screen.getByRole('button', { name: '試しに取得する' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: '試しに取得する' }))
+    expect(screen.getByLabelText(/^URL/)).toBeInvalid()
+    expect(fetchMock).not.toHaveBeenCalled()
     await userEvent.type(screen.getByLabelText(/^URL/), URL)
     await userEvent.click(screen.getByRole('button', { name: '試しに取得する' }))
 
@@ -107,7 +150,11 @@ describe('SourceForm', () => {
       '記事2',
     ])
     expect(screen.getByText('ほか1件')).toBeInTheDocument()
-    expect(requestBody(fetchMock, 0)).toEqual({ url: URL })
+    expect(requestBody(fetchMock, 0)).toEqual({
+      fetch_method: 'rss',
+      url: URL,
+      search_query: null,
+    })
   })
 
   it('試し取得が失敗したら理由を表示し、URL を変えると消すこと', async () => {
@@ -128,7 +175,10 @@ describe('SourceEditor', () => {
     const source = {
       id: 7,
       name: 'Ruby',
+      fetch_method: 'rss',
       url: URL,
+      search_query: null,
+      min_points: null,
       fetch_interval_minutes: 45,
       enabled: false,
       read_article_pages: true,
@@ -136,7 +186,7 @@ describe('SourceEditor', () => {
     const fetchMock = stubFetch(Response.json(source), Response.json(source))
     render(<SourceEditor id={7} />)
 
-    expect(await screen.findByLabelText('名前')).toHaveValue('Ruby')
+    expect(await screen.findByLabelText(/^名前/)).toHaveValue('Ruby')
     expect(screen.getByLabelText('取得間隔')).toHaveDisplayValue('45分')
     await userEvent.selectOptions(screen.getByLabelText('取得間隔'), '自動（投稿の頻度から決める）')
     await userEvent.click(screen.getByRole('checkbox', { name: /有効にする/ }))
@@ -152,6 +202,35 @@ describe('SourceEditor', () => {
       read_article_pages: false,
     })
     expect(push).toHaveBeenCalledWith('/source')
+  })
+
+  it('Hacker News の情報源では、検索語とポイントの下限だけを変え、取得方法は送らないこと', async () => {
+    const source = {
+      id: 7,
+      name: 'HN',
+      fetch_method: 'hacker_news',
+      url: 'https://example.com/search',
+      search_query: 'ruby',
+      min_points: 50,
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: false,
+    }
+    const fetchMock = stubFetch(Response.json(source), Response.json(source))
+    render(<SourceEditor id={7} />)
+
+    await userEvent.clear(await screen.findByLabelText('検索語'))
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '変更する' }))
+
+    expect(requestBody(fetchMock, 1)).toEqual({
+      name: 'HN',
+      search_query: null,
+      min_points: 50,
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: false,
+    })
   })
 
   it('読み込めなければ、そのことを表示すること', async () => {

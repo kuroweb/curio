@@ -1,46 +1,61 @@
+import { List, Paper, Stack, Text } from '@mantine/core'
+
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
+import { PendingButton } from '@/components/ui/PendingButton'
 
 import { useTrialFetch } from '../hooks/useTrialFetch'
 
-export function TrialFetchPanel({ url }: { url: string }) {
+import type { CreateTrialFetchRequest } from '../api/types'
+
+interface Props {
+  target: CreateTrialFetchRequest
+  validate: () => boolean
+}
+
+export function TrialFetchPanel({ target, validate }: Props) {
   const { state, start } = useTrialFetch()
 
   return (
-    <div className='mt-3 space-y-3'>
-      <button
-        type='button'
-        className='btn btn-sm'
-        disabled={url.trim() === '' || state.phase === 'running'}
-        onClick={() => void start(url)}
+    <Stack gap='sm' align='flex-start'>
+      <PendingButton
+        variant='default'
+        pending={state.phase === 'running'}
+        onClick={() => {
+          if (validate()) void start(target)
+        }}
       >
         試しに取得する
-      </button>
-      <div aria-live='polite' className='text-sm'>
-        {state.phase === 'running' && (
-          <p className='flex items-center gap-2'>
-            <span className='loading loading-xs loading-spinner' aria-hidden='true' />
-            取得しています
-          </p>
-        )}
+      </PendingButton>
+      <div aria-live='polite' style={{ width: '100%' }}>
+        {state.phase === 'running' && <Text size='sm'>取得しています</Text>}
         {state.phase === 'done' && (
-          <>
-            <p className='font-semibold'>{state.result.itemCount}件の記事を読み取れました</p>
-            <ul className='mt-2 max-h-72 list-disc space-y-1 overflow-y-auto border-l-2 border-base-300 pl-8 wrap-anywhere'>
+          <Paper withBorder p='md'>
+            <Text size='sm' fw={600}>
+              {state.result.itemCount}件の記事を読み取れました
+            </Text>
+            <List
+              size='sm'
+              mt='xs'
+              mah={288}
+              style={{ overflow: 'auto', overflowWrap: 'anywhere' }}
+            >
               {state.result.titles.map((title, index) => (
                 // eslint-disable-next-line @eslint-react/no-array-index-key -- 題名は重複することがあり、並びは変わらない
-                <li key={index}>{title}</li>
+                <List.Item key={index}>{title}</List.Item>
               ))}
-            </ul>
+            </List>
             {state.result.itemCount !== null &&
               state.result.itemCount > state.result.titles.length && (
-                <p className='mt-2'>ほか{state.result.itemCount - state.result.titles.length}件</p>
+                <Text size='sm' mt='xs' c='dimmed'>
+                  ほか{state.result.itemCount - state.result.titles.length}件
+                </Text>
               )}
-          </>
+          </Paper>
         )}
       </div>
       {state.phase === 'failed' && (
         <ErrorAlert message={`取得できませんでした: ${state.message}`} />
       )}
-    </div>
+    </Stack>
   )
 }

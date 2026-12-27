@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { SourceList } from '@/features/source/components/SourceList'
 import { formatDateTime } from '@/lib/format'
@@ -12,7 +12,10 @@ type Source = components['schemas']['Source.Source']
 const SOURCE: Source = {
   id: 1,
   name: 'Ruby',
+  fetch_method: 'rss',
   url: 'https://example.com/feed',
+  search_query: null,
+  min_points: null,
   fetch_interval_minutes: null,
   enabled: true,
   read_article_pages: true,
@@ -34,17 +37,6 @@ function stubApi(sources: Source[], change?: () => Response) {
   return fetchMock
 }
 
-// jsdom は dialog の開閉を実装していない。
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false
-    this.dispatchEvent(new Event('close'))
-  }
-})
-
 describe('SourceList', () => {
   it('取得の状況を表示すること', async () => {
     stubApi([SOURCE])
@@ -56,6 +48,19 @@ describe('SourceList', () => {
     expect(item.getByText('20件（新着 3件）')).toBeInTheDocument()
     expect(item.getByText(formatDateTime(SOURCE.last_succeeded_at!))).toBeInTheDocument()
     expect(item.getByText(formatDateTime(SOURCE.next_fetch_at))).toBeInTheDocument()
+  })
+
+  it('Hacker News の情報源では、検索語とポイントの下限を表示すること', async () => {
+    const source = { ...SOURCE, fetch_method: 'hacker_news', min_points: 50 } as const
+    stubApi([
+      { ...source, search_query: 'ruby' },
+      { ...source, id: 2, name: 'HN', search_query: null },
+    ])
+
+    render(<SourceList />)
+
+    expect(await screen.findByText(/検索語: ruby、50ポイント以上/)).toBeInTheDocument()
+    expect(screen.getByText(/すべての投稿、50ポイント以上/)).toBeInTheDocument()
   })
 
   it('失敗の理由と、取りこぼしの疑いを表示すること', async () => {
@@ -138,11 +143,15 @@ describe('SourceList', () => {
   })
 
   describe('削除', () => {
-    function stubDeletion(deleteResponse: () => Response) {
+    function stubDeletion(deleteResponse: () => Response, savedCount = 0) {
       const fetchMock = vi.fn<typeof fetch>(async (path, init) => {
         if (init?.method === 'DELETE') return deleteResponse()
         if (String(path).endsWith('/deletion_preview')) {
-          return Response.json({ deleted_article_count: 12, kept_article_count: 3 })
+          return Response.json({
+            deleted_article_count: 12,
+            deleted_saved_article_count: savedCount,
+            kept_article_count: 3,
+          })
         }
         return Response.json({ sources: [SOURCE] })
       })
@@ -155,13 +164,15 @@ describe('SourceList', () => {
       render(<SourceList />)
 
       await userEvent.click(await screen.findByRole('button', { name: '削除' }))
-      const dialog = within(screen.getByRole('dialog', { name: '「Ruby」を削除しますか？' }))
+      const dialog = within(await screen.findByRole('dialog', { name: '「Ruby」を削除しますか？' }))
       expect(await dialog.findByText('12件')).toBeInTheDocument()
       expect(dialog.getByText(/3件は残ります/)).toBeInTheDocument()
       expect(deletions()).toHaveLength(0)
       await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
 
-      expect(await screen.findByText('「Ruby」を削除しました')).toHaveFocus()
+      const result = await screen.findByRole('status')
+      expect(result).toHaveTextContent('「Ruby」を削除しました')
+      expect(result).toHaveFocus()
       expect(screen.queryByRole('region', { name: 'Ruby' })).not.toBeInTheDocument()
       expect(deletions().map(([path]) => path)).toEqual(['/api/v1/source/sources/1'])
     })
@@ -173,9 +184,25 @@ describe('SourceList', () => {
       await userEvent.click(await screen.findByRole('button', { name: '削除' }))
       await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(deletions()).toHaveLength(0)
     })
+
+    it.each([
+      [2, 1],
+      [0, 0],
+    ])(
+      '取っておいた記事が%i件消えるとき、その件数の文を%i個出すこと',
+      async (savedCount, shown) => {
+        stubDeletion(() => new Response(null, { status: 204 }), savedCount)
+        render(<SourceList />)
+
+        await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+        await screen.findByText('12件')
+
+        expect(screen.queryAllByText(/「あとで読む」に入れた記事/)).toHaveLength(shown)
+      },
+    )
 
     it('削除に失敗したら、理由を表示して情報源を残すこと', async () => {
       const error = { code: 503, message: '失敗', details: [] }

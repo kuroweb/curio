@@ -1,8 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+
+import { Button, Group, Modal, Skeleton, Stack, Text, VisuallyHidden } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
+import { PendingButton } from '@/components/ui/PendingButton'
 import { errorMessage } from '@/lib/format'
 
 import { deleteSource, fetchDeletionPreview } from '../api/sources'
@@ -11,15 +14,49 @@ import type { DeletionPreview, Source } from '../api/types'
 
 interface Props {
   source: Source
+  opened: boolean
   onDelete: () => void
   onClose: () => void
 }
 
-export function DeleteSourceDialog({ source, onDelete, onClose }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-  const [preview, setPreview] = useState<DeletionPreview | null>(null)
+export function DeleteSourceDialog({ source, opened, onDelete, onClose }: Props) {
   const [deleting, setDeleting] = useState(false)
+
+  return (
+    <Modal
+      opened={opened}
+      onClose={() => {
+        if (!deleting) onClose()
+      }}
+      title={`「${source.name}」を削除しますか？`}
+      closeButtonProps={{ 'aria-label': '閉じる' }}
+      centered
+      styles={{ title: { fontWeight: 600, overflowWrap: 'anywhere' } }}
+    >
+      <DeletionConfirmation
+        source={source}
+        deleting={deleting}
+        onDeletingChange={setDeleting}
+        onDelete={onDelete}
+        onClose={onClose}
+      />
+    </Modal>
+  )
+}
+
+interface ConfirmationProps extends Omit<Props, 'opened'> {
+  deleting: boolean
+  onDeletingChange: (deleting: boolean) => void
+}
+
+function DeletionConfirmation({
+  source,
+  deleting,
+  onDeletingChange,
+  onDelete,
+  onClose,
+}: ConfirmationProps) {
+  const [preview, setPreview] = useState<DeletionPreview | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const loadPreview = useCallback(
@@ -36,72 +73,69 @@ export function DeleteSourceDialog({ source, onDelete, onClose }: Props) {
 
   useEffect(() => {
     const controller = new AbortController()
-    dialogRef.current?.showModal()
     void loadPreview(controller.signal)
     return () => controller.abort()
   }, [loadPreview])
 
   const submit = async () => {
-    setDeleting(true)
+    onDeletingChange(true)
     setError(null)
     try {
       await deleteSource(source.id)
       onDelete()
     } catch (error) {
       setError(`削除できませんでした: ${errorMessage(error)}`)
-      setDeleting(false)
+      onDeletingChange(false)
     }
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className='modal'
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        if (deleting) event.preventDefault()
-      }}
-      onClose={onClose}
-    >
-      <div className='modal-box space-y-4 border border-base-300'>
-        <h3 id={titleId} className='text-lg font-semibold wrap-anywhere'>
-          「{source.name}」を削除しますか？
-        </h3>
-        <div className='space-y-2 text-sm' aria-live='polite'>
-          {preview === null && error === null && <p>消える記事を調べています</p>}
-          {preview && (
-            <>
-              <p>
-                この情報源だけから集めた記事 <strong>{preview.deletedArticleCount}件</strong>{' '}
-                も消えます。元には戻せません。
-              </p>
-              {preview.keptArticleCount > 0 && (
-                <p>ほかの情報源にも載った記事 {preview.keptArticleCount}件は残ります。</p>
-              )}
-              <p>記事を残したいときは、削除せずに休止してください。</p>
-            </>
-          )}
-        </div>
-        {error !== null && <ErrorAlert message={error} />}
-        <div className='modal-action'>
-          <button
-            type='button'
-            className='btn'
-            disabled={deleting}
-            onClick={() => dialogRef.current?.close()}
-          >
-            キャンセル
-          </button>
-          <button
-            type='button'
-            className='btn btn-error'
-            disabled={preview === null || deleting}
-            onClick={() => void submit()}
-          >
-            {deleting ? '削除しています' : '削除する'}
-          </button>
-        </div>
+    <Stack>
+      <div aria-live='polite'>
+        {preview === null && error === null && (
+          <>
+            <VisuallyHidden>消える記事を調べています</VisuallyHidden>
+            <Stack gap='sm' aria-hidden='true'>
+              <Skeleton height={14} />
+              <Skeleton height={14} width='70%' />
+            </Stack>
+          </>
+        )}
+        {preview && (
+          <Stack gap='xs'>
+            <Text size='sm'>
+              この情報源だけから集めた記事 <strong>{preview.deletedArticleCount}件</strong>{' '}
+              も消えます。元には戻せません。
+            </Text>
+            {preview.deletedSavedArticleCount > 0 && (
+              <Text size='sm'>
+                このうち <strong>{preview.deletedSavedArticleCount}件</strong>{' '}
+                は「あとで読む」に入れた記事です。
+              </Text>
+            )}
+            {preview.keptArticleCount > 0 && (
+              <Text size='sm'>
+                ほかの情報源にも載った記事 {preview.keptArticleCount}件は残ります。
+              </Text>
+            )}
+            <Text size='sm'>記事を残したいときは、削除せずに休止してください。</Text>
+          </Stack>
+        )}
       </div>
-    </dialog>
+      {error !== null && <ErrorAlert message={error} />}
+      <Group justify='flex-end' gap='sm'>
+        <Button variant='default' data-autofocus disabled={deleting} onClick={onClose}>
+          キャンセル
+        </Button>
+        <PendingButton
+          color='danger'
+          disabled={preview === null}
+          pending={deleting}
+          onClick={() => void submit()}
+        >
+          {deleting ? '削除しています' : '削除する'}
+        </PendingButton>
+      </Group>
+    </Stack>
   )
 }

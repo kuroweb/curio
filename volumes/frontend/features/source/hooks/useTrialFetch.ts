@@ -4,7 +4,7 @@ import { errorMessage } from '@/lib/format'
 
 import { createTrialFetch, fetchTrialFetch } from '../api/trialFetches'
 
-import type { TrialFetch } from '../api/types'
+import type { CreateTrialFetchRequest, TrialFetch } from '../api/types'
 
 const POLL_INTERVAL_MS = 1_000
 const WAIT_LIMIT_MS = 90_000
@@ -20,7 +20,7 @@ export function useTrialFetch() {
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
-  const start = useCallback(async (url: string) => {
+  const start = useCallback(async (target: CreateTrialFetchRequest) => {
     controllerRef.current?.abort()
     const controller = new AbortController()
     controllerRef.current = controller
@@ -28,7 +28,7 @@ export function useTrialFetch() {
 
     setState({ phase: 'running' })
     try {
-      const result = await waitForResult(url, signal)
+      const result = await waitForResult(target, signal)
       if (signal.aborted) return
       setState(
         result.error === null
@@ -43,9 +43,12 @@ export function useTrialFetch() {
   return { state, start }
 }
 
-async function waitForResult(url: string, signal: AbortSignal): Promise<TrialFetch> {
+async function waitForResult(
+  target: CreateTrialFetchRequest,
+  signal: AbortSignal,
+): Promise<TrialFetch> {
   const deadline = Date.now() + WAIT_LIMIT_MS
-  let trialFetch = await createTrialFetch(url, signal)
+  let trialFetch = await createTrialFetch(target, signal)
   while (trialFetch.finishedAt === null && !signal.aborted) {
     if (Date.now() > deadline) {
       throw new Error('時間内に終わりませんでした。worker が動いているか確かめてください')
