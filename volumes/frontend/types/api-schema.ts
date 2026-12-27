@@ -37,6 +37,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/edition_recompositions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['EditionRecompositionOperations_index']
+    put?: never
+    /** @description 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す。400 は、組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき。409 は、同じ日付の要求が重なったとき */
+    post: operations['EditionRecompositionOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/editions': {
     parameters: {
       query?: never
@@ -78,6 +95,23 @@ export interface paths {
     }
     /** @description 404 は、組み終えた紙面がない日付のとき */
     get: operations['EditionOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/editions/{issued_on}/candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description この日付の紙面を手動で組むときの候補。LLM は呼ばない。400 は、組めない日付のとき */
+    get: operations['EditionCandidateOperations_index']
     put?: never
     post?: never
     delete?: never
@@ -359,6 +393,13 @@ export interface components {
       id: number
       name: string
     }
+    'Article.CreateEditionRecompositionRequest': {
+      /**
+       * Format: date
+       * @description 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
+       */
+      issued_on: string
+    }
     'Article.DeepDive': {
       topic: components['schemas']['Article.EditionTopic']
       /** @description 何が起きたか。1段落以上ある */
@@ -395,12 +436,50 @@ export interface components {
       /** @description 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 */
       topics: components['schemas']['Article.EditionTopic'][]
     }
+    'Article.EditionCandidateList': {
+      /** @description LLM に渡す記事。posted_at の新しい順。60件まで */
+      articles: components['schemas']['Article.Article'][]
+      /**
+       * Format: int32
+       * @description 候補が多すぎて、LLM に渡さない記事の件数
+       */
+      omitted_count: number
+    }
     'Article.EditionList': {
       /** @description 組み終えた紙面。issued_on の新しい順。50件まで */
       editions: components['schemas']['Article.EditionSummary'][]
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
+    /** @description 紙面の手動の組み直し */
+    'Article.EditionRecomposition': {
+      /** Format: int64 */
+      id: number
+      /**
+       * Format: date
+       * @description 組む紙面の日付。日本時間
+       */
+      issued_on: string
+      status: components['schemas']['Article.EditionRecompositionStatus']
+      /** @description 組めなかった理由。null は失敗していない */
+      error: string | null
+      /** Format: date-time */
+      created_at: string
+    }
+    'Article.EditionRecompositionList': {
+      /** @description 新しい順。10件まで */
+      recompositions: components['schemas']['Article.EditionRecomposition'][]
+      /**
+       * Format: int32
+       * @description 日本時間の今日、あと何回 LLM を呼べるか
+       */
+      remaining_count: number
+    }
+    /**
+     * @description queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった
+     * @enum {string}
+     */
+    'Article.EditionRecompositionStatus': 'queued' | 'running' | 'succeeded' | 'failed'
     /**
      * @description front は一面、main は主な話題、brief はその他の話題
      * @enum {string}
@@ -764,6 +843,68 @@ export interface operations {
       }
     }
   }
+  EditionRecompositionOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionRecompositionList']
+        }
+      }
+    }
+  }
+  EditionRecompositionOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.CreateEditionRecompositionRequest']
+      }
+    }
+    responses: {
+      /** @description The request has been accepted for processing, but processing has not yet completed. */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionRecomposition']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description The request conflicts with the current state of the server. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
   EditionOperations_index: {
     parameters: {
       query?: {
@@ -838,6 +979,37 @@ export interface operations {
       }
       /** @description The server cannot find the requested resource. */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  EditionCandidateOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        issued_on: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionCandidateList']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
         headers: {
           [name: string]: unknown
         }

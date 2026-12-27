@@ -218,6 +218,54 @@ model EditionList {
   next_cursor: string | null;
 }
 
+@extension("additionalProperties", false)
+model EditionCandidateList {
+  @doc("LLM に渡す記事。posted_at の新しい順。60件まで")
+  articles: Article[];
+
+  @doc("候補が多すぎて、LLM に渡さない記事の件数")
+  omitted_count: int32;
+}
+
+@doc("queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった")
+enum EditionRecompositionStatus {
+  queued,
+  running,
+  succeeded,
+  failed,
+}
+
+@doc("紙面の手動の組み直し")
+@extension("additionalProperties", false)
+model EditionRecomposition {
+  id: int64;
+
+  @doc("組む紙面の日付。日本時間")
+  issued_on: plainDate;
+
+  status: EditionRecompositionStatus;
+
+  @doc("組めなかった理由。null は失敗していない")
+  error: string | null;
+
+  created_at: offsetDateTime;
+}
+
+@extension("additionalProperties", false)
+model EditionRecompositionList {
+  @doc("新しい順。10件まで")
+  recompositions: EditionRecomposition[];
+
+  @doc("日本時間の今日、あと何回 LLM を呼べるか")
+  remaining_count: int32;
+}
+
+@extension("additionalProperties", false)
+model CreateEditionRecompositionRequest {
+  @doc("組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる")
+  issued_on: plainDate;
+}
+
 @tag("Article")
 @route("/api/v1/article/articles")
 interface ArticleOperations {
@@ -324,4 +372,29 @@ interface DeepDiveOperations {
   show(@path issued_on: plainDate, @path topic_id: int64):
     | DeepDive
     | Common.NotFound;
+}
+
+@tag("Article")
+@route("/api/v1/article/editions/{issued_on}/candidates")
+interface EditionCandidateOperations {
+  @doc("この日付の紙面を手動で組むときの候補。LLM は呼ばない。400 は、組めない日付のとき")
+  @get
+  index(@path issued_on: plainDate): EditionCandidateList | Common.BadRequest;
+}
+
+@tag("Article")
+@route("/api/v1/article/edition_recompositions")
+interface EditionRecompositionOperations {
+  @get
+  index(): EditionRecompositionList;
+
+  @doc("紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す。400 は、組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき。409 は、同じ日付の要求が重なったとき")
+  @post
+  create(@body body: CreateEditionRecompositionRequest):
+    | {
+        @statusCode _: 202;
+        @body body: EditionRecomposition;
+      }
+    | Common.BadRequest
+    | Common.Conflict;
 }

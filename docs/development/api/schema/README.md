@@ -39,6 +39,30 @@
 | 200 | The request has succeeded. | **image/webp**: binary<br> |
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/edition_recompositions
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | The request has succeeded. | **application/json**: [Article.EditionRecompositionList](#articleeditionrecompositionlist-schema)<br> |
+
+### [POST] /api/v1/article/edition_recompositions
+紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す。400 は、組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき。409 は、同じ日付の要求が重なったとき
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.CreateEditionRecompositionRequest](#articlecreateeditionrecompositionrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 202 | The request has been accepted for processing, but processing has not yet completed. | **application/json**: [Article.EditionRecomposition](#articleeditionrecomposition-schema)<br> |
+| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | The request conflicts with the current state of the server. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/editions
 #### Parameters
 
@@ -75,6 +99,22 @@
 | ---- | ----------- | ------ |
 | 200 | The request has succeeded. | **application/json**: [Article.Edition](#articleedition-schema)<br> |
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [GET] /api/v1/article/editions/{issued_on}/candidates
+この日付の紙面を手動で組むときの候補。LLM は呼ばない。400 は、組めない日付のとき
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| issued_on | path |  | Yes | date |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | The request has succeeded. | **application/json**: [Article.EditionCandidateList](#articleeditioncandidatelist-schema)<br> |
+| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive
 404 は、その日の紙面に話題がないか、深掘りがないとき
@@ -382,6 +422,12 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | id | long |  | Yes |
 | name | string |  | Yes |
 
+#### Article.CreateEditionRecompositionRequest Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| issued_on | date | 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる | Yes |
+
 #### Article.DeepDive Schema
 
 | Name | Type | Description | Required |
@@ -408,12 +454,46 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | next_issued_on | date or null | 1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない | Yes |
 | topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 | Yes |
 
+#### Article.EditionCandidateList Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| articles | [ [Article.Article](#articlearticle-schema) ] | LLM に渡す記事。posted_at の新しい順。60件まで | Yes |
+| omitted_count | integer | 候補が多すぎて、LLM に渡さない記事の件数 | Yes |
+
 #### Article.EditionList Schema
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | editions | [ [Article.EditionSummary](#articleeditionsummary-schema) ] | 組み終えた紙面。issued_on の新しい順。50件まで | Yes |
 | next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
+
+#### Article.EditionRecomposition Schema
+
+紙面の手動の組み直し
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long |  | Yes |
+| issued_on | date | 組む紙面の日付。日本時間 | Yes |
+| status | [Article.EditionRecompositionStatus](#articleeditionrecompositionstatus-schema) |  | Yes |
+| error | string or null | 組めなかった理由。null は失敗していない | Yes |
+| created_at | dateTime |  | Yes |
+
+#### Article.EditionRecompositionList Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| recompositions | [ [Article.EditionRecomposition](#articleeditionrecomposition-schema) ] | 新しい順。10件まで | Yes |
+| remaining_count | integer | 日本時間の今日、あと何回 LLM を呼べるか | Yes |
+
+#### Article.EditionRecompositionStatus Schema
+
+queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Article.EditionRecompositionStatus | string, <br>**Available values:** "queued", "running", "succeeded", "failed" | queued は順番待ち、running は組んでいる途中、succeeded は組み終えた、failed は組めなかった |  |
 
 #### Article.EditionSection Schema
 
