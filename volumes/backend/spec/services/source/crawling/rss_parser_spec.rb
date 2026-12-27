@@ -18,6 +18,7 @@ RSpec.describe Source::Crawling::RssParser do
     items = parse(rss(rss_item(1, description: long), rss_item(2)))
 
     expect(items.map(&:readable_body)).to contain_exactly("## 見出し\n#{'あ' * 1000}", nil)
+    expect(items.map(&:body_html)).to contain_exactly(long, nil)
   end
 
   it "Atom の記事では、rel=self より rel=alternate のリンクを選ぶこと" do

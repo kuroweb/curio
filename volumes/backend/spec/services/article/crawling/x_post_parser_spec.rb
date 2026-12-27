@@ -16,6 +16,16 @@ RSpec.describe Article::Crawling::XPostParser do
     expect(parse(x_post_embed(text))).to have_attributes(text: "著者: 1行目 & #タグ 2行目", image_url: nil)
   end
 
+  it "画面に出す本文には、発言者、@ID、日時、短縮 URL も残すこと" do
+    html = '<blockquote class="twitter-tweet"><p>本文 <a href="https://t.co/b">pic.twitter.com/b</a></p>' \
+           '&mdash; 著者 (@a) <a href="https://x.com/a/status/20">December 25, 2026</a></blockquote>'
+
+    expect(parse({ author_name: "著者", html: }.to_json).html)
+      .to eq('<article><header><strong>著者</strong> <a href="https://x.com/a">@a</a> ' \
+             '<a href="https://x.com/a/status/20">December 25, 2026</a></header>' \
+             '<p>本文 <a href="https://t.co/b">pic.twitter.com/b</a></p></article>')
+  end
+
   it "リンクだけのポストには、本文がないこと" do
     expect(parse(x_post_embed('<a href="https://t.co/a">https://t.co/a</a>')).text).to be_nil
   end

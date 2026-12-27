@@ -48,6 +48,20 @@ RSpec.describe Article::Crawling::PageParser do
     expect(page).to have_attributes(text: "## 変更点\n- 速くした\n#{sentence}", lead: sentence)
   end
 
+  it "画面に出す本文に、本文と判定した範囲の元の形を、題名を除いて残すこと" do
+    page = parse(<<~HTML)
+      <title>題名 - サイト</title><nav><a href="/">トップ</a></nav><article><h1>題名</h1><p>12月25日</p>
+      <figure><img src="a.png"><figcaption>図の説明</figcaption></figure><div><p>#{sentence}</p>
+      <aside class="note">注意</aside><figure><blockquote>引用</blockquote></figure><p>#{sentence}</p><h2>参考資料</h2>
+      <ul><li><a href="/b">資料の題名</a></li></ul><div>共有</div></div><footer>関連記事</footer></article><p>外</p>
+    HTML
+
+    expect(page.html.delete("\n"))
+      .to eq('<figure><img src="https://example.com/a/a.png" alt=""><figcaption>図の説明</figcaption></figure>' \
+             "<p>#{sentence}</p><aside><p>注意</p></aside><blockquote><p>引用</p></blockquote><p>#{sentence}</p>" \
+             '<h2>参考資料</h2><ul><li><a href="https://example.com/b">資料の題名</a></li></ul>')
+  end
+
   it "公開日時を meta 要素から、なければ JSON-LD から読み取ること" do
     json_ld = ->(json) { %(<script type="application/ld+json">#{json}</script>) }
     meta = '<meta property="article:published_time" content="2026-12-21T10:00:00+09:00">'

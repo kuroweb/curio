@@ -1,10 +1,7 @@
 class Article
   module Crawling
     class Syncer
-      PAGE_REQUEST = { accept: Source::Crawling::HtmlParser::ACCEPT, max_bytes: 5.megabytes }.freeze
-      X_POST_REQUEST = { accept: "application/json", max_bytes: 1.megabyte }.freeze
       IMAGE_REQUEST = { accept: "image/webp, image/png, image/jpeg, image/gif", max_bytes: 10.megabytes }.freeze
-      MAX_PAGE_BODY_LENGTH = 20_000
 
       def self.call(...)
         new(...).call
@@ -16,7 +13,7 @@ class Article
 
       # 記事のページと画像は、相手サイトへの間隔を空けるため、別のジョブで取る。
       def call
-        failure = @preview.page_needed? ? "記事のページを読めませんでした" : "サムネイルを作れませんでした"
+        failure = failure_message
         sync
       rescue Thumbnail::Converter::Error, Source::Crawling::Error => e
         save_failure(e)
@@ -30,8 +27,15 @@ class Article
 
       private
 
+      def failure_message
+        return "記事のページを読めませんでした" if @preview.page_needed?
+
+        @preview.next_page_needed? ? "記事の続きのページを読めませんでした" : "サムネイルを作れませんでした"
+      end
+
       def sync
         return read_page if @preview.page_needed?
+        return read_next_page if @preview.next_page_needed?
 
         fetch_thumbnail if @preview.image_url
       end
@@ -53,22 +57,23 @@ class Article
         end
       end
 
-      # 次の予定がなければ最後の回なので、記事のページはあきらめ、RSS が示した画像だけでも取る。
+      # 次の予定がなければ最後の回なので、ページはあきらめ、画像だけでも取る。
       def fail_with(message)
-        return save(last_error: message) unless @preview.page_needed? && @preview.next_fetch_at.nil?
+        last = (@preview.page_needed? || @preview.next_page_needed?) && @preview.next_fetch_at.nil?
+        return save(last_error: message) unless last
 
-        finish_page(last_error: message)
+        finish_page(last_error: message, next_page_url: nil)
       end
 
       def finish_page(**attributes)
         save(page_read_at: Time.current, attempt_count: 0, **attributes) do
           yield if block_given?
-          @preview.next_fetch_at = @preview.image_url && Time.current
+          @preview.next_fetch_at = @preview.target_url && Time.current
         end
       end
 
       def read_page
-        page = fetch_page(@preview.article)
+        page = PageFetcher.call(@preview)
         add_published_at(page.published_at)
         fill_from(page)
       end
@@ -83,39 +88,29 @@ class Article
 
       def fill_from(page)
         excerpt = Preview::Excerpt.call(page.lead, title: @preview.article.title)
-        finish_page(last_error: nil) do
+        finish_page(last_error: nil, next_page_url: page.next_url) do
           @preview.excerpt ||= excerpt
           assign_image(page) unless @preview.image_url
-          save_page_body(page) if page.text
+          PageBodyWriter.new(@preview.article_id).save(page) if page.text
         end
       end
 
-      def fetch_page(article)
-        return XPostParser.call(fetch(@preview.target_url, X_POST_REQUEST)) if article.x_post?
-
-        document = fetch(article.url, PAGE_REQUEST) { |headers| PageParser.check_headers(headers) }
-        PageParser.call(document)
+      def read_next_page
+        page = PageFetcher.call(@preview)
+        finish_page(last_error: nil, next_page_url: page.next_url) do
+          PageBodyWriter.new(@preview.article_id).append(page)
+        end
       end
 
       def assign_image(page)
         @preview.assign_attributes(image_url: page.image_url, last_error: page.image_error)
       end
 
-      def save_page_body(page)
-        attributes = { article_id: @preview.article_id, page_body: page.text.first(MAX_PAGE_BODY_LENGTH),
-                       page_readable_body: page.readable&.first(ArticleContent::MAX_READABLE_LENGTH) }
-        ArticleContent.upsert(attributes, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 情報源の取得と同時に保存しても1行にする
-      end
-
       def fetch_thumbnail
-        image = Thumbnail::Converter.call(fetch(@preview.image_url, IMAGE_REQUEST).body)
+        image = Thumbnail::Converter.call(Source::Crawling::Crawler.call(@preview.image_url, **IMAGE_REQUEST).body)
         save(next_fetch_at: nil, last_error: nil) do
           ArticleThumbnail.find_or_initialize_by(article_id: @preview.article_id).update!(image:)
         end
-      end
-
-      def fetch(url, request, &)
-        Source::Crawling::Crawler.call(url, **request, &)
       end
 
       # 情報源の削除と同じ順でロックしないと、デッドロックする。
