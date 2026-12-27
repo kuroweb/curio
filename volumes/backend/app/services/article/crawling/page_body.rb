@@ -20,10 +20,9 @@ class Article
 
       # 本文がなければ nil。
       def call
-        found = BodyBlocks.call(@bodies)
-        return if found.select(&:material?).all?(&:heading_level)
+        blocks = until_main_end(BodyBlocks.call(@bodies))
+        return if blocks.select(&:material?).all?(&:heading_level)
 
-        blocks = until_main_end(found)
         text = join(blocks.select(&:material?)) { |block| material(block) }
         { text:, readable: join(readable(blocks), &:readable) }
       end

@@ -41,6 +41,13 @@ RSpec.describe Article::Crawling::PageBody do
     TEXT
   end
 
+  it "本文の大半が入った要素に見出ししかなければ、本文がないとみなし、冒頭の文章は取ること" do
+    headings = "<h6>#{sentence}</h6><p>短い段落</p>" * 6
+    page = parse("<main><section>#{headings}</section><div><p>#{sentence}</p></div></main>")
+
+    expect(page).to have_attributes(text: nil, readable: nil, lead: sentence)
+  end
+
   it "段落のないページからも、箇条書きを取り出すこと" do
     expect(extract("<main><h2>4.1.1</h2><ul><li>不具合を直した</li></ul></main>")).to eq("## 4.1.1\n- 不具合を直した")
   end
