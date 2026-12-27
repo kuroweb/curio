@@ -46,6 +46,17 @@ RSpec.describe Article::Edition::Publisher do
     expect(edition.topics.sole).to have_attributes(section: "main", position: 1, articles: [kept])
   end
 
+  it "一面と主な話題だけ、深掘りのジョブを積むこと" do
+    articles = Array.new(3) { create_article(source) }
+    topics = %w[front main brief].zip(articles).map { |section, article| topic(article, section:) }
+
+    described_class.call(edition, selection(*articles), topics:)
+
+    jobs = SolidQueue::Job.where(class_name: "Article::DeepDive::ComposeJob", queue_name: "llm")
+    expect(jobs.map { |job| job.arguments["arguments"] })
+      .to match_array(edition.topics.where(section: %w[front main]).ids.zip)
+  end
+
   it "組み終えた紙面を変えないこと" do
     described_class.call(edition, selection)
 
