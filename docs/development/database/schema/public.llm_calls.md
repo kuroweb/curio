@@ -11,7 +11,7 @@ LLM の呼び出しの1回ごとの記録
 | id | bigint | nextval('llm_calls_id_seq'::regclass) | false |  |  |
 | edition_id | bigint |  | false | [public.editions](public.editions.md) | 組もうとした紙面 |
 | model | varchar |  | false |  | モデルの ID |
-| prompt_version | varchar |  | false |  | 指示文と出力の形の SHA-256（16進）の先頭12文字 |
+| prompt_version | varchar |  | false |  | system prompt と JSON Schema の SHA-256（16進）の先頭12文字 |
 | cost_usd | numeric(10,6) |  | true |  | Claude Code が見積もった金額（米ドル）。請求される額ではない。NULL は応答がない |
 | input_tokens | integer |  | true |  | 入力のトークン数。キャッシュの分も含む。NULL は応答がない |
 | output_tokens | integer |  | true |  | 出力のトークン数。考えた分も含む。NULL は応答がない |

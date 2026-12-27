@@ -1,5 +1,5 @@
 module Llm
-  # Claude Code を1回だけ起動し、決まった形の出力を受け取る。サブスクリプションのトークンは、Claude Code からだけ使える。
+  # Claude Code を1回だけ起動し、structured output を受け取る。サブスクリプションのトークンは、Claude Code からだけ使える。
   class Client
     MODEL = "claude-sonnet-5-6".freeze
     COMMAND = [
@@ -70,7 +70,7 @@ module Llm
       raise Error, "Claude Code が異常終了しました（終了コード #{status.exitstatus.inspect}）" unless status.success?
 
       output = result[:structured_output]
-      raise Error, "決まった形の出力がありません" if output.nil?
+      raise Error, "structured output がありません" if output.nil?
 
       Response.new(output:, cost_usd: result[:total_cost_usd], **tokens_of(result[:usage].to_h))
     end

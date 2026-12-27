@@ -26,7 +26,7 @@ class Article
         { system:, content:, schema: SCHEMA }
       end
 
-      # 指示文を直したときに、版の書き換えを忘れないよう、中身から作る。
+      # プロンプトを直したときに、版の書き換えを忘れないよう、中身から作る。
       def version
         Digest::SHA256.hexdigest(system + SCHEMA.to_json).first(12)
       end
@@ -39,7 +39,7 @@ class Article
         format(TEMPLATE, fields: fields ? "分野は「#{fields}」です。" : "分野は、候補の情報源と記事から読み取ります。")
       end
 
-      # Claude Code は、ツールを切っても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
+      # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
         "紙面の候補:\n#{JSON.generate(@articles.map { |article| candidate(article) }).gsub('@', '\\u0040')}"
       end

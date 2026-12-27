@@ -12,7 +12,7 @@ RSpec.describe Article::Edition::Composer do
     create_article(source, published_at: 1.hour.ago)
   end
 
-  it "紙面を組み、モデル、指示文の版、トークン数、費用を残すこと" do
+  it "紙面を組み、モデル、プロンプトの版、トークン数、費用を残すこと" do
     article = add_article
     stub_llm(llm_result(edition_output(front: edition_topic(article.id))))
 
@@ -103,7 +103,7 @@ RSpec.describe Article::Edition::Composer do
     described_class.call
 
     expect(claude_call_count).to eq(3)
-    expect(edition.llm_calls.order(:id).pluck(:error)).to match([/429/, /決まった形/, /形が違います/])
+    expect(edition.llm_calls.order(:id).pluck(:error)).to match([/429/, /structured output/, /形が違います/])
   end
 
   it "3回目の失敗でも、ほかの呼び出しの途中なら、あきらめないこと" do

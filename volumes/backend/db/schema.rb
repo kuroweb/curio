@@ -142,7 +142,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   create_table "llm_calls", comment: "LLM の呼び出しの1回ごとの記録", force: :cascade do |t|
     t.bigint "edition_id", null: false, comment: "組もうとした紙面"
     t.string "model", null: false, comment: "モデルの ID"
-    t.string "prompt_version", null: false, comment: "指示文と出力の形の SHA-256（16進）の先頭12文字"
+    t.string "prompt_version", null: false, comment: "system prompt と JSON Schema の SHA-256（16進）の先頭12文字"
     t.decimal "cost_usd", precision: 10, scale: 6, comment: "Claude Code が見積もった金額（米ドル）。請求される額ではない。NULL は応答がない"
     t.integer "input_tokens", comment: "入力のトークン数。キャッシュの分も含む。NULL は応答がない"
     t.integer "output_tokens", comment: "出力のトークン数。考えた分も含む。NULL は応答がない"

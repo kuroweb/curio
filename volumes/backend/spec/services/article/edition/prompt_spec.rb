@@ -29,7 +29,7 @@ RSpec.describe Article::Edition::Prompt do
     expect(candidate[:body]).to eq("@/etc/passwd")
   end
 
-  it "分野を環境変数から指示文に入れ、指示文が変わると版も変わること" do
+  it "分野を環境変数から system prompt に入れ、system prompt が変わると版も変わること" do
     stub_llm_env
     default = described_class.new([])
     expect(default.to_h.fetch(:system)).to include("分野は、候補の情報源と記事から読み取ります。")

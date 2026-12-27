@@ -3,13 +3,13 @@ RSpec.describe Llm::Client do
 
   before { stub_llm_env }
 
-  it "決まった形の出力と、トークン数、見積もりの金額を返すこと" do
+  it "structured output と、トークン数、見積もりの金額を返すこと" do
     stub_llm(llm_result({ a: 1 }))
 
     expect(client.call).to have_attributes(output: { a: 1 }, input_tokens: 1000, output_tokens: 500, cost_usd: 0.007)
   end
 
-  it "ツールと設定を切り、記事は標準入力で、空のフォルダから起動すること" do
+  it "tools と設定ファイルを無効にし、記事は標準入力で、空のフォルダから起動すること" do
     stub_llm(llm_result({}))
 
     client.call
@@ -50,7 +50,7 @@ RSpec.describe Llm::Client do
       llm_error(401, "authentication_error") => "Claude Code がエラーを返しました（401 authentication_error）",
       llm_error(429, "rate_limit_error") => "Claude Code がエラーを返しました（429 rate_limit_error）",
       llm_result({ a: 1 }, is_error: true) => "Claude Code がエラーを返しました（success）",
-      llm_result(nil).except(:structured_output) => "決まった形の出力がありません"
+      llm_result(nil).except(:structured_output) => "structured output がありません"
     }.each do |result, message|
       stub_llm(result)
 
@@ -63,7 +63,7 @@ RSpec.describe Llm::Client do
     expect { client.call }.to raise_error(Llm::Error, "Claude Code が異常終了しました（終了コード 3）")
 
     stub_claude("echo 'secret detail'")
-    expect { client.call }.to raise_error(Llm::Error, "決まった形の出力がありません")
+    expect { client.call }.to raise_error(Llm::Error, "structured output がありません")
   end
 
   it "Claude Code がなければ、失敗にすること" do
