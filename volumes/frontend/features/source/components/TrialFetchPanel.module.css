@@ -1,0 +1,5 @@
+.button {
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}

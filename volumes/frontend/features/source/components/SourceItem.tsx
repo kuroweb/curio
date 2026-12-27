@@ -14,9 +14,9 @@ import { requestSourceFetch, updateSource } from '../api/sources'
 import { FETCH_METHOD_LABELS, formatInterval, formatSearch } from '../lib/format'
 
 import { DeleteSourceDialog } from './DeleteSourceDialog'
+import { AlertIcon } from './SourceIcons'
 import classes from './SourceItem.module.css'
 import { SourceStateBadge } from './SourceStateBadge'
-import { AlertIcon } from './icons'
 
 import type { Source } from '../api/types'
 

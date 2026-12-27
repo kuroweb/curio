@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Badge, Loader } from '@mantine/core'
 
-import { AlertIcon, PauseIcon } from './icons'
+import { AlertIcon, PauseIcon } from './SourceIcons'
 
 import type { Source } from '../api/types'
 

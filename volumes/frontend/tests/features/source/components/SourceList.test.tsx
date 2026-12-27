@@ -76,6 +76,7 @@ describe('SourceList', () => {
     ['正常', {}],
     ['失敗', { last_error: 'HTTP 404', all_items_new: true }],
     ['要確認', { all_items_new: true }],
+    ['取得中', { fetching: true, last_error: 'HTTP 404' }],
     ['未取得', { last_succeeded_at: null }],
     ['休止中', { enabled: false, last_error: 'HTTP 404' }],
   ])('状態を「%s」と表示すること', async (label, attributes) => {

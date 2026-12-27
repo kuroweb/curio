@@ -5,7 +5,7 @@ import { PendingButton } from '@/components/ui/PendingButton'
 
 import { useTrialFetch } from '../hooks/useTrialFetch'
 
-import classes from './SourceForm.module.css'
+import classes from './TrialFetchPanel.module.css'
 
 import type { CreateTrialFetchRequest, TrialFetch } from '../api/types'
 
