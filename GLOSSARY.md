@@ -14,7 +14,7 @@
 | 検索語 | search query | Hacker News の投稿を題名で絞る語。`search_query` に持つ |
 | ポイントの下限 | min points | 集める Hacker News の投稿の、ポイントの最小値。`min_points` に持つ |
 | 相手サイト | site | 情報源の URL、記事のページ、画像と、そのリダイレクト先を配っているサイト。ホスト名で区別し、同じホスト名への接続の間隔を共有する。`sites` に持つ |
-| 記事のページも読む | read article pages | 情報源の設定。冒頭の文章か画像が、取得した応答にないとき、記事のページを読んで補う。`read_article_pages` に持つ |
+| 記事のページも読む | read article pages | 情報源の設定。冒頭の文章か画像が取得した応答にないか、本文が短いとき、記事のページを読んで補う。`read_article_pages` に持つ |
 | 休止 | paused | 情報源を残したまま、取得を止めること。集めた記事は残る。登録と変更の画面では「有効にする」を外す。`enabled` が false に当たる |
 
 ### 取得

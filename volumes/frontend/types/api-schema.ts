@@ -665,7 +665,7 @@ export interface components {
        * @default true
        */
       enabled: boolean
-      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか。省略すると、rss は true、hacker_news は false */
       read_article_pages?: boolean
     }
     /** @description 試しに取得する対象 */
@@ -740,7 +740,7 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @description false は休止中 */
       enabled: boolean
-      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか */
       read_article_pages: boolean
       /** @description 取得を待っているか、取得しているか */
       fetching: boolean
@@ -821,7 +821,7 @@ export interface components {
       fetch_interval_minutes?: number | null
       /** @description false は休止する。true にすると、休止前の次回の予定に戻る */
       enabled?: boolean
-      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか */
       read_article_pages?: boolean
     }
     /**

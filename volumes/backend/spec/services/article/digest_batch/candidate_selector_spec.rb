@@ -32,7 +32,8 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
   it "記事のページを読む予定の記事を待ち、読まない設定の記事は冒頭の文章だけで選ぶこと" do
     waiting, unreadable = Array.new(2) { add_article(body: nil) }
     [waiting, unreadable].each do |article|
-      ArticlePreview.create!(article:, excerpt: "冒頭", next_fetch_at: Time.current)
+      ArticlePreview.create!(article:, excerpt: "冒頭", image_url: "https://example.com/a.png",
+                             next_fetch_at: Time.current)
     end
     unreadable.entries.sole.source.update!(read_article_pages: false)
 
@@ -42,8 +43,10 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
   end
 
   it "記事のページの取得中と再試行を待つ間も待ち、画像だけを待つ記事は選ぶこと" do
-    retrying, image_only = Array.new(2) { add_article(body: nil) }
-    ArticlePreview.create!(article: retrying, excerpt: "冒頭", next_fetch_at: 1.hour.from_now, attempt_count: 1)
+    retrying = add_article(body: "短い本文")
+    image_only = add_article(body: "あ" * 1000)
+    ArticlePreview.create!(article: retrying, excerpt: "冒頭", image_url: "https://example.com/a.png",
+                           next_fetch_at: 1.hour.from_now, attempt_count: 1)
     ArticlePreview.create!(article: image_only, excerpt: "冒頭", image_url: "https://example.com/a.png",
                            next_fetch_at: 1.hour.from_now, attempt_count: 1)
 

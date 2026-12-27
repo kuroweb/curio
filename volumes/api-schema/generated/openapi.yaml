@@ -1258,7 +1258,7 @@ components:
           default: true
         read_article_pages:
           type: boolean
-          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false
+          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか。省略すると、rss は true、hacker_news は false
       description: 登録する情報源の設定
       additionalProperties: false
     Source.CreateTrialFetchRequest:
@@ -1384,7 +1384,7 @@ components:
           description: false は休止中
         read_article_pages:
           type: boolean
-          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか
         fetching:
           type: boolean
           description: 取得を待っているか、取得しているか
@@ -1506,7 +1506,7 @@ components:
           description: false は休止する。true にすると、休止前の次回の予定に戻る
         read_article_pages:
           type: boolean
-          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか
       description: 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる
       additionalProperties: false
     Status.DatabaseState:
