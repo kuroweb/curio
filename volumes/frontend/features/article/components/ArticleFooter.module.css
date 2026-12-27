@@ -8,12 +8,10 @@
 .meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--mantine-spacing-sm);
+  align-items: center;
+  justify-content: var(--meta-justify, flex-start);
+  gap: 2px var(--mantine-spacing-sm);
   min-width: 0;
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-sm);
-  overflow-wrap: anywhere;
 }
 
 .actions {

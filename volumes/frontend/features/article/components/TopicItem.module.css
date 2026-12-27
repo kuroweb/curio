@@ -12,31 +12,17 @@
 .headline {
   text-wrap: pretty;
   word-break: auto-phrase;
+
+  .body[data-read] & {
+    font-weight: 400;
+  }
 }
 
 .text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--mantine-spacing-xs);
   min-width: 0;
-}
-
-.summary {
-  font-size: var(--mantine-font-size-sm);
-  line-height: 1.75;
-  overflow-wrap: anywhere;
-}
-
-.reason {
-  padding-left: var(--mantine-spacing-sm);
-  border-left: 2px solid var(--mantine-primary-color-filled);
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-sm);
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-
-  [data-read] & {
-    border-left-color: var(--mantine-color-default-border);
-  }
 }
 
 /* 話題の全体に広げたリンクより手前に出す。 */
@@ -44,12 +30,16 @@
   position: relative;
   z-index: 2;
   justify-self: start;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
 }
 
 .front {
   grid-template-areas:
     'eyecatch'
-    'headline'
+    'heading'
     'text';
   grid-template-columns: minmax(0, 1fr);
   padding-block: var(--mantine-spacing-md);
@@ -60,13 +50,9 @@
     line-height: 1.4;
   }
 
-  .summary {
-    font-size: var(--mantine-font-size-md);
-  }
-
   @media (min-width: $mantine-breakpoint-sm) {
     grid-template-areas:
-      'headline eyecatch'
+      'heading eyecatch'
       'text eyecatch';
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
@@ -81,7 +67,7 @@
 
 .main {
   grid-template-areas:
-    'headline eyecatch'
+    'heading eyecatch'
     'text text';
   grid-template-columns: minmax(0, 1fr) 128px;
   padding-block: var(--mantine-spacing-md) var(--mantine-spacing-xs);
@@ -94,7 +80,7 @@
 }
 
 .brief {
-  gap: 0;
+  gap: 2px;
   padding-block: var(--mantine-spacing-xs) 0;
 
   .headline {
@@ -104,8 +90,12 @@
   }
 }
 
-.headline {
-  grid-area: headline;
+.heading {
+  display: grid;
+  grid-area: heading;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
 }
 
 .eyecatch {
@@ -116,7 +106,7 @@
   grid-area: text;
 }
 
-.brief .headline,
+.brief .heading,
 .brief .text {
   grid-area: auto;
 }

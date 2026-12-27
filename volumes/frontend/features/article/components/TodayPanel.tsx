@@ -1,17 +1,17 @@
 'use client'
 
-import { Group, Text } from '@mantine/core'
+import { Group } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { formatDay } from '@/lib/format'
 
 import { fetchLatestEdition } from '../api/editions'
 import { useEdition } from '../hooks/useEdition'
 import { ARTICLE_PATH } from '../lib/path'
 
 import { EditionContent } from './EditionContent'
+import { EditionDate } from './EditionDate'
 import { EditionNavigation } from './EditionNavigation'
 import { EditionSkeleton } from './EditionSkeleton'
 import { NoArticles } from './NoArticles'
@@ -33,9 +33,7 @@ export function TodayPanel() {
       <PageHeader title='今日'>
         {edition && (
           <Group gap='md'>
-            <Text component='time' dateTime={edition.issuedOn} c='dimmed'>
-              {formatDay(edition.issuedOn)}
-            </Text>
+            <EditionDate issuedOn={edition.issuedOn} />
             <EditionNavigation edition={edition} label='前後の紙面' />
           </Group>
         )}
