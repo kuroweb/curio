@@ -24,6 +24,14 @@ RSpec.describe ArticleContent do
       .to eq("画像のない長い文章")
   end
 
+  it "画像の行を除くとき、コードの中の同じ形の行は残すこと" do
+    code = "````\n```\n![a](b)\n````"
+
+    expect(described_class.without_images("![](https://example.com/a.png)\n文\n#{code}\n![](https://exam"))
+      .to eq("文\n#{code}\n")
+    expect(described_class.without_images("```\n![a](b)")).to eq("```\n![a](b)")
+  end
+
   it "画面に出す本文が上限に達していれば、切れたとみなすこと" do
     expect(described_class.new(readable_body: "あ" * 20_000)).to be_displayed_body_truncated
     expect(described_class.new(readable_body: "あ" * 19_999)).not_to be_displayed_body_truncated
