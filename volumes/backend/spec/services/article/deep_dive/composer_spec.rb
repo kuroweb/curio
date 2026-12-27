@@ -50,6 +50,16 @@ RSpec.describe Article::DeepDive::Composer do
     expect(passed.pluck("id")).to eq([article.id, other.id])
   end
 
+  it "記事のページの本文も数え、どちらの本文もない記事は渡さないこと" do
+    ArticleContent.create!(article:, page_body: "あ" * 1000)
+    ArticleContent.create!(article: (empty = create_article(source)))
+    stub_llm(llm_result(output))
+
+    described_class.call(create_edition_topic(empty, article))
+
+    expect(JSON.parse(claude_received("input").delete_prefix("話題の記事:\n")).pluck("id")).to eq([article.id])
+  end
+
   it "2回動いても、1回しか呼ばないこと" do
     add_body(article)
     stub_llm(llm_result(output))

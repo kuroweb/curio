@@ -17,6 +17,15 @@ RSpec.describe Article::DeepDive::Prompt do
                                        published_at: "2026-01-02 00:00", truncated: false }])
   end
 
+  it "記事のページの本文のほうが長ければ、そちらを渡すこと" do
+    article = add_article(nil)
+    article.content.update!(page_body: "ページの本文")
+    expect(passed([article]).sole[:body]).to eq("ページの本文")
+
+    article.content.update!(body: "それより長い、応答の本文")
+    expect(passed([article]).sole[:body]).to eq("それより長い、応答の本文")
+  end
+
   it "本文は1記事10,000文字まで、合わせて40,000文字まで渡し、切ったことを伝えること" do
     articles = Array.new(8) { add_article("あ" * 10_001) }
 

@@ -15,6 +15,12 @@ RSpec.describe Article::Edition::Prompt do
                             body: "あ #{'い' * 798}")
   end
 
+  it "記事のページの本文のほうが長ければ、そちらを渡すこと" do
+    ArticleContent.create!(article:, body: "要約", page_body: "ページの本文")
+
+    expect(candidate[:body]).to eq("ページの本文")
+  end
+
   it "本文がなければ冒頭の文章を、それもなければ空文字を渡すこと" do
     expect(candidate[:body]).to eq("")
 

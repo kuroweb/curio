@@ -14,8 +14,9 @@ class Article
       end
 
       def call
-        articles = @topic.articles.preload(:content, entries: :source).select(&:content)
-        return if articles.sum { |article| article.content.body.length } < MIN_TOTAL_BODY_LENGTH
+        articles = @topic.articles.preload(:content, entries: :source)
+                         .select { |article| article.content&.longest_body }
+        return if articles.sum { |article| article.content.longest_body.length } < MIN_TOTAL_BODY_LENGTH
 
         prompt = Prompt.new(articles)
         llm_call = start_call(prompt.version)

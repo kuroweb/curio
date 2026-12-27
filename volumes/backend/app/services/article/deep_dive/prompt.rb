@@ -46,7 +46,7 @@ class Article
       end
 
       def article_hash(article)
-        body = article.content.body
+        body = article.content.longest_body
         { id: article.id, title: article.title,
           sources: article.entries.map { |entry| entry.source.name }.uniq,
           published_at: article.posted_at.in_time_zone(::Edition::TIME_ZONE).strftime("%Y-%m-%d %H:%M"),
