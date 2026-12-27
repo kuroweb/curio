@@ -4,15 +4,15 @@ RSpec.describe Article::Edition::Layout do
   end
 
   def valid_output(**)
-    edition_output(front: edition_topic(1), main: [edition_topic(2)], briefs: [{ headline: "短信", article_ids: [3] }],
-                   dropped: [4], **)
+    edition_output(front: edition_topic(1), main: [edition_topic(2)],
+                   briefs: [{ headline: "その他の話題", article_ids: [3] }], dropped: [4], **)
   end
 
-  it "一面、主な話題、短信の順に並べ、短信には見出しだけを持たせること" do
+  it "一面、主な話題、その他の話題の順に並べ、その他の話題には見出しだけを持たせること" do
     result = layout(valid_output)
 
     expect(result.topics.map(&:section)).to eq(%w[front main brief])
-    expect(result.topics.last).to have_attributes(headline: "短信", summary: nil, reason: nil, article_ids: [3])
+    expect(result.topics.last).to have_attributes(headline: "その他の話題", summary: nil, reason: nil, article_ids: [3])
     expect(result.dropped_ids).to eq([4])
   end
 

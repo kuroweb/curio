@@ -95,11 +95,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_210001) do
 
   create_table "edition_topics", comment: "紙面に載せた話題", force: :cascade do |t|
     t.bigint "edition_id", null: false, comment: "話題を載せた紙面"
-    t.string "section", null: false, comment: "front は一面、main は主な話題、brief は短信"
+    t.string "section", null: false, comment: "front は一面、main は主な話題、brief はその他の話題"
     t.integer "position", null: false, comment: "紙面の中での順番。1から始まる"
     t.text "headline", null: false, comment: "LLM が書いた見出し"
-    t.text "summary", comment: "LLM が書いた要約。NULL は短信"
-    t.text "reason", comment: "LLM が書いた、重要と見た理由。NULL は短信"
+    t.text "summary", comment: "LLM が書いた要約。NULL はその他の話題"
+    t.text "reason", comment: "LLM が書いた、重要と見た理由。NULL はその他の話題"
     t.datetime "created_at", null: false
     t.index ["edition_id", "position"], name: "index_edition_topics_on_edition_id_and_position", unique: true
   end

@@ -379,7 +379,7 @@
 | issued_on | date | 紙面の日付。日本時間 | Yes |
 | previous_issued_on | date or null | 1つ前の紙面の日付。紙面のない日は飛ばす。null は前の紙面がない | Yes |
 | next_issued_on | date or null | 1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない | Yes |
-| topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 | Yes |
+| topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 | Yes |
 
 #### Article.EditionList Schema
 
@@ -390,11 +390,11 @@
 
 #### Article.EditionSection Schema
 
-front は一面、main は主な話題、brief は短信
+front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| Article.EditionSection | string, <br>**Available values:** "front", "main", "brief" | front は一面、main は主な話題、brief は短信 |  |
+| Article.EditionSection | string, <br>**Available values:** "front", "main", "brief" | front は一面、main は主な話題、brief はその他の話題 |  |
 
 #### Article.EditionSummary Schema
 
@@ -411,9 +411,9 @@ front は一面、main は主な話題、brief は短信
 | id | long |  | Yes |
 | section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
 | headline | string | LLM が書いた見出し | Yes |
-| summary | string or null | LLM が書いた要約。null は短信 | Yes |
-| reason | string or null | LLM が書いた、重要と見た理由。null は短信 | Yes |
-| has_deep_dive | boolean | 深掘りを読めるか。短信はいつも false | Yes |
+| summary | string or null | LLM が書いた要約。null はその他の話題 | Yes |
+| reason | string or null | LLM が書いた、重要と見た理由。null はその他の話題 | Yes |
+| has_deep_dive | boolean | 深掘りを読めるか。その他の話題はいつも false | Yes |
 | articles | [ [Article.Article](#articlearticle-schema) ] | 話題にまとめた記事。先頭が代表の記事で、1件以上ある | Yes |
 
 #### Article.EditionTopicSummary Schema

@@ -29,7 +29,7 @@ RSpec.describe "/api/v1/article/editions", type: :request do
   it "GET latest は、載せた記事だけを、話題の順、代表の記事の順に返すこと" do
     articles = Array.new(5) { create_article(source) }
     edition = Edition.create!(issued_on: date, status: :published)
-    brief = edition.topics.create!(section: "brief", position: 2, headline: "短信")
+    brief = edition.topics.create!(section: "brief", position: 2, headline: "その他の話題")
     front = edition.topics.create!(section: "front", position: 1, headline: "一面", summary: "要約", reason: "理由")
     [[front, 2], [front, 1], [brief, 1], [nil, nil]].each_with_index do |(edition_topic, position), index|
       edition.edition_articles.create!(article: articles[index], edition_topic:, position:)
@@ -37,7 +37,7 @@ RSpec.describe "/api/v1/article/editions", type: :request do
     edition.edition_articles.create!(article: articles[4], omitted: true)
 
     expect(get_latest["topics"].map { |topic| [topic["headline"], topic["articles"].pluck("id")] })
-      .to eq([["一面", [articles[1].id, articles[0].id]], ["短信", [articles[2].id]]])
+      .to eq([["一面", [articles[1].id, articles[0].id]], ["その他の話題", [articles[2].id]]])
   end
 
   it "GET latest は、載せた記事が情報源と一緒に消えた話題を返さないこと" do
