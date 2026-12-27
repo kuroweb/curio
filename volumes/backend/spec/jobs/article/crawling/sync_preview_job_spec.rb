@@ -108,6 +108,14 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(preview.reload).to have_attributes(last_error: /HTTP 404/, next_fetch_at: now + 1.hour, page_read_at: nil)
   end
 
+  it "記事のページが HTML でなければ、理由を残すこと" do
+    stub_page(body: "%PDF", headers: { "Content-Type" => "application/pdf" })
+
+    described_class.perform_now(preview.id)
+
+    expect(preview.reload).to have_attributes(last_error: "記事のページが HTML ではありません", page_read_at: nil)
+  end
+
   it "最後の回でも記事のページを取れなければ、RSS が示した画像だけを取ること" do
     preview.update!(image_url:, attempt_count: 2, next_fetch_at: nil)
     stub_page(status: 403)

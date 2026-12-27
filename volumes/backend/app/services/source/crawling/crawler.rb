@@ -18,11 +18,13 @@ class Source
         new(...).call
       end
 
-      def initialize(url, etag: nil, last_modified: nil, accept: Client::ACCEPT, max_bytes: Client::MAX_BYTES)
+      def initialize(url, etag: nil, last_modified: nil, accept: Client::ACCEPT, max_bytes: Client::MAX_BYTES,
+                     &check_headers)
         @url = url
         @validators = { "If-None-Match" => etag, "If-Modified-Since" => last_modified }.compact
         @accept = accept
         @max_bytes = max_bytes
+        @check_headers = check_headers
         @remaining_time = TIME_LIMIT
         @reservations = {}
         @proxy = Proxy.new
@@ -55,7 +57,7 @@ class Source
 
       def request(url)
         headers = { "Accept" => @accept, **@validators }
-        Client.call(url, proxy: @proxy, headers:, time_limit: @remaining_time, max_bytes: @max_bytes)
+        Client.call(url, proxy: @proxy, headers:, time_limit: @remaining_time, max_bytes: @max_bytes, &@check_headers)
       end
 
       def reject_retry_later(response, reservation)
