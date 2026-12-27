@@ -56,8 +56,6 @@ flowchart LR
 
 - 組み終えた最新の[紙面](edition.md)を1つ、その紙面の日付とともに表示する。次の紙面ができるまでは、前の日の紙面が残る。
 - 紙面がまだ1つもなければ、ないことを表示する。
-- 残りの件数と、既読の件数も表示する。
-- 全部読むと、ほかの未読の記事へ案内する。
 - 画面を開いている間は、1分ごとに読み直す。
 
 ### すべての記事
@@ -147,13 +145,12 @@ flowchart LR
     header -->|"「紙面一覧」"| archive
     header -->|"「すべての記事」"| all
     header -->|"「あとで読む」"| saved
-    today -->|"読み終わったとき「ほかの未読の記事」、話題がないとき「すべての記事を見る」"| all
+    today -->|"話題がないとき「すべての記事を見る」"| all
     today -->|"記事"| page
     today -->|"前の紙面の日付"| past
     archive -->|"紙面"| past
     past -->|"前後の紙面の日付"| past
     past -->|"記事"| page
-    past -->|"読み終わったとき「ほかの未読の記事」"| all
     all -->|"記事"| page
     saved -->|"記事"| page
     saved -->|"記事がないとき「すべての記事を見る」"| all
@@ -198,7 +195,7 @@ flowchart LR
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
-| [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
+| [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、用途、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、紙面の候補の選び方が読む |
 
@@ -259,7 +256,7 @@ erDiagram
   articles ||--o{ edition_articles : "has many"
   editions ||--o{ edition_topics : "has many"
   editions ||--o{ edition_articles : "has many"
-  editions ||--o{ llm_calls : "has many"
+  editions |o--o{ llm_calls : "has many"
   edition_topics |o--o{ edition_articles : "has many"
   articles ||--o{ reactions : "has many"
   articles ||--o{ entries : "has many"

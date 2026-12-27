@@ -39,7 +39,7 @@ erDiagram
 
 "public.edition_articles" }o--|| "public.editions" : ""
 "public.edition_topics" }o--|| "public.editions" : ""
-"public.llm_calls" }o--|| "public.editions" : ""
+"public.llm_calls" }o--o| "public.editions" : ""
 
 "public.editions" {
   bigint id

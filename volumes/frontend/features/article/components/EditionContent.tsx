@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { EditionNavigation } from './EditionNavigation'
 import { EditionView } from './EditionView'
 import { ReadingKeys } from './ReadingKeys'
-import { ReadingProgress } from './ReadingProgress'
 
 import type { Edition } from '../api/types'
 import type { ChangeArticle } from '../lib/change'
@@ -24,7 +23,6 @@ export function EditionContent({ edition, noTopics, onChange }: Props) {
       ) : (
         <>
           <ReadingKeys />
-          <ReadingProgress articles={topics.map((topic) => topic.articles[0])} />
           <EditionView topics={topics} onChange={onChange} />
         </>
       )}

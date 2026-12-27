@@ -9,26 +9,28 @@ LLM の呼び出しの1回ごとの記録
 | Name | Type | Default | Nullable | Parents | Comment |
 | ---- | ---- | ------- | -------- | ------- | ------- |
 | id | bigint | nextval('llm_calls_id_seq'::regclass) | false |  |  |
-| edition_id | bigint |  | false | [public.editions](public.editions.md) | 組もうとした紙面 |
+| edition_id | bigint |  | true | [public.editions](public.editions.md) | 組もうとした紙面。NULL は紙面を組む呼び出しではない |
 | model | varchar |  | false |  | モデルの ID |
 | prompt_version | varchar |  | false |  | system prompt と JSON Schema の SHA-256（16進）の先頭12文字 |
 | cost_usd | numeric(10,6) |  | true |  | Claude Code が見積もった金額（米ドル）。請求される額ではない。NULL は応答がない |
 | input_tokens | integer |  | true |  | 入力のトークン数。キャッシュの分も含む。NULL は応答がない |
 | output_tokens | integer |  | true |  | 出力のトークン数。考えた分も含む。NULL は応答がない |
-| error | text |  | true |  | 紙面にできなかった理由。NULL は失敗していない |
+| error | text |  | true |  | 結果を使えなかった理由。NULL は失敗していない |
 | finished_at | timestamp(6) with time zone |  | true |  | NULL は終わっていないか、途中で止まった |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
+| purpose | varchar | 'edition'::character varying | false |  | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | llm_calls_created_at_not_null | n | NOT NULL created_at |
-| llm_calls_edition_id_not_null | n | NOT NULL edition_id |
+| llm_calls_edition_id_required_for_edition | CHECK | CHECK ((((purpose)::text <> 'edition'::text) OR (edition_id IS NOT NULL))) |
 | llm_calls_id_not_null | n | NOT NULL id |
 | llm_calls_model_not_null | n | NOT NULL model |
 | llm_calls_prompt_version_not_null | n | NOT NULL prompt_version |
+| llm_calls_purpose_not_null | n | NOT NULL purpose |
 | llm_calls_updated_at_not_null | n | NOT NULL updated_at |
 | fk_rails_2564fca1df | FOREIGN KEY | FOREIGN KEY (edition_id) REFERENCES editions(id) |
 | llm_calls_pkey | PRIMARY KEY | PRIMARY KEY (id) |
@@ -45,7 +47,7 @@ LLM の呼び出しの1回ごとの記録
 ```mermaid
 erDiagram
 
-"public.llm_calls" }o--|| "public.editions" : ""
+"public.llm_calls" }o--o| "public.editions" : ""
 
 "public.llm_calls" {
   bigint edition_id FK
