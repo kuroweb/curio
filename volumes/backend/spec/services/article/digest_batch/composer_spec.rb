@@ -171,7 +171,8 @@ RSpec.describe Article::DigestBatch::Composer do
   it "要点を書き終えた記事には、要点を変えずにラベルだけを付けること" do
     settle_edition
     article = add_article
-    Field.create!(name: "料理", normalized_name: "料理")
+    field = Field.create!(name: "料理", normalized_name: "料理")
+    create_article(title: "レシピ").article_fields.create!(field:, position: 1)
     ArticleDigest.create!(article:, summary: "前の要点", finished_at: 1.day.ago)
     stub_llm(digests(article, kind: "news", fields: ["料理"]))
 

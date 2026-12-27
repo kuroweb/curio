@@ -4,13 +4,13 @@ RSpec.describe Article::DigestBatch::FieldRegistry do
   end
 
   def add_field(name, published_at:)
-    Field.create!(name:, normalized_name: name).tap do |field|
+    Field.create!(name:, normalized_name: Field.normalize(name)).tap do |field|
       create_article(published_at:).article_fields.create!(field:, position: 1)
     end
   end
 
   it "表記の違いを除いて、いまある分野に揃えること" do
-    field = Field.create!(name: "Home Cooking", normalized_name: "homecooking")
+    field = add_field("Home Cooking", published_at: 1.day.ago)
 
     expect(described_class.call([item("ＨｏｍｅCooking"), item("home cooking")])).to eq("homecooking" => field)
     expect(Field.count).to eq(1)
@@ -21,6 +21,15 @@ RSpec.describe Article::DigestBatch::FieldRegistry do
 
     expect(result.transform_values(&:name)).to eq("料理" => "料理")
     expect(Field.pluck(:name)).to eq(["料理"])
+  end
+
+  it "使われなくなった分野も、2記事以上に付いたときだけ、同じ分野として上限の中で戻すこと" do
+    field = add_field("天文", published_at: 31.days.ago)
+
+    expect(described_class.call([item("天文")])).to eq({})
+    expect(described_class.call([item("天文"), item("天文")])).to eq("天文" => field)
+    stub_const("#{described_class}::LIMIT", 0)
+    expect(described_class.call([item("天文"), item("天文")])).to eq({})
   end
 
   it "上限を超えて足さず、多くの記事に付いた分野を先にすること" do
