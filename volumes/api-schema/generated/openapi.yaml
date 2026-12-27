@@ -570,6 +570,8 @@ components:
       required:
         - issued_on
         - headline
+        - topics
+        - lead_article
       properties:
         issued_on:
           type: string
@@ -579,6 +581,17 @@ components:
           type: string
           nullable: true
           description: 先頭の話題の見出し。null は話題がない
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.EditionTopicSummary'
+          description: 先頭の話題から5件まで。紙面の順。空は話題がない
+        lead_article:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Article.Article'
+          nullable: true
+          description: 先頭の話題の代表の記事。null は話題がない
       additionalProperties: false
     Article.EditionTopic:
       type: object
@@ -611,6 +624,22 @@ components:
           items:
             $ref: '#/components/schemas/Article.Article'
           description: 話題にまとめた記事。先頭が代表の記事で、1件以上ある
+      additionalProperties: false
+    Article.EditionTopicSummary:
+      type: object
+      required:
+        - id
+        - section
+        - headline
+      properties:
+        id:
+          type: integer
+          format: int64
+        section:
+          $ref: '#/components/schemas/Article.EditionSection'
+        headline:
+          type: string
+          description: LLM が書いた見出し
       additionalProperties: false
     Article.LatestEdition:
       type: object
