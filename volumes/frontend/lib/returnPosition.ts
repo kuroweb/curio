@@ -12,6 +12,7 @@ interface Position {
 
 const snapshots = new Map<string, unknown>()
 const shownNames = new Set<string>()
+const openedPaths = new Set<string>()
 
 function readPosition(): Position | null {
   if (typeof window === 'undefined') return null
@@ -38,8 +39,13 @@ export function useSnapshot(name: string | undefined, value: unknown) {
   }, [name])
 }
 
-export function hasVisitedPage(): boolean {
-  return snapshots.size > 0
+export function recordOpenedPath(path: string) {
+  openedPaths.add(path)
+}
+
+// 同じタブの別の画面から開いたか。直接開いたときと再読み込みしたときは、戻る画面がないとみなす。
+export function wasOpenedFromPage(path: string): boolean {
+  return openedPaths.has(path)
 }
 
 function savePosition(event: MouseEvent) {

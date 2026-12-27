@@ -1,13 +1,14 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HTTPAccessFallbackBoundary } from 'next/dist/client/components/http-access-fallback/error-boundary'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ArticleDetailPanel } from '@/features/article/components/ArticleDetailPanel'
+import { ArticleLink } from '@/features/article/components/ArticleLink'
 import { render } from '@/tests/render'
 
-import { apiError, articleDetail } from '../articles'
+import { apiError, article, articleDetail } from '../articles'
 
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 
@@ -26,14 +27,21 @@ function renderPanel(attributes: Parameters<typeof articleDetail>[1] = {}, react
 }
 
 function renderWithRouter() {
-  const router = { back: vi.fn(), prefetch: vi.fn() } as unknown as AppRouterInstance
-  return render(
+  const router = { back: vi.fn(), prefetch: vi.fn(), push: vi.fn() } as unknown as AppRouterInstance
+  render(
     <AppRouterContext value={router}>
       <HTTPAccessFallbackBoundary notFound={<p>見つかりません</p>}>
         <ArticleDetailPanel id='1' />
       </HTTPAccessFallbackBoundary>
     </AppRouterContext>,
   )
+  return router
+}
+
+function clickLink(link: HTMLElement, init: MouseEventInit = {}) {
+  // jsdom は画面を移れないので、部品が処理したあとに既定の動きを止める。
+  window.addEventListener('click', (event) => event.preventDefault(), { once: true })
+  fireEvent.click(link, init)
 }
 
 describe('ArticleDetailPanel', () => {
@@ -120,6 +128,34 @@ describe('ArticleDetailPanel', () => {
     renderWithRouter()
 
     expect(await screen.findByText('見つかりません')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['直接開いた記事', null, 0],
+    ['新しいタブで開いた記事', { ctrlKey: true }, 0],
+    ['同じタブの一覧から開いた記事', {}, 1],
+  ])('%sの「戻る」は、前の画面があるときだけ履歴で戻ること', async (_, open, backs) => {
+    stubApi(() => Response.json(articleDetail(1)))
+    if (open !== null) {
+      const { unmount } = render(
+        <ArticleLink
+          article={{ ...article(1), publishedAt: null, postedAt: '', thumbnailUrl: null }}
+          onChange={() => {}}
+        >
+          記事を開く
+        </ArticleLink>,
+      )
+      clickLink(screen.getByRole('link', { name: '記事を開く' }), open)
+      unmount()
+    }
+    const router = renderWithRouter()
+    await screen.findByRole('heading', { level: 1 })
+
+    const link = screen.getByRole('link', { name: /戻る/ })
+    clickLink(link)
+
+    expect(link).toHaveAttribute('href', '/article')
+    expect(router.back).toHaveBeenCalledTimes(backs)
   })
 
   it('読み込めなければ、そのことを表示すること', async () => {

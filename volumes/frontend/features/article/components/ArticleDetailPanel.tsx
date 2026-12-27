@@ -7,11 +7,11 @@ import { notFound, useRouter } from 'next/navigation'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LinkButton } from '@/components/ui/LinkButton'
-import { hasVisitedPage } from '@/lib/returnPosition'
+import { wasOpenedFromPage } from '@/lib/returnPosition'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchArticle } from '../api/articles'
-import { ARTICLE_PATH } from '../lib/path'
+import { ARTICLE_PATH, articlePath } from '../lib/path'
 
 import { ArticleDetailView } from './ArticleDetailView'
 import { DeepDiveSkeleton } from './DeepDiveSkeleton'
@@ -44,7 +44,8 @@ export function ArticleDetailPanel({ id }: { id: string }) {
           leftSection={<span aria-hidden='true'>←</span>}
           onClick={(event) => {
             // 開いた画面に、元の位置のまま戻る。直接開いた記事には、戻る画面がない。
-            if (!hasVisitedPage() || event.metaKey || event.ctrlKey || event.shiftKey) return
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return
+            if (!wasOpenedFromPage(articlePath(Number(id)))) return
             event.preventDefault()
             router.back()
           }}
