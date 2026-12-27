@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -56,16 +56,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000002) do
     t.index ["normalized_url"], name: "index_articles_on_normalized_url", unique: true
     t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id"
     t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id_unread", where: "(read_at IS NULL)"
-  end
-
-  create_table "daily_picks", comment: "その日に読む分として選んだ記事", force: :cascade do |t|
-    t.date "picked_on", null: false, comment: "日本時間の日付"
-    t.integer "position", null: false, comment: "その日の中での順番。1から始まる"
-    t.bigint "article_id", null: false, comment: "選んだ記事"
-    t.datetime "created_at", null: false
-    t.index ["article_id"], name: "index_daily_picks_on_article_id"
-    t.index ["picked_on", "article_id"], name: "index_daily_picks_on_picked_on_and_article_id", unique: true
-    t.index ["picked_on", "position"], name: "index_daily_picks_on_picked_on_and_position", unique: true
   end
 
   create_table "edition_articles", comment: "紙面の候補にした記事", force: :cascade do |t|
@@ -363,7 +353,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000002) do
   add_foreign_key "article_contents", "articles"
   add_foreign_key "article_previews", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
-  add_foreign_key "daily_picks", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "edition_topics"
   add_foreign_key "edition_articles", "editions"

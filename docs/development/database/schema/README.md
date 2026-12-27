@@ -8,7 +8,6 @@
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 9 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
-| [public.daily_picks](public.daily_picks.md) | 5 | その日に読む分として選んだ記事 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
 | [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
 | [public.editions](public.editions.md) | 5 | 「今日」の1日分の紙面 | BASE TABLE |
@@ -30,7 +29,6 @@ erDiagram
 "public.article_contents" }o--|| "public.articles" : ""
 "public.article_previews" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
-"public.daily_picks" }o--|| "public.articles" : ""
 "public.edition_articles" }o--|| "public.articles" : ""
 "public.edition_articles" }o--o| "public.edition_topics" : ""
 "public.edition_articles" }o--|| "public.editions" : ""
@@ -53,9 +51,6 @@ erDiagram
 }
 "public.articles" {
   bigint id
-}
-"public.daily_picks" {
-  bigint article_id FK
 }
 "public.edition_articles" {
   bigint edition_id FK
