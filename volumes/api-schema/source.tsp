@@ -159,7 +159,7 @@ interface SourceOperations {
     | Common.NotFound
     | Common.Conflict;
 
-  @doc("この情報源だけから集めた記事と、その反応も消す")
+  @doc("この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む")
   @delete
   delete(@path id: int64):
     | {
