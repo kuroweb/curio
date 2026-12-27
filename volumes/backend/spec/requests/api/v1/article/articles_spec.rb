@@ -12,7 +12,7 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     expect(response.parsed_body["articles"]).to match(
       [include("id" => article.id, "title" => "題名", "url" => "https://example.com/#{article.id}", "published_at" => nil,
                "excerpt" => "冒頭", "thumbnail_url" => nil,
-               "read" => true, "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
+               "read" => true, "saved" => false, "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
     )
   end
 

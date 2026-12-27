@@ -86,6 +86,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/saved_articles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['SavedArticleOperations_index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/saved_articles/{article_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** @description 取っておく。取っておいた記事なら何も変えず、並びも変わらない */
+    put: operations['SavedArticleOperations_update']
+    post?: never
+    /** @description 外す。取っておいていない記事なら何も変えない */
+    delete: operations['SavedArticleOperations_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/feedback/reactions': {
     parameters: {
       query?: never
@@ -112,7 +146,7 @@ export interface paths {
     }
     get: operations['SourceOperations_index']
     put?: never
-    /** @description 409 は同じ URL が登録済みのとき */
+    /** @description 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき */
     post: operations['SourceOperations_create']
     delete?: never
     options?: never
@@ -130,11 +164,11 @@ export interface paths {
     get: operations['SourceOperations_show']
     put?: never
     post?: never
-    /** @description この情報源だけから集めた記事と、その反応も消す */
+    /** @description この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む */
     delete: operations['SourceOperations_delete']
     options?: never
     head?: never
-    /** @description 409 は同じ URL が登録済みのとき */
+    /** @description 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき */
     patch: operations['SourceOperations_update']
     trace?: never
   }
@@ -248,6 +282,8 @@ export interface components {
        */
       posted_at: string
       read: boolean
+      /** @description 「あとで読む」に取っておいているか。既読とは関係しない */
+      saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
     }
@@ -329,6 +365,12 @@ export interface components {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
       edition: components['schemas']['Article.Edition'] | null
     }
+    'Article.SavedArticleList': {
+      /** @description 取っておいた日時の新しい順。50件まで */
+      articles: components['schemas']['Article.Article'][]
+      /** @description 続きを読むときに cursor に渡す値。null は続きがない */
+      next_cursor: string | null
+    }
     'Common.Error': {
       error: components['schemas']['Common.ErrorDetail']
     }
@@ -362,7 +404,17 @@ export interface components {
     'Feedback.ReactionKind': 'opened' | 'read' | 'unread'
     'Source.CreateSourceRequest': {
       name: components['schemas']['Source.SourceName']
-      url: components['schemas']['Source.FeedUrl']
+      /** @default rss */
+      fetch_method: components['schemas']['Source.FetchMethod']
+      /** @description rss では必須。hacker_news では指定できない */
+      url?: components['schemas']['Source.FeedUrl']
+      /**
+       * @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+       * @default null
+       */
+      search_query: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description hacker_news では必須。rss では指定できない */
+      min_points?: components['schemas']['Source.MinPoints']
       /**
        * Format: int32
        * @description 取得間隔（分）。null は投稿頻度から自動で決める
@@ -371,14 +423,21 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @default true */
       enabled: boolean
-      /**
-       * @description RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
-       * @default true
-       */
-      read_article_pages: boolean
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false */
+      read_article_pages?: boolean
     }
     'Source.CreateTrialFetchRequest': {
-      url: components['schemas']['Source.FeedUrl']
+      /** @default rss */
+      fetch_method: components['schemas']['Source.FetchMethod']
+      /** @description rss では必須。hacker_news では指定できない */
+      url?: components['schemas']['Source.FeedUrl']
+      /**
+       * @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+       * @default null
+       */
+      search_query: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description hacker_news では必須。rss では指定できない */
+      min_points?: components['schemas']['Source.MinPoints']
     }
     'Source.DeletionPreview': {
       /**
@@ -388,17 +447,40 @@ export interface components {
       deleted_article_count: number
       /**
        * Format: int32
+       * @description 一緒に消える記事のうち、「あとで読む」に取っておいた記事の件数
+       */
+      deleted_saved_article_count: number
+      /**
+       * Format: int32
        * @description 残る記事の件数。ほかの情報源にも載った記事
        */
       kept_article_count: number
     }
     /** @description http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する */
     'Source.FeedUrl': string
+    /**
+     * @description 取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索
+     * @enum {string}
+     */
+    'Source.FetchMethod': 'rss' | 'hacker_news'
+    /**
+     * Format: int32
+     * @description 投稿のポイントの下限
+     */
+    'Source.MinPoints': number
+    /** @description 投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外 */
+    'Source.SearchQuery': string
     'Source.Source': {
       /** Format: int64 */
       id: number
       name: string
+      fetch_method: components['schemas']['Source.FetchMethod']
+      /** @description 取得する URL。hacker_news では、検索語とポイントの下限から作る */
       url: string
+      /** @description null は、rss か、検索語で絞らない hacker_news */
+      search_query: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description null は rss */
+      min_points: (number & components['schemas']['Source.MinPoints']) | null
       /**
        * Format: int32
        * @description 取得間隔（分）。null は投稿頻度から自動で決める
@@ -406,7 +488,7 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @description false は休止中 */
       enabled: boolean
-      /** @description RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
       read_article_pages: boolean
       /** @description 登録済みの取得が終わっていないか */
       fetching: boolean
@@ -450,6 +532,7 @@ export interface components {
     'Source.TrialFetch': {
       /** Format: int64 */
       id: number
+      /** @description 取得する URL。hacker_news では、検索語とポイントの下限から作る */
       url: string
       /**
        * Format: date-time
@@ -466,17 +549,22 @@ export interface components {
       /** @description 失敗した理由。null は失敗していない */
       error: string | null
     }
-    /** @description 省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する */
+    /** @description 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する */
     'Source.UpdateSourceRequest': {
       name?: components['schemas']['Source.SourceName']
+      /** @description hacker_news では指定できない */
       url?: components['schemas']['Source.FeedUrl']
+      /** @description rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 */
+      search_query?: (string & components['schemas']['Source.SearchQuery']) | null
+      /** @description rss では指定できない */
+      min_points?: components['schemas']['Source.MinPoints']
       /**
        * Format: int32
        * @description 取得間隔（分）。null は投稿頻度から自動で決める
        */
       fetch_interval_minutes?: number | null
       enabled?: boolean
-      /** @description RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
       read_article_pages?: boolean
     }
     /**
@@ -656,6 +744,96 @@ export interface operations {
         content: {
           'application/json': components['schemas']['Article.Edition']
         }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SavedArticleOperations_index: {
+    parameters: {
+      query?: {
+        /** @description 前の応答の next_cursor。省略すると先頭から返す */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.SavedArticleList']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SavedArticleOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description There is no content to send for this request, but the headers may be useful. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SavedArticleOperations_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description There is no content to send for this request, but the headers may be useful. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description The server cannot find the requested resource. */
       404: {

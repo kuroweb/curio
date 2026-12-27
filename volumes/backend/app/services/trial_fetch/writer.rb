@@ -4,14 +4,15 @@ class TrialFetch
       new(...).call
     end
 
-    def initialize(url)
-      @url = url
+    def initialize(attributes)
+      @attributes = attributes.to_h.symbolize_keys
     end
 
     def call
-      url = Source::FeedUrl.call(@url)
+      fetch_method = @attributes.fetch(:fetch_method, "rss")
+      url = Source::FetchTarget.call(fetch_method, **@attributes.slice(*Source::FetchTarget::ATTRIBUTES))[:url]
       TrialFetch.transaction do
-        TrialFetch.create!(url:).tap { |trial_fetch| RunJob.perform_later(trial_fetch.id) }
+        TrialFetch.create!(fetch_method:, url:).tap { |trial_fetch| RunJob.perform_later(trial_fetch.id) }
       end
     end
   end

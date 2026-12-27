@@ -11,6 +11,7 @@ module Api
             "excerpt" => article.preview&.excerpt,
             "thumbnail_url" => article.thumbnail && api_v1_article_article_thumbnail_path(article),
             "read" => article.read_at.present?,
+            "saved" => article.saved_at.present?,
             "sources" => entries.map(&:source).uniq.as_json(only: %w[id name])
           )
         end

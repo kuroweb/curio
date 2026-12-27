@@ -14,6 +14,14 @@ RSpec.describe "/api/v1/source/trial_fetches", type: :request do
     expect(response.parsed_body).to include("item_count" => 1, "titles" => ["記事"], "error" => nil)
   end
 
+  it "POST は Hacker News の条件から、取得する URL を作ること" do
+    post "/api/v1/source/trial_fetches", params: { fetch_method: "hacker_news", min_points: 100 }, headers:, as: :json
+
+    assert_schema_conform(202)
+    expect(TrialFetch.sole).to have_attributes(fetch_method: "hacker_news",
+                                               url: Source::FetchTarget.call("hacker_news", min_points: 100)[:url])
+  end
+
   it "POST は不正な URL に 400 を返すこと" do
     post "/api/v1/source/trial_fetches", params: { url: "javascript:alert(1)" }, headers:, as: :json
 
