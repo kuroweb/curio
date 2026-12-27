@@ -21,6 +21,7 @@ import {
   EditionIcon,
   ListIcon,
   MoreIcon,
+  SavedIcon,
   SourceIcon,
   StatusIcon,
   TodayIcon,
@@ -32,6 +33,7 @@ const READING_ITEMS = [
   { href: '/', label: '今日', Icon: TodayIcon },
   { href: '/article/edition', label: '紙面一覧', Icon: EditionIcon },
   { href: '/article', label: 'すべての記事', Icon: ListIcon },
+  { href: '/article/saved', label: 'あとで読む', Icon: SavedIcon },
 ]
 const MANAGEMENT_ITEMS = [
   { href: '/source', label: '情報源', Icon: SourceIcon },
