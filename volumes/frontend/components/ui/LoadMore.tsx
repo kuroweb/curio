@@ -1,6 +1,7 @@
-import { Button, Loader, Stack, Text } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 
 import { ErrorAlert } from './ErrorAlert'
+import { PendingButton } from './PendingButton'
 
 interface Props {
   hasMore: boolean
@@ -14,15 +15,9 @@ export function LoadMore({ hasMore, loading, error, onLoad }: Props) {
     <Stack align='center' mt='lg'>
       {error !== null && <ErrorAlert message={`続きを読み込めません: ${error}`} />}
       {hasMore ? (
-        // disabled にすると、読み込みに失敗したときキーボードの位置が失われる。
-        <Button
-          variant='default'
-          aria-disabled={loading}
-          leftSection={loading && <Loader size='xs' />}
-          onClick={onLoad}
-        >
+        <PendingButton variant='default' pending={loading} onClick={onLoad}>
           {loading ? '読み込み中' : '続きを読み込む'}
-        </Button>
+        </PendingButton>
       ) : (
         <Text size='sm' c='dimmed'>
           すべて表示しました

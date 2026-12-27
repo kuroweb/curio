@@ -1,11 +1,15 @@
 'use client'
 
+import { Badge, Box, Group, Paper, Text } from '@mantine/core'
+
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { formatDateTime, formatDay } from '@/lib/format'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchStatus } from '../api/status'
+
+import classes from './StatusPanel.module.css'
 
 import type { EditionStatus, Status } from '../api/types'
 
@@ -71,29 +75,28 @@ export function StatusPanel() {
   if (data === null) return <ListSkeleton />
 
   return (
-    <dl className='divide-y divide-base-300 border-y border-base-300'>
+    <Paper component='dl' withBorder maw={720} m={0} className={classes.list}>
       {[
         databaseItem(data.status),
         workerItem(data.status, data.checkedAt),
         editionItem(data.status),
       ].map((item) => (
-        <div
-          key={item.name}
-          className='flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6'
-        >
-          <dt className='font-semibold'>{item.name}</dt>
-          <dd className='sm:text-right'>
-            <span className='inline-flex items-center gap-2'>
-              <span
-                className={`status ${item.healthy ? 'status-success' : 'status-error'}`}
-                aria-hidden='true'
-              />
+        <Group key={item.name} justify='space-between' gap='xs' p='md'>
+          <Text component='dt' fw={600}>
+            {item.name}
+          </Text>
+          <Box component='dd' m={0}>
+            <Badge size='lg' variant='light' color={item.healthy ? 'green' : 'red'}>
               {item.state}
-            </span>
-            {item.detail && <p className='mt-1 text-sm text-base-content/75'>{item.detail}</p>}
-          </dd>
-        </div>
+            </Badge>
+            {item.detail && (
+              <Text size='sm' c='dimmed' mt={4}>
+                {item.detail}
+              </Text>
+            )}
+          </Box>
+        </Group>
       ))}
-    </dl>
+    </Paper>
   )
 }

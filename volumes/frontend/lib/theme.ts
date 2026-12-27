@@ -99,13 +99,16 @@ export const theme = createTheme({
   },
   respectReducedMotion: true,
   components: {
+    Badge: { defaultProps: { tt: 'none', fw: 600 } },
     Input: { classNames: { wrapper: classes.inputWrapper } },
+    Checkbox: { classNames: { input: classes.checkInput } },
+    Radio: { classNames: { radio: classes.checkInput } },
   },
 })
 
 // 既定の淡い背景は、暗い配色では画面の背景より暗く沈む。
 const darkLightVariables = Object.fromEntries(
-  ['primary', 'danger', 'blue', 'red', 'green', 'yellow'].flatMap((color) =>
+  ['primary', 'danger', 'blue', 'red', 'green', 'yellow', 'gray'].flatMap((color) =>
     [
       ['light', 18],
       ['light-hover', 26],
