@@ -27,6 +27,7 @@ RSpec.describe Source::Writer do
     [{ enabled: nil }, /休止/],
     [{ fetch_method: "html" }, /取得方法/],
     [{ min_points: 100 }, /Hacker News でだけ/],
+    [{ search_attribute: "url" }, /Hacker News でだけ/],
     [{ read_article_pages: nil }, /記事のページ/]
   ].each do |attributes, message|
     it "#{attributes.inspect.truncate(60)} は登録しないこと" do
@@ -48,21 +49,21 @@ RSpec.describe Source::Writer do
       described_class.call(Source.new, { name: "HN", fetch_method: "hacker_news", min_points: 100 }.merge(attributes))
     end
 
-    it "記事のページを読まない設定で登録し、指定すれば読むこと" do
+    it "記事のページを読む設定で登録し、指定すれば読まないこと" do
       expect(create_hacker_news).to have_attributes(fetch_method: "hacker_news", search_query: nil, min_points: 100,
-                                                    read_article_pages: false)
-      expect(create_hacker_news(min_points: 200, read_article_pages: true).read_article_pages).to be(true)
+                                                    read_article_pages: true)
+      expect(create_hacker_news(min_points: 200, read_article_pages: false).read_article_pages).to be(false)
     end
 
     it "条件の一部を変えると、残りの条件を保ち、取得の状況を消してすぐに取得すること" do
-      source = create_hacker_news(search_query: "ruby")
+      source = create_hacker_news(search_query: "ruby", search_attribute: "url")
       old_url = source.url
       source.update!(fetched)
 
       described_class.call(source, min_points: 50)
 
-      expect(source.reload).to have_attributes(search_query: "ruby", min_points: 50, next_fetch_at: now,
-                                               content_digest: nil, item_count: nil)
+      expect(source.reload).to have_attributes(search_query: "ruby", search_attribute: "url", min_points: 50,
+                                               next_fetch_at: now, content_digest: nil, item_count: nil)
       expect(source.url).to eq(old_url.sub("100&query", "50&query"))
     end
 

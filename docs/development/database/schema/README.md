@@ -23,7 +23,7 @@
 | [public.llm_calls](public.llm_calls.md) | 13 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
-| [public.sources](public.sources.md) | 23 | 記事を集める情報源 | BASE TABLE |
+| [public.sources](public.sources.md) | 24 | 記事を集める情報源 | BASE TABLE |
 | [public.trial_fetches](public.trial_fetches.md) | 9 | 情報源を登録する前の試し取得 | BASE TABLE |
 | [public.worker_heartbeats](public.worker_heartbeats.md) | 2 | worker の稼働の記録。全ワーカーで1行だけを持つ | BASE TABLE |
 

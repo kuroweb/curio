@@ -2,6 +2,7 @@ class Article
   module Crawling
     class Syncer
       PAGE_REQUEST = { accept: "text/html, application/xhtml+xml;q=0.9", max_bytes: 5.megabytes }.freeze
+      X_POST_REQUEST = { accept: "application/json", max_bytes: 1.megabyte }.freeze
       IMAGE_REQUEST = { accept: "image/webp, image/png, image/jpeg, image/gif", max_bytes: 10.megabytes }.freeze
       MAX_PAGE_BODY_LENGTH = 20_000
 
@@ -78,6 +79,8 @@ class Article
       end
 
       def fetch_page(article)
+        return XPostParser.call(fetch(@preview.target_url, X_POST_REQUEST)) if article.x_post?
+
         document = fetch(article.url, PAGE_REQUEST) { |headers| PageParser.check_headers(headers) }
         PageParser.call(document)
       end

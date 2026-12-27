@@ -139,6 +139,39 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(ArticleThumbnail.sole.article).to eq(article)
   end
 
+  context "X のポストのとき" do
+    let(:embed_url) { Article::Crawling::XPostParser.url_for(article.normalized_url) }
+
+    before do
+      source.update!(read_article_pages: false)
+      article.update!(normalized_url: "https://x.com/i/status/20")
+      preview.update!(next_fetch_at: nil)
+    end
+
+    it "ポストのページの代わりに oEmbed を1回だけ読み、本文を残すこと" do
+      stub_request(:get, embed_url).to_return(body: x_post_embed("本文" * 30))
+
+      2.times do
+        described_class.perform_now(preview.id)
+        open_sites
+      end
+
+      expect(preview.reload).to have_attributes(excerpt: "著者: #{'本文' * 30}", page_read_at: now, next_fetch_at: nil)
+      expect(ArticleContent.sole).to have_attributes(article:, page_body: "著者: #{'本文' * 30}")
+      expect(a_request(:get, embed_url)).to have_been_made.once
+      expect(a_request(:get, article.url)).not_to have_been_made
+    end
+
+    it "読めなければ、題名だけの記事のまま残し、取り直さないこと" do
+      stub_request(:get, embed_url).to_return(status: 404)
+
+      described_class.perform_now(preview.id)
+
+      expect(preview.reload).to have_attributes(last_error: /HTTP 404/, page_read_at: now, next_fetch_at: nil)
+      expect(ArticleContent.count).to eq(0)
+    end
+  end
+
   it "プロキシを使えなければ、試した回数に数えずに、10分後に取り直すこと" do
     allow(Source::Crawling::Proxy::List.instance).to receive(:sample)
       .and_raise(Source::Crawling::ProxyError, "プロキシが未設定です")

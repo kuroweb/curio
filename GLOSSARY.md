@@ -11,7 +11,8 @@
 | 情報源 | source | 利用者が登録する、RSS か Atom の URL、または Hacker News の検索の条件と、その取得の設定。`sources` に持つ |
 | 取得方法 | fetch method | 情報源の種類。RSS と Atom（`rss`）か、Hacker News の投稿の検索（`hacker_news`）。`fetch_method` に持つ |
 | 投稿 | story | Hacker News に載った、リンクか文。コメントは含まない |
-| 検索語 | search query | Hacker News の投稿を題名で絞る語。`search_query` に持つ |
+| 検索語 | search query | Hacker News の投稿を、題名かリンク先の URL で絞る語。`search_query` に持つ |
+| 検索語を探す場所 | search attribute | 検索語を、投稿の題名（`title`）とリンク先の URL（`url`）のどちらから探すか。`search_attribute` に持つ |
 | ポイントの下限 | min points | 集める Hacker News の投稿の、ポイントの最小値。`min_points` に持つ |
 | 相手サイト | site | 情報源の URL、記事のページ、画像と、そのリダイレクト先を配っているサイト。ホスト名で区別し、同じホスト名への接続の間隔を共有する。`sites` に持つ |
 | 記事のページも読む | read article pages | 情報源の設定。冒頭の文章か画像が取得した応答にないか、本文が短いとき、記事のページを読んで補う。`read_article_pages` に持つ |

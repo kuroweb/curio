@@ -9,8 +9,14 @@ module Api
         end
 
         def create
-          trial_fetch = TrialFetch::Writer.call(params.permit(:fetch_method, :url, :search_query, :min_points))
+          trial_fetch = TrialFetch::Writer.call(trial_fetch_params)
           render json: trial_fetch.as_json(only: ATTRIBUTES), status: :accepted
+        end
+
+        private
+
+        def trial_fetch_params
+          params.permit(:fetch_method, :url, :search_query, :search_attribute, :min_points)
         end
       end
     end

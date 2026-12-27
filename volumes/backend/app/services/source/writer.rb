@@ -35,11 +35,10 @@ class Source
       defaults.merge(attributes).to_h { |key, value| [key, send(:"normalize_#{key}", value)] }
     end
 
-    # Hacker News のリンク先は、規約と robots.txt を人が前もって確かめられないので、指定がなければ読まない。
     def defaults
       return {} if @source.persisted?
 
-      { name: nil, read_article_pages: @attributes[:fetch_method] != "hacker_news" }
+      { name: nil }
     end
 
     def normalize_name(value)
@@ -62,7 +61,8 @@ class Source
       return {} if @source.persisted? && target.empty?
 
       fetch_method = @attributes.fetch(:fetch_method, @source.fetch_method)
-      current = @source.slice(*(fetch_method == "rss" ? %i[url] : %i[search_query min_points])).symbolize_keys
+      names = fetch_method == "rss" ? %i[url] : FetchTarget::ATTRIBUTES - %i[url]
+      current = @source.slice(*names).symbolize_keys
       FetchTarget.call(fetch_method, **current, **target)
     end
 
