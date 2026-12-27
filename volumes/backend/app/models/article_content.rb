@@ -7,7 +7,7 @@ class ArticleContent < ApplicationRecord
     [body, page_body].compact.max_by(&:length)
   end
 
-  # 記事を読む画面に出す本文。訳すときも、画面と同じこの本文を使う。
+  # 記事を読む画面に出す本文。
   def displayed_body
     [readable_body, page_readable_body || page_body].compact.max_by(&:length)
   end

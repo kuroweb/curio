@@ -16,6 +16,14 @@ RSpec.describe Source::Crawling::FeedBody do
     expect(described_class.call("<a href='/a'><h3>題</h3><p>文</p></a>")).to eq("### 題\n文")
   end
 
+  it "印と同じ文字で始まる段落には、印と見分けられるよう \\ を付けること" do
+    lines = ["# of users", "- 注意", "1. はじめに", "| a |", "```", "\\# a"]
+    plain = ["#ruby", "-1 度", "2026.1 版", "`a` を使う", "\\a"]
+
+    expect(described_class.call([*lines, *plain].map { |line| "<p>#{line}</p>" }.join))
+      .to eq([*lines.map { |line| "\\#{line}" }, *plain].join("\n"))
+  end
+
   it "文字がなければ nil を返すこと" do
     expect([nil, "", "<img src='a'>"].map { |html| described_class.call(html) }).to all(be_nil)
   end

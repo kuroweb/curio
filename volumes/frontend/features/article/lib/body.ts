@@ -15,6 +15,8 @@ const FENCE = /^`{3,}$/
 const HEADING = /^(#{1,6}) (.+)$/
 const ITEM = /^((?: {2})*)(?:-|(\d{1,4})\.) (.+)$/
 const ROW = /^\|(.*)\|$/
+// 印と同じ文字で始まる段落には、印ではないことを示す \ が付いている。
+const ESCAPE = /^\\(?=[-#\d|`\\])/
 
 function takeWhile(lines: string[], start: number, pattern: RegExp): string[] {
   const end = lines.findIndex((line, index) => index >= start && !pattern.test(line))
@@ -63,7 +65,7 @@ export function parseBody(body: string): BodyBlock[] {
       index += rows.length
     } else {
       if (heading) blocks.push({ type: 'heading', level: heading[1].length, text: heading[2] })
-      else if (line !== '') blocks.push({ type: 'paragraph', text: line })
+      else if (line !== '') blocks.push({ type: 'paragraph', text: line.replace(ESCAPE, '') })
       index += 1
     }
   }

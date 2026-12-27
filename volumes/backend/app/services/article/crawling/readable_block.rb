@@ -4,6 +4,8 @@ class Article
     class ReadableBlock
       # 壊れた HTML の大きな値で、表が際限なく広がるのを防ぐ。
       MAX_SPAN = 50
+      # 見出し、箇条書き、表、コードの印か、印ではないことを示す \ と見分けられない行の始まり。
+      MARKUP_START = /\A(?:\#{1,6}\s|-\s|\d{1,4}\.\s|\||`{3,}\z|\\[-#\d|`\\])/
 
       def self.call(...)
         new(...).call
@@ -28,7 +30,8 @@ class Article
 
       def paragraph
         lines = @node.xpath(".//text() | .//br").slice_when { |_, node| node.name == "br" }
-        lines.filter_map { |nodes| nodes.map(&:text).join.squish.presence }.join("\n")
+        lines.filter_map { |nodes| nodes.map(&:text).join.squish.presence }
+             .map { |line| line.match?(MARKUP_START) ? "\\#{line}" : line }.join("\n")
       end
 
       def item

@@ -33,6 +33,14 @@ describe('parseBody', () => {
     ])
   })
 
+  it('\\ を付けた行を、印と同じ文字で始まる段落として読むこと', () => {
+    const lines = ['# of users', '- 注意', '1. はじめに', '| a |', '```', '\\# a']
+
+    expect(parseBody([...lines.map((line) => `\\${line}`), '\\a'].join('\n'))).toEqual(
+      [...lines, '\\a'].map((text) => ({ type: 'paragraph', text })),
+    )
+  })
+
   it('見出しの行がない表と、途中で切れたコードを読むこと', () => {
     expect(parseBody('| a | b |\n```\n1\n2')).toEqual([
       { type: 'table', head: null, rows: [['a', 'b']] },
