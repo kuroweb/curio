@@ -13,13 +13,14 @@ const TILE_COLORS = [
 
 interface Props {
   article: Article
+  className: string
 }
 
-export function ArticleEyecatch({ article }: Props) {
+export function ArticleEyecatch({ article, className: layoutClass }: Props) {
   const [failed, setFailed] = useState(false)
   const { read, thumbnailUrl } = article
   const source = article.sources[0]
-  const className = `mt-1 mb-7 aspect-video w-26 shrink-0 rounded-field sm:w-36 ${read ? 'opacity-40 grayscale' : ''}`
+  const className = `aspect-video rounded-field ${read ? 'opacity-40 grayscale' : ''} ${layoutClass}`
 
   if (thumbnailUrl !== null && !failed) {
     return (

@@ -1,7 +1,7 @@
 # curio
 
 自分が興味のある情報を集めて選別する、開発者本人だけが使うキュレーションサービス。
-いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「今日」と「すべての記事」の画面で読める。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
+いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「今日」と「すべての記事」の画面で読める。LLM を設定すると、「今日」は重要度で組んだ新聞のような紙面になる。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
 
 ## 起動する
 
@@ -52,6 +52,23 @@ docker compose up -d
 - `docker compose config` は値を表示するので、出力を人に見せない
 - プロキシの選び方と、使えないときの動きは[情報源の取得](docs/features/source/crawling.md#プロキシ)にある
 
+## LLM を設定する
+
+「今日」の[紙面](docs/features/article/edition.md)は、LLM が組む。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても動き、「今日」は新着順になる。
+
+1. Claude Code を入れた手元の端末で `claude setup-token` を実行し、ブラウザで許可して、表示されたトークンを控える。有効期間は1年なので、切れる前に発行し直す
+2. `.env` に次の変数を書く
+
+   | 変数 | 内容 |
+   | --- | --- |
+   | `CLAUDE_CODE_OAUTH_TOKEN` | 1で控えたトークン |
+   | `EDITION_FIELDS` | 任意。重要度を判断する分野を `<分野>、<分野>` のように書く。なければ、LLM が候補の記事から読み取る |
+
+3. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
+
+- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日3回までである
+- トークンは秘密情報なので、人に見せない
+
 ## 使う
 
 1. http://localhost:8480/source で、RSS か Atom の URL を[情報源](docs/features/source/overview.md)として登録する。1分以内に最初の取得が始まる
@@ -66,6 +83,7 @@ flowchart LR
   proxy -->|それ以外| frontend["frontend（Next.js）"]
   api --> db[("db（PostgreSQL 18）")]
   worker["worker（Solid Queue）"] --> db
+  worker --> llm["Anthropic の API（Claude Code から）"]
   worker --> crawl_proxy["外部のプロキシ"] --> feeds["RSS・Atom・記事のページ・画像"]
 ```
 
