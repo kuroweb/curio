@@ -25,6 +25,7 @@ RSpec.describe Article::Writer do
     expect(new_count).to eq(0)
     expect(Article.sole).to have_attributes(title: "新しい題名", first_seen_at: seen_at)
     expect(ArticleContent.sole.body).to eq("新しい本文")
+    expect(ArticleSearchText.containing([Article::SearchText::Normalizer.call("新しい本文")])).to exist
     expect(Entry.sole).to have_attributes(title: "新しい題名", first_seen_at: seen_at)
   end
 

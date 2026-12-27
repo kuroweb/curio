@@ -16,6 +16,17 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     )
   end
 
+  it "GET は、query の言葉を含む記事に絞ること" do
+    article = create_article(source, title: "全文検索")
+    create_article(source, title: "別の話")
+    Article.find_each { |record| Article::SearchText::Writer.call(record) }
+
+    get "/api/v1/article/articles", params: { query: "検索" }
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["articles"].pluck("id")).to eq([article.id])
+  end
+
   it "GET は、next_cursor で続きを返すこと" do
     51.times { create_article(source) }
 
@@ -29,7 +40,7 @@ RSpec.describe "/api/v1/article/articles", type: :request do
   end
 
   it "GET は、不正な指定に 400 を返すこと" do
-    [{ source_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" },
+    [{ source_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" }, { query: "a" * 101 },
      { cursor: "2026-13-01T00:00:00.000000Z_1" }].each do |params|
       get("/api/v1/article/articles", params:)
 
