@@ -76,6 +76,21 @@ RSpec.describe Article::Crawling::Enqueuer do
     expect(preview.reload.next_fetch_at).to be_nil
   end
 
+  it "X のポストは、記事のページを読まない情報源でも読みに行き、取れなくても取り直さないこと" do
+    source.update!(read_article_pages: false)
+    preview = create_preview
+    preview.article.update!(normalized_url: "https://x.com/i/status/20")
+
+    [0.minutes, 61.minutes].each do |elapsed|
+      travel_to(now + elapsed)
+      described_class.call
+    end
+
+    expect(enqueued_ids).to eq([preview.id])
+    expect(preview.reload).to have_attributes(target_url: start_with("https://publish.x.com/oembed?"), attempt_count: 1,
+                                              next_fetch_at: nil)
+  end
+
   it "取りに行ける URL がなければ、予定を消すこと" do
     preview = create_preview
     preview.article.entries.update_all(url: nil) # rubocop:disable Rails/SkipsModelValidations

@@ -74,7 +74,7 @@ describe('SourceForm', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('Hacker News を選ぶと、検索語とポイントの下限を登録し、記事のページは読まない設定にすること', async () => {
+  it('Hacker News を選ぶと、検索の条件を登録すること', async () => {
     const fetchMock = stubFetch(Response.json({}, { status: 201 }))
     render(<SourceForm />)
 
@@ -82,6 +82,7 @@ describe('SourceForm', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Hacker News' }))
     expect(screen.queryByLabelText(/^URL/)).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('検索語'), ' ruby ')
+    await userEvent.selectOptions(screen.getByLabelText('検索語を探す場所'), 'リンク先の URL')
     await userEvent.type(screen.getByLabelText(/^ポイントの下限/), '50')
     await userEvent.click(screen.getByRole('button', { name: '登録する' }))
 
@@ -89,11 +90,47 @@ describe('SourceForm', () => {
       name: 'HN',
       fetch_method: 'hacker_news',
       search_query: 'ruby',
+      search_attribute: 'url',
       min_points: 50,
       fetch_interval_minutes: null,
       enabled: true,
-      read_article_pages: false,
+      read_article_pages: true,
     })
+  })
+
+  it('Web ページを選ぶと、一覧のページの URL とリンクのセレクターを登録すること', async () => {
+    const fetchMock = stubFetch(Response.json({}, { status: 201 }))
+    render(<SourceForm />)
+
+    await userEvent.type(screen.getByLabelText(/^名前/), 'ニュース')
+    await userEvent.click(screen.getByRole('radio', { name: 'Web ページ' }))
+    await userEvent.type(screen.getByLabelText(/^一覧のページの URL/), 'https://example.com/news')
+    await userEvent.type(screen.getByLabelText(/^記事へのリンクのセレクター/), ' main li a ')
+    await userEvent.click(screen.getByRole('button', { name: '登録する' }))
+
+    expect(requestBody(fetchMock, 0)).toEqual({
+      name: 'ニュース',
+      fetch_method: 'html',
+      url: 'https://example.com/news',
+      link_selector: 'main li a',
+      search_query: null,
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: true,
+    })
+  })
+
+  it('Web ページのセレクターが空なら、試しに取得しないこと', async () => {
+    const fetchMock = stubFetch()
+    render(<SourceForm />)
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Web ページ' }))
+    await userEvent.type(screen.getByLabelText(/^一覧のページの URL/), 'https://example.com/news')
+    await userEvent.click(screen.getByRole('button', { name: '試しに取得する' }))
+
+    expect(screen.getByLabelText(/^記事へのリンクのセレクター/)).toBeInvalid()
+    expect(screen.getByLabelText(/^記事へのリンクのセレクター/)).toHaveFocus()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it.each(['0', '10001'])('ポイントの下限が%sなら、送信しないこと', async (points) => {
@@ -189,6 +226,7 @@ describe('SourceEditor', () => {
       fetch_method: 'rss',
       url: URL,
       search_query: null,
+      search_attribute: 'title',
       min_points: null,
       fetch_interval_minutes: 45,
       enabled: false,
@@ -215,13 +253,14 @@ describe('SourceEditor', () => {
     expect(push).toHaveBeenCalledWith('/source')
   })
 
-  it('Hacker News の情報源では、検索語とポイントの下限だけを変え、取得方法は送らないこと', async () => {
+  it('Hacker News の情報源では、検索の条件だけを変え、取得方法は送らないこと', async () => {
     const source = {
       id: 7,
       name: 'HN',
       fetch_method: 'hacker_news',
       url: 'https://example.com/search',
       search_query: 'ruby',
+      search_attribute: 'url',
       min_points: 50,
       fetch_interval_minutes: null,
       enabled: true,
@@ -237,10 +276,43 @@ describe('SourceEditor', () => {
     expect(requestBody(fetchMock, 1)).toEqual({
       name: 'HN',
       search_query: null,
+      search_attribute: 'url',
       min_points: 50,
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: false,
+    })
+  })
+
+  it('Web ページの情報源では、一覧のページの URL とセレクターを変えられること', async () => {
+    const source = {
+      id: 7,
+      name: 'ニュース',
+      fetch_method: 'html',
+      url: 'https://example.com/news',
+      link_selector: 'main li a',
+      search_query: null,
+      min_points: null,
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: true,
+    }
+    const fetchMock = stubFetch(Response.json(source), Response.json(source))
+    render(<SourceEditor id={7} />)
+
+    const linkSelector = await screen.findByLabelText(/^記事へのリンクのセレクター/)
+    expect(linkSelector).toHaveValue('main li a')
+    await userEvent.clear(linkSelector)
+    await userEvent.type(linkSelector, 'main h3 a')
+    await userEvent.click(screen.getByRole('button', { name: '変更する' }))
+
+    expect(requestBody(fetchMock, 1)).toEqual({
+      name: 'ニュース',
+      url: 'https://example.com/news',
+      link_selector: 'main h3 a',
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: true,
     })
   })
 

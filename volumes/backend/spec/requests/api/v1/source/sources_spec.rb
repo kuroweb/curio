@@ -39,17 +39,29 @@ RSpec.describe "/api/v1/source/sources", type: :request do
     end
 
     it "Hacker News を登録し、同じ条件には 409 を返すこと" do
-      hacker_news = { name: "HN", fetch_method: "hacker_news", search_query: "ruby", min_points: 10 }
+      hacker_news = { name: "HN", fetch_method: "hacker_news", search_query: "ruby", search_attribute: "url",
+                      min_points: 10 }
 
       post "/api/v1/source/sources", params: hacker_news, headers:, as: :json
 
       assert_schema_conform(201)
       expect(response.parsed_body).to include("fetch_method" => "hacker_news", "search_query" => "ruby",
-                                              "min_points" => 10, "read_article_pages" => false)
+                                              "search_attribute" => "url", "min_points" => 10,
+                                              "read_article_pages" => true)
 
       post "/api/v1/source/sources", params: hacker_news, headers:, as: :json
 
       assert_schema_conform(409)
+    end
+
+    it "Web ページを登録すること" do
+      html = { name: "ニュース", fetch_method: "html", url: "https://example.com/news", link_selector: "main li a" }
+
+      post "/api/v1/source/sources", params: html, headers:, as: :json
+
+      assert_schema_conform(201)
+      expect(response.parsed_body).to include("fetch_method" => "html", "url" => "https://example.com/news",
+                                              "link_selector" => "main li a", "read_article_pages" => true)
     end
 
     it "不正な入力には、理由を付けて 400 を返すこと" do

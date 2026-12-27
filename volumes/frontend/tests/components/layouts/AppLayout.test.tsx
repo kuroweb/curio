@@ -3,12 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/components/layouts/AppLayout'
+import { ThemeProvider } from '@/components/layouts/ThemeProvider'
 import { render } from '@/tests/render'
 
 const usePathname = vi.hoisted(() => vi.fn<() => string>())
 vi.mock('next/navigation', () => ({ usePathname }))
 
-beforeEach(() => usePathname.mockReturnValue('/'))
+beforeEach(() => {
+  localStorage.clear()
+  usePathname.mockReturnValue('/')
+})
 
 describe('AppLayout', () => {
   it.each([
@@ -47,5 +51,23 @@ describe('AppLayout', () => {
       'aria-current',
       'page',
     )
+  })
+
+  it('スマートフォンでは、「その他」から配色を選べて、選んだ値が分かること', async () => {
+    render(<AppLayout>本文</AppLayout>, { wrapper: ThemeProvider })
+    const more = screen.getByRole('button', { name: 'その他', hidden: true })
+
+    await userEvent.click(more)
+    const group = await screen.findByRole('group', { name: '配色', hidden: true })
+    expect(
+      within(group).getByRole('menuitemradio', { name: '端末の設定に合わせる', hidden: true }),
+    ).toBeChecked()
+    await userEvent.click(
+      within(group).getByRole('menuitemradio', { name: 'ダーク', hidden: true }),
+    )
+
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark')
+    await userEvent.click(more)
+    expect(await screen.findByRole('menuitemradio', { name: 'ダーク', hidden: true })).toBeChecked()
   })
 })

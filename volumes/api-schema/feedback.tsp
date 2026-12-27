@@ -7,7 +7,7 @@ using OpenAPI;
 
 namespace Curio.Feedback;
 
-@doc("opened は元のページを開いた、read は開かずに既読にした、unread は未読に戻した")
+@doc("opened は記事を開いた、read は開かずに既読にした、unread は未読に戻した")
 enum ReactionKind {
   opened,
   read,

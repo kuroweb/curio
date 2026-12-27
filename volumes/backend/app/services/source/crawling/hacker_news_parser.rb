@@ -2,7 +2,6 @@ class Source
   module Crawling
     class HackerNewsParser < Parser
       ITEM_URL = "https://news.ycombinator.com/item?id=".freeze
-      NO_BODIES = { body: nil, readable_body: nil }.freeze
 
       private
 
@@ -23,7 +22,7 @@ class Source
         url = linked_url || "#{ITEM_URL}#{hit['objectID']}"
         # リンクに添えた文は投稿者の紹介で、リンク先の記事の本文ではない。
         Item.new(identifier: "guid:#{hit['objectID']}", url:, normalized_url: normalize_url(url), title:,
-                 **(linked_url ? NO_BODIES : story_bodies(hit)), image_url: nil,
+                 **(linked_url ? { body: nil } : story_bodies(hit)), image_url: nil,
                  published_at: Time.zone.at(hit["created_at_i"]))
       end
 

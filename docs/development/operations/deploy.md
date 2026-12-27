@@ -12,14 +12,15 @@ sequenceDiagram
   participant Registry as 自宅のレジストリ
   participant K8s as k8s リポジトリ
   participant Argo as Argo CD
-  CD->>CD: CI と、変わったイメージの検出
+  K8s->>CD: いまのタグを読む
+  CD->>CD: CI と、いまのタグから変わったイメージの検出
   CD->>Registry: Tailscale 経由でイメージを push
   CD->>K8s: イメージのタグを1つのコミットで更新
   Argo->>K8s: 変更を検出
   Argo->>Argo: マイグレーションの後に反映
 ```
 
-- 前の push から、本番用のイメージに入るファイルか `Dockerfile.production` が変わったイメージだけを作る。文書、テスト、API スキーマ、開発用の設定だけの変更では、CI だけが動く
+- k8s リポジトリにあるいまのタグの版から、本番用のイメージに入るファイルか `Dockerfile.production` が変わったイメージだけを作る。失敗した CD の変更は、次の push の CD に含まれる。いまのタグの版と比べられないときは、イメージを作る。文書、テスト、API スキーマ、開発用の設定だけの変更では、CI だけが動く
 - backend のイメージは、api、worker、マイグレーションで共用する
 - タグは curio のコミットの SHA（40桁）にする
 - デプロイは1つずつ、順番に動く。いまのタグが同じ版か新しい版なら、タグを更新しない
@@ -91,7 +92,7 @@ gh run view <run の ID> --repo kuroweb/curio --log-failed
 | `webfactory/ssh-agent`、`Update image tags` | `K8S_DEPLOY_KEY` の登録と書き込みの権限、`GIT_COMMIT_USER` と `GIT_COMMIT_EMAIL` の登録。k8s リポジトリへの push の競合は、5回まで自動でやり直す |
 | CD は成功したが、画面に反映されない | [反映の確認](#リリースが反映されたか確かめる)で止まっている所を探し、[不具合の調べ方](#不具合を調べる)で原因を見る。Sync のやり直しは [k8s リポジトリの失敗したときの手順](https://github.com/kuroweb/k8s/blob/master/docs/curio.md#リリースが失敗したとき)に従う |
 
-- 一時的な失敗なら、`gh run rerun <run の ID> --repo kuroweb/curio --failed` でやり直す。失敗した変更は次のデプロイに含まれないので、やり直すか、手で起動する
+- 一時的な失敗なら、`gh run rerun <run の ID> --repo kuroweb/curio --failed` でやり直す。次の push を待たずに反映したいときも、やり直すか、手で起動する
 - **やり直すときに、デバッグログを有効にしない。** ログは公開されていて、Tailscale の端末名と IP が出る
 
 ## 前の版に戻す
@@ -114,6 +115,6 @@ curio で原因のコミットを revert してマージする。CI とビルド
    make push
    ```
 
-4. curio でも原因のコミットを revert する。しないと、次にそのイメージが変わったデプロイで、戻した変更がまた反映される
+4. curio でも原因のコミットを revert し、ほかの変更より先にマージする。しないと、次の push の CD で、戻した変更がまた反映される
 
 どちらの方法でも、適用済みのマイグレーションは戻らない。列や表を消した後の版からは、前の版に戻しても動かないことがある。

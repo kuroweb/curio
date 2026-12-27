@@ -4,14 +4,17 @@
 
 ## 情報源
 
-記事を集める RSS と Atom、Hacker News の検索の条件を登録し、定期的に取得する機能。
+記事を集める RSS と Atom、記事の一覧の Web ページ、Hacker News の検索の条件を登録し、定期的に取得する機能。
 
 | 用語 | 英語 | 定義 |
 | --- | --- | --- |
-| 情報源 | source | 利用者が登録する、RSS か Atom の URL、または Hacker News の検索の条件と、その取得の設定。`sources` に持つ |
-| 取得方法 | fetch method | 情報源の種類。RSS と Atom（`rss`）か、Hacker News の投稿の検索（`hacker_news`）。`fetch_method` に持つ |
+| 情報源 | source | 利用者が登録する、RSS か Atom の URL、記事の一覧の Web ページ、または Hacker News の検索の条件と、その取得の設定。`sources` に持つ |
+| 取得方法 | fetch method | 情報源の種類。RSS と Atom（`rss`）、記事の一覧の Web ページ（`html`）、Hacker News の投稿の検索（`hacker_news`）のどれか。`fetch_method` に持つ |
+| 一覧のページ | list page | 記事へのリンクが並ぶ Web ページ。取得方法が `html` の情報源の URL が指す |
+| 記事へのリンクのセレクター | link selector | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。`link_selector` に持つ |
 | 投稿 | story | Hacker News に載った、リンクか文。コメントは含まない |
-| 検索語 | search query | Hacker News の投稿を題名で絞る語。`search_query` に持つ |
+| 検索語 | search query | Hacker News の投稿を、題名かリンク先の URL で絞る語。`search_query` に持つ |
+| 検索語を探す場所 | search attribute | 検索語を、投稿の題名（`title`）とリンク先の URL（`url`）のどちらから探すか。`search_attribute` に持つ |
 | ポイントの下限 | min points | 集める Hacker News の投稿の、ポイントの最小値。`min_points` に持つ |
 | 相手サイト | site | 情報源の URL、記事のページ、画像と、そのリダイレクト先を配っているサイト。ホスト名で区別し、同じホスト名への接続の間隔を共有する。`sites` に持つ |
 | 記事のページも読む | read article pages | 情報源の設定。冒頭の文章か画像が取得した応答にないか、本文が短いとき、記事のページを読んで補う。`read_article_pages` に持つ |
@@ -46,7 +49,9 @@
 | 初めて見た日時 | first seen at | curio が記事か掲載を初めて取得した日時。あとの取得では変わらない。`first_seen_at` に持つ |
 | 新着順 | newest | 記事を公開日時の新しい順に並べる順。公開日時がないか、初めて見た日時より後なら、初めて見た日時で比べ、画面では「〇月〇日に取得」と出す。比べる日時は `posted_at` に持つ |
 | 検索用のテキスト | search text | 言葉で探すために、記事の題名、冒頭の文章、取得した応答にあった本文、要点をつなげて変えたもの。画面には出さない。`article_search_texts` に持つ |
-| 記事のページ | article page | 記事の URL が指す、元のページの HTML。curio が読むときの呼び名で、利用者が開くときは「元のページ」と呼ぶ |
+| 記事のページ | article page | 記事の URL が指す、元のページの HTML。curio が読むときの呼び名で、利用者が開くときは「元の記事」と呼ぶ |
+| 記事の画面 | article detail | 記事1件の題名、要点、本文を、curio の中で読む画面 |
+| 画面に出す本文 | displayed body | 記事の画面に出す、見出し、箇条書き、コード、表の形を残した本文。`readable_body` と `page_readable_body` のうち長いほう。LLM に渡す本文とは別に、`article_contents` に持つ |
 
 ### 冒頭の文章とサムネイル
 
@@ -75,9 +80,9 @@
 | 用語 | 英語 | 定義 |
 | --- | --- | --- |
 | 今日 | today | 最新の紙面を、その日付とともに出す画面 |
-| 反応 | reaction | 利用者が記事にした操作の記録。元のページを開いた（`opened`）、開かずに既読にした（`read`）、未読に戻した（`unread`）の3つ。上書きせずに足す。`reactions` に持つ |
+| 反応 | reaction | 利用者が記事にした操作の記録。記事を開いた（`opened`）、開かずに既読にした（`read`）、未読に戻した（`unread`）の3つ。上書きせずに足す。`reactions` に持つ |
 | あとで読む | saved | 利用者が、あとで読むために記事を取っておくこと。既読とは別に扱う。API では `saved`、テーブルでは `saved_at` に持つ |
-| 既読 | read | 元のページを開いたか、既読にした記事の状態。最後の反応で決まる。API では `read`、テーブルでは `read_at` に持つ |
+| 既読 | read | 開いたか、既読にした記事の状態。最後の反応で決まる。API では `read`、テーブルでは `read_at` に持つ |
 
 ### 紙面
 

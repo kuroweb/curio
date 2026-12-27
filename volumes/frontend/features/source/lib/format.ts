@@ -2,6 +2,7 @@ import type { FetchMethod, Source } from '../api/types'
 
 export const FETCH_METHOD_LABELS: Record<FetchMethod, string> = {
   rss: 'RSS・Atom',
+  html: 'Web ページ',
   hacker_news: 'Hacker News',
 }
 

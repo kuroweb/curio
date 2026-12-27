@@ -4,7 +4,7 @@
 
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
-| [public.article_contents](public.article_contents.md) | 6 | 記事の本文 | BASE TABLE |
+| [public.article_contents](public.article_contents.md) | 8 | 記事の本文 | BASE TABLE |
 | [public.article_digests](public.article_digests.md) | 10 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
 | [public.article_fields](public.article_fields.md) | 5 | 記事に付けた分野 | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
@@ -23,8 +23,8 @@
 | [public.llm_calls](public.llm_calls.md) | 13 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
-| [public.sources](public.sources.md) | 23 | 記事を集める情報源 | BASE TABLE |
-| [public.trial_fetches](public.trial_fetches.md) | 9 | 情報源を登録する前の試し取得 | BASE TABLE |
+| [public.sources](public.sources.md) | 25 | 記事を集める情報源 | BASE TABLE |
+| [public.trial_fetches](public.trial_fetches.md) | 10 | 情報源を登録する前の試し取得 | BASE TABLE |
 | [public.worker_heartbeats](public.worker_heartbeats.md) | 2 | worker の稼働の記録。全ワーカーで1行だけを持つ | BASE TABLE |
 
 ## Stored procedures and functions

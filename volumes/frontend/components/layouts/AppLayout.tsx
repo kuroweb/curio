@@ -28,6 +28,8 @@ import {
 } from '@/components/ui/icons'
 
 import classes from './AppLayout.module.css'
+import { ColorSchemeControl } from './ColorSchemeControl'
+import { ColorSchemeMenuItems } from './ColorSchemeMenuItems'
 
 const READING_ITEMS = [
   { href: '/', label: '今日', Icon: TodayIcon },
@@ -91,6 +93,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {sidebarLinks(READING_ITEMS)}
         <Divider my='sm' />
         {sidebarLinks(MANAGEMENT_ITEMS)}
+        <ColorSchemeControl />
       </AppShellNavbar>
       <AppShellFooter hiddenFrom='md'>
         <nav aria-label='メイン' className={classes.tabs}>
@@ -100,7 +103,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               {label}
             </Link>
           ))}
-          <Menu position='top-end' width={200}>
+          <Menu position='top-end' width={240}>
             <Menu.Target>
               <UnstyledButton
                 className={classes.tab}
@@ -125,6 +128,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   {label}
                 </Menu.Item>
               ))}
+              <Menu.Divider />
+              <ColorSchemeMenuItems />
             </Menu.Dropdown>
           </Menu>
         </nav>

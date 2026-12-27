@@ -14,6 +14,13 @@ RSpec.describe Source::Crawling::HackerNewsParser do
     )
   end
 
+  it "X のポストへのリンクは、元の URL を残し、ほかの情報源と束ねられる形に揃えること" do
+    url = "https://twitter.com/example/status/20?s=20"
+
+    expect(parse(hacker_news(hacker_news_hit(1, url:))).sole)
+      .to have_attributes(url:, normalized_url: "https://x.com/i/status/20")
+  end
+
   it "URL のない投稿は、投稿のページを記事の URL にし、文を本文にすること" do
     hit = hacker_news_hit(1, story_text: "I&#x27;m here.<p>Hello").except(:url)
 

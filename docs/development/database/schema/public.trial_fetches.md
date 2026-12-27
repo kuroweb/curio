@@ -9,7 +9,7 @@
 | Name | Type | Default | Nullable | Comment |
 | ---- | ---- | ------- | -------- | ------- |
 | id | bigint | nextval('trial_fetches_id_seq'::regclass) | false |  |
-| url | text |  | false | 取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る |
+| url | text |  | false | 取得する URL。フラグメントは除く。Hacker News では、検索の条件から作る |
 | finished_at | timestamp(6) with time zone |  | true | NULL は終わっていない |
 | item_count | integer |  | true | 読み取れた件数。NULL は終わっていないか、失敗した |
 | titles | jsonb | '[]'::jsonb | false | 読み取れた記事の題名。先頭の一部だけを持つ |
@@ -17,6 +17,7 @@
 | created_at | timestamp(6) with time zone |  | false |  |
 | updated_at | timestamp(6) with time zone |  | false |  |
 | fetch_method | varchar | 'rss'::character varying | false | 取得方法。値は sources と同じ |
+| link_selector | varchar |  | true | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない |
 
 ## Constraints
 

@@ -11,8 +11,9 @@ class TrialFetch
     end
 
     def call
-      items = Source::Crawling::Parser.for(@trial_fetch.fetch_method)
-                                      .call(Source::Crawling::Crawler.call(@trial_fetch.url))
+      parser = Source::Crawling::Parser.for(@trial_fetch.fetch_method)
+      document = Source::Crawling::Crawler.call(@trial_fetch.url, accept: parser::ACCEPT)
+      items = parser.call(document, link_selector: @trial_fetch.link_selector)
       finish(item_count: items.size, titles: items.first(MAX_TITLES).map(&:title))
     rescue Source::Crawling::Error => e
       fail_with(e.message)

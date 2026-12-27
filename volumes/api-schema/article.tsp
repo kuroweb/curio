@@ -59,7 +59,7 @@ model FieldList {
 @doc("同じ URL の掲載を1つに束ねた記事")
 @extension("additionalProperties", false)
 model Article {
-  @doc("記事の ID。既読、「あとで読む」、サムネイルの API に渡す")
+  @doc("記事の ID。記事1件、既読、「あとで読む」、サムネイルの API に渡す")
   id: int64;
 
   @doc("元の題名。最後に取得したときのもの")

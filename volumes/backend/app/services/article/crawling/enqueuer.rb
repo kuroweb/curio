@@ -35,12 +35,17 @@ class Article
           next if preview.next_fetch_at.nil? || preview.next_fetch_at.future?
 
           attempt_count = preview.attempt_count + 1
-          next_fetch_at = RETRY_INTERVAL.from_now if attempt_count < MAX_ATTEMPTS
+          next_fetch_at = RETRY_INTERVAL.from_now if attempt_count < max_attempts(preview)
           preview.update!(attempt_count:, next_fetch_at:)
           SyncPreviewJob.perform_later(preview.id)
         end
       rescue ActiveRecord::RecordNotFound
         nil
+      end
+
+      # 消されたポストや、読めなくなった入口に、繰り返し取りに行かない。
+      def max_attempts(preview)
+        preview.page_needed? && preview.article.x_post? ? 1 : MAX_ATTEMPTS
       end
     end
   end
