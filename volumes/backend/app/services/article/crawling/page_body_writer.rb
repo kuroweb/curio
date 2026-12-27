@@ -15,7 +15,7 @@ class Article
       end
 
       def fill_html(page)
-        ArticleContent.find_by!(article_id: @article_id).update!(page_body_html: page.html)
+        ArticleContent.find_or_initialize_by(article_id: @article_id).update!(page_body_html: page.html)
       end
 
       # 続きのページは、画面に出す本文にだけ足す。
