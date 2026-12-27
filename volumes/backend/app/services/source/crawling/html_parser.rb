@@ -1,6 +1,7 @@
 class Source
   module Crawling
     class HtmlParser < Parser
+      ACCEPT = "text/html, application/xhtml+xml;q=0.9".freeze
       HEADINGS = "h1, h2, h3, h4, h5, h6".freeze
       # 公開日の分からない記事は、どれが古いか分からず、記事のページをすべて読むことになるので、少なくする。
       MAX_UNDATED_ITEMS = 20

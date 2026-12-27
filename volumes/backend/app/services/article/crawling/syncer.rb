@@ -1,7 +1,7 @@
 class Article
   module Crawling
     class Syncer
-      PAGE_REQUEST = { accept: "text/html, application/xhtml+xml;q=0.9", max_bytes: 5.megabytes }.freeze
+      PAGE_REQUEST = { accept: Source::Crawling::HtmlParser::ACCEPT, max_bytes: 5.megabytes }.freeze
       IMAGE_REQUEST = { accept: "image/webp, image/png, image/jpeg, image/gif", max_bytes: 10.megabytes }.freeze
       MAX_PAGE_BODY_LENGTH = 20_000
 

@@ -2,6 +2,7 @@ class Source
   module Crawling
     # 取得方法ごとの Parser が、応答から取り出す entries と、1件を Item にする build_item を持つ。
     class Parser
+      ACCEPT = Client::ACCEPT
       MAX_ITEMS = 300
       MAX_TITLE_LENGTH = 500
       MAX_URL_LENGTH = 2000

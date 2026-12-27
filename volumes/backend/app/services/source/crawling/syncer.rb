@@ -12,11 +12,13 @@ class Source
         @source = source
         @url = source.url
         @link_selector = source.link_selector
+        @parser = Parser.for(source.fetch_method)
         @started_at = Time.current
       end
 
       def call
-        document = Crawler.call(@url, etag: @source.etag, last_modified: @source.last_modified)
+        document = Crawler.call(@url, etag: @source.etag, last_modified: @source.last_modified,
+                                       accept: @parser::ACCEPT)
         changed = document.body && document.digest != @source.content_digest
         save_result(document) if changed
         items = parse(document) if changed
@@ -34,7 +36,7 @@ class Source
       private
 
       def parse(document)
-        Parser.for(@source.fetch_method).call(document, link_selector: @link_selector)
+        @parser.call(document, link_selector: @link_selector)
       end
 
       # 解析に失敗しても後で処理し直せるよう、解析の前に応答を残す。
