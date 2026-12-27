@@ -6,7 +6,8 @@ module Api
 
         def index
           page = ::Article::Search::SavedList.call(cursor: params.permit(:cursor)[:cursor])
-          render json: { articles: page.articles.map { |article| article_json(article) }, next_cursor: page.next_cursor }
+          articles = page.articles.map { |article| article_json(article) }
+          render json: { articles:, next_cursor: page.next_cursor }
         end
 
         def update

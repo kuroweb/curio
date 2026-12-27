@@ -103,7 +103,7 @@ RSpec.describe "/api/v1/source/sources", type: :request do
 
     it "消える記事、そのうち取っておいた記事、残る記事の件数を、何も消さずに返すこと" do
       create_article(source, saved_at: Time.current)
-      Article.find_by!(id: Entry.where.not(source:).select(:article_id)).update!(saved_at: Time.current)
+      Entry.where.not(source:).sole.article.update!(saved_at: Time.current)
 
       get "/api/v1/source/sources/#{source.id}/deletion_preview"
 
