@@ -56,6 +56,10 @@ module LlmHelper
       .merge(attributes)
   end
 
+  def llm_text(text)
+    llm_result(nil, result: text).except(:structured_output)
+  end
+
   def llm_error(status, type)
     llm_result(nil, is_error: true, api_error_status: status, api_error_type: type).except(:structured_output)
   end
@@ -70,6 +74,10 @@ module LlmHelper
 
   def deep_dive_paragraph(*article_ids, **attributes)
     { text: "段落", article_ids: }.merge(attributes)
+  end
+
+  def detailed_digest_output(points: %w[要点1 要点2 要点3], novelty: nil, terms: [])
+    { points:, novelty:, terms: }
   end
 
   def deep_dive_output(what_happened: [], what_changes: [], who_is_affected: [], differences: [])

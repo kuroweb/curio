@@ -9,6 +9,17 @@ RSpec.describe Llm::Client do
     expect(client.call).to have_attributes(output: { a: 1 }, input_tokens: 1000, output_tokens: 500, cost_usd: 0.007)
   end
 
+  it "schema がなければ、JSON Schema を渡さず、テキストを返すこと" do
+    client = described_class.new(system: "指示", content: "記事")
+    stub_llm(llm_text("訳文"))
+
+    expect(client.call.output).to eq("訳文")
+    expect(claude_received("arguments")).not_to include("--json-schema")
+
+    stub_llm(llm_text(nil))
+    expect { client.call }.to raise_error(Llm::Error, "出力がありません")
+  end
+
   it "tools と設定ファイルを無効にし、記事は標準入力で、空のフォルダから起動すること" do
     stub_llm(llm_result({}))
 
