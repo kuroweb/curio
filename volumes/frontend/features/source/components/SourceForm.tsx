@@ -271,7 +271,7 @@ export function SourceForm({ source }: { source?: Source }) {
         </NativeSelect>
         <Checkbox
           label='記事のページも読む'
-          description='冒頭の文章か画像が取得した内容にない新しい記事だけ、ページを1回読んで補います。'
+          description='冒頭の文章か画像がないか、本文が短い新しい記事だけ、ページを1回読んで補います。'
           classNames={{ label: classes.choiceLabel }}
           {...form.getInputProps('readArticlePages', { type: 'checkbox' })}
         />
