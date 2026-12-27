@@ -15,6 +15,13 @@ class Article
         new(...).call
       end
 
+      # 大きな PDF などを読み込んで制限時間を使い切らないよう、本文を取る前にも呼ぶ。
+      def self.check_headers(headers)
+        return if headers["content-type"].to_s.match?(/html/i)
+
+        raise Source::Crawling::Error, "記事のページが HTML ではありません"
+      end
+
       def self.paragraph(node)
         text = node.text.squish
         text if text.length >= MIN_PARAGRAPH_LENGTH && !text.match?(URL_ONLY)
@@ -25,9 +32,8 @@ class Article
       end
 
       def call
-        content_type = @document.headers["content-type"].to_s
-        raise Source::Crawling::Error, "記事のページが HTML ではありません" unless content_type.match?(/html/i)
-
+        self.class.check_headers(@document.headers)
+        content_type = @document.headers["content-type"]
         html = Nokogiri::HTML5.parse(@document.body, encoding: content_type[/charset=["']?([\w-]+)/i, 1])
         prepare(html)
         Page.new(image_url: image_url(html), text: text(html), lead: lead(html))
@@ -40,9 +46,7 @@ class Article
 
       def image_url(html)
         value = html.css(IMAGES).filter_map { |meta| meta["content"].presence }.first
-        value && Source::FeedUrl.call(Addressable::URI.join(@document.url, value.strip).normalize.to_s)
-      rescue ArgumentError, Addressable::URI::InvalidURIError
-        nil
+        Source::Crawling::ImageUrl.call(value, base: @document.url)
       end
 
       def prepare(html)

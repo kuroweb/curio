@@ -26,6 +26,14 @@ RSpec.describe Article::Crawling::Enqueuer do
     expect(enqueued_ids.size).to eq(3)
   end
 
+  it "2,000文字を超える画像の URL も取りに行くこと" do
+    image = create_preview(excerpt: "冒頭", image_url: "https://example.org/a.png?txt=#{'a' * 2500}")
+
+    described_class.call
+
+    expect(enqueued_ids).to eq([image.id])
+  end
+
   it "取れなければ1時間後にもう1回だけ入れること" do
     preview = create_preview
 

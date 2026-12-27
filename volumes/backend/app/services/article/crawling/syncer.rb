@@ -75,7 +75,8 @@ class Article
       def fetch_page(article)
         return XPostParser.call(fetch(@preview.target_url, X_POST_REQUEST)) if article.x_post?
 
-        PageParser.call(fetch(article.url, PAGE_REQUEST))
+        document = fetch(article.url, PAGE_REQUEST) { |headers| PageParser.check_headers(headers) }
+        PageParser.call(document)
       end
 
       def save_page_body(page_body)
@@ -89,8 +90,8 @@ class Article
         end
       end
 
-      def fetch(url, request)
-        Source::Crawling::Crawler.call(url, **request)
+      def fetch(url, request, &)
+        Source::Crawling::Crawler.call(url, **request, &)
       end
 
       # 情報源の削除と同じ順でロックしないと、デッドロックする。
