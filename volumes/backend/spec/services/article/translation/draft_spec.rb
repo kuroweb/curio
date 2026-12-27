@@ -32,11 +32,10 @@ RSpec.describe Article::Translation::Draft do
       .to start_with("<h2>使い方&lt;script&gt;alert(1)&lt;/script&gt;</h2>")
   end
 
-  it "画像と改行を、原文のものに戻すこと" do
-    html = "<p>Look<br><img src=\"https://example.com/a.png\" alt=\"A\"> here</p>"
+  it "改行と、文のない図は、原文のものを残すこと" do
+    html = "<p>Look<br>here</p><figure><img src=\"https://example.com/a.png\" alt=\"A\"></figure>"
 
-    expect(translate("[1] ここを<2/><1/>見る", html:))
-      .to eq("<p>ここを<img src=\"https://example.com/a.png\" alt=\"A\"><br>見る</p>")
+    expect(translate("[1] ここを<1/>見る", html:)).to eq(html.sub("Look<br>here", "ここを<br>見る"))
   end
 
   it "印が抜けるか、増えるか、閉じないか、別の印の外に移っていれば、使わないこと" do

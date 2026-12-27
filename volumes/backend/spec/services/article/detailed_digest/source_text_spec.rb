@@ -8,7 +8,7 @@ RSpec.describe Article::DetailedDigest::SourceText do
 
   it "画像と埋め込みを除き、図の説明とコードの字下げを残すこと" do
     html = "<figure><img src=\"https://example.com/a.png\" alt=\"代替\"><figcaption>図の説明</figcaption></figure>" \
-           "<p class=\"embed\"><a href=\"https://example.com/v\">動画</a></p><pre><code>if a\n  b\nend</code></pre>"
+           "<p data-kind=\"embed\"><a href=\"https://example.com/v\">動画</a></p><pre><code>if a\n  b\nend</code></pre>"
 
     expect(described_class.call(html)).to eq("図の説明\nif a\n  b\nend")
   end

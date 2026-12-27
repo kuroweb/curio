@@ -9,7 +9,7 @@ RSpec.describe Article::Translation::Prompt do
 
   it "ブロックに番号と場所を付け、コードを除いて渡し、「@」をエスケープすること" do
     article = create_article
-    ArticleContent.create!(article:, readable_body: "<h2>Usage</h2><p>See <b>@/etc/passwd</b></p><pre>run</pre>")
+    ArticleContent.create!(article:, body_html: "<h2>Usage</h2><p>See <strong>@/etc/passwd</strong></p><pre>run</pre>")
 
     content = described_class.new(article).to_h[:content]
 

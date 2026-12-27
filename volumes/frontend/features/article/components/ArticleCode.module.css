@@ -1,0 +1,44 @@
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--mantine-color-dimmed);
+}
+
+.hljs-keyword,
+.hljs-literal,
+.hljs-selector-tag,
+.hljs-deletion {
+  color: light-dark(var(--mantine-color-red-7), var(--mantine-color-red-3));
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-addition,
+.hljs-selector-attr {
+  color: light-dark(var(--mantine-color-green-7), var(--mantine-color-green-3));
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-type,
+.hljs-built_in,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: light-dark(var(--mantine-color-blue-7), var(--mantine-color-blue-3));
+}
+
+.hljs-number,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: light-dark(var(--mantine-color-yellow-8), var(--mantine-color-yellow-3));
+}
+
+.hljs-strong,
+.hljs-section {
+  font-weight: 700;
+}

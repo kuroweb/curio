@@ -1,6 +1,6 @@
 RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい要点", type: :request do
   let(:article) { create_article }
-  let(:content) { ArticleContent.create!(article:, readable_body: "Hello, world. " * 40) }
+  let(:content) { ArticleContent.create!(article:, body_html: "Hello, world. " * 40) }
   let(:headers) { { "Sec-Fetch-Site" => "same-origin" } }
 
   before { content }
@@ -14,7 +14,7 @@ RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい
   end
 
   def add_aid(kind: "translation", **attributes)
-    article.reading_aids.create!(kind:, source_digest: ArticleReadingAid.digest_of(content.readable_body), **attributes)
+    article.reading_aids.create!(kind:, source_digest: ArticleReadingAid.digest_of(content.body_html), **attributes)
   end
 
   def error_message
@@ -48,7 +48,7 @@ RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい
   end
 
   it "GET は、日本語の記事の日本語訳と、本文のない記事では available を false にすること" do
-    content.update!(readable_body: "日本語の本文です。" * 60)
+    content.update!(body_html: "日本語の本文です。" * 60)
     get path
     expect(response.parsed_body["available"]).to be(false)
     get path("detailed_digest")
@@ -62,7 +62,7 @@ RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい
 
   it "GET は、書いたあとに本文が変わっていれば、古いものを返さず、もう一度頼めること" do
     aid = add_aid(content: { body: "訳" }, finished_at: Time.current)
-    content.update!(readable_body: "Changed")
+    content.update!(body_html: "Changed")
 
     get path
     expect(response.parsed_body).to include("status" => nil, "body" => nil)
@@ -111,7 +111,7 @@ RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい
     request_aid
     expect(error_message).to eq("1日20回までです。明日また試してください")
 
-    content.update!(readable_body: "短い")
+    content.update!(body_html: "短い")
     %w[translation detailed_digest].each do |resource|
       request_aid(resource)
       expect(error_message).to eq("この記事には作れません")

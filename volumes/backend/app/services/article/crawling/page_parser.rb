@@ -10,8 +10,8 @@ class Article
                  "section[class*=comments], figcaption, #{FIGURE}".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
-      Page = Data.define(:text, :readable, :lead, :image_url, :image_error, :published_at) do
-        def initialize(readable: nil, image_error: nil, published_at: nil, **) = super
+      Page = Data.define(:text, :readable, :html, :next_url, :lead, :image_url, :image_error, :published_at) do
+        def initialize(readable: nil, html: nil, next_url: nil, image_error: nil, published_at: nil, **) = super
       end
 
       def self.call(...)
@@ -36,18 +36,23 @@ class Article
 
       def call
         self.class.check_headers(@document.headers)
-        content_type = @document.headers["content-type"]
-        html = Nokogiri::HTML5.parse(@document.body, encoding: content_type[/charset=["']?([\w-]+)/i, 1])
+        html = parsed_html
         # JSON-LD の script は、prepare で消える。
         published_at = published_at(html)
+        page_html = PageHtml.new(html, base: @document.url)
         prepare(html)
-        Page.new(**image(html), published_at:, lead: lead(html), **body(html))
+        Page.new(**image(html), published_at:, lead: lead(html), **body(html, page_html))
       rescue ArgumentError
         # 入れ子が深すぎる HTML と、知らない文字コードは Nokogiri が解析を断る。
         raise Source::Crawling::Error, "記事のページを読み取れませんでした"
       end
 
       private
+
+      def parsed_html
+        encoding = @document.headers["content-type"][/charset=["']?([\w-]+)/i, 1]
+        Nokogiri::HTML5.parse(@document.body, encoding:)
+      end
 
       def image(html)
         value = html.css(IMAGES).filter_map { |meta| meta["content"].presence }.first
@@ -101,13 +106,16 @@ class Article
         bodies.css("p").filter_map { |node| self.class.paragraph(node) }
       end
 
-      # 段落のない article は、本文の外のカードのことがあるので、段落のあるほうを先に選ぶ。
-      def body(html)
-        candidates = BODIES.map { |body| html.css(body) }.partition { |bodies| paragraphs(bodies).any? }
-        body = candidates.flatten(1).lazy.filter_map { |bodies| PageBody.call(outermost(bodies)) }.first
-        return { text: nil, readable: nil } unless body
+      def body(html, page_html)
+        body = candidates(html).lazy.filter_map { |bodies| PageBody.call(outermost(bodies)) }.first
+        return { text: nil } unless body
 
-        { **body, readable: without_title(body[:readable], html) }
+        { text: body[:text], readable: without_title(body[:readable], html), **page_html.call(body[:nodes]) }
+      end
+
+      # 段落のない article は、本文の外のカードのことがあるので、段落のあるほうを先に選ぶ。
+      def candidates(html)
+        BODIES.map { |body| html.css(body) }.partition { |bodies| paragraphs(bodies).any? }.flatten(1)
       end
 
       # 画面では、題名を本文の外に出す。

@@ -59,8 +59,121 @@
     overflow-wrap: normal;
   }
 
-  code {
+  pre code {
+    padding: 0;
+    background: none;
     font: inherit;
+  }
+
+  code,
+  kbd {
+    padding: 0.15em 0.35em;
+    border-radius: var(--mantine-radius-xs);
+    background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 0.875em;
+  }
+
+  a {
+    color: var(--mantine-color-anchor);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  mark {
+    background: var(--mantine-color-yellow-light);
+    color: inherit;
+  }
+
+  blockquote {
+    margin-inline: 0;
+    padding-left: var(--mantine-spacing-md);
+    border-left: 3px solid var(--mantine-color-default-border);
+  }
+
+  aside {
+    padding: var(--mantine-spacing-md);
+    border-left: 3px solid var(--mantine-color-primary-filled);
+    border-radius: var(--mantine-radius-default);
+    background: var(--mantine-color-primary-light);
+  }
+
+  article,
+  details,
+  [data-kind='embed'] {
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-default);
+  }
+
+  article + article {
+    margin-top: calc(-0.5em);
+  }
+
+  article header {
+    margin-bottom: 0.5em;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+    line-height: 1.6;
+
+    strong {
+      color: var(--mantine-color-text);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin-left: 1.5em;
+  }
+
+  figure {
+    margin-inline: 0;
+  }
+
+  figcaption,
+  caption {
+    margin-top: var(--mantine-spacing-xs);
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+    line-height: 1.6;
+  }
+
+  hr {
+    border: 0;
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  :is(li, dd, blockquote, aside, article, details, figure, td, th) > * {
+    margin-block: 0 0.75em;
+  }
+
+  :is(li, dd, blockquote, aside, article, details, figure, td, th) > :last-child {
+    margin-bottom: 0;
+  }
+
+  details > summary:not(:only-child) {
+    margin-bottom: 0.75em;
+  }
+
+  details:not([open]) > summary {
+    margin-bottom: 0;
+  }
+
+  [data-scroll] {
+    overflow-x: auto;
   }
 
   table {
@@ -83,8 +196,4 @@
   th {
     background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
   }
-}
-
-.table {
-  overflow-x: auto;
 }

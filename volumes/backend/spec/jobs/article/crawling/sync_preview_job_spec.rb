@@ -71,7 +71,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
   end
 
   it "記事のページの本文を、RSS の本文と検索用のテキストを変えずに、上限の長さまで残すこと" do
-    stub_const("Article::Crawling::Syncer::MAX_PAGE_BODY_LENGTH", 50)
+    stub_const("Article::Crawling::PageBodyWriter::MAX_LENGTH", 50)
     ArticleContent.create!(article:, body: "RSS の本文")
     preview.update!(excerpt: "RSS の冒頭")
     Article::SearchText::Writer.call(article)
@@ -87,7 +87,65 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     described_class.perform_now(preview.id)
 
     expect(ArticleContent.sole).to have_attributes(article:, body: nil, page_body: "本文" * 30,
-                                                   page_readable_body: "本文" * 30)
+                                                   page_readable_body: "本文" * 30,
+                                                   page_body_html: "<p>#{'本文' * 30}</p>")
+  end
+
+  context "続きのページがあるとき" do
+    let(:next_page_url) { "https://togetter.com/li/1?page=2" }
+
+    def matome_page(text, next_page: nil)
+      link = %(<link rel="next" href="/li/1?page=#{next_page}">) if next_page
+      { headers: { "Content-Type" => "text/html" },
+        body: %(#{link}<meta property="og:image" content="#{image_url}">
+                <section class="tweet_box"><div class="list_box">
+                <a class="user_link"><strong>名前</strong><span class="status_name">@a</span></a>
+                <p class="tweet">#{text}</p></div></section>) }
+    end
+
+    before { article.entries.sole.update!(url: "https://togetter.com/li/1") }
+
+    it "1ページずつ読んで画面に出す本文にだけ足し、最後に画像を取ること" do
+      stub_page(matome_page("一" * 40, next_page: 2))
+      stub_request(:get, next_page_url).to_return(matome_page("二" * 40))
+      stub_request(:get, image_url).to_return(body: png)
+
+      described_class.perform_now(preview.id)
+      expect(preview.reload).to have_attributes(next_page_url:, page_read_at: now, next_fetch_at: now)
+
+      2.times do
+        open_sites
+        described_class.perform_now(preview.id)
+      end
+      expect(preview.reload).to have_attributes(next_page_url: nil, next_fetch_at: nil, last_error: nil)
+      expect(ArticleContent.sole.page_body).to eq("一" * 40)
+      expect(ArticleContent.sole.page_body_html).to match(%r{<p>一{40}</p></article><article>.*<p>二{40}</p></article>\z})
+      expect(ArticleThumbnail.count).to eq(1)
+    end
+
+    it "続きのページが最初のページへリダイレクトされたら、そこで読み終えること" do
+      preview.update!(page_read_at: now, image_url:, next_page_url:)
+      ArticleContent.create!(article:, page_body: "一", page_body_html: "<p>一</p>")
+      stub_request(:get, next_page_url).to_return(status: 302, headers: { "Location" => "https://togetter.com/li/1" })
+      stub_page(matome_page("一" * 40, next_page: 2))
+
+      described_class.perform_now(preview.id)
+
+      expect(preview.reload).to have_attributes(next_page_url: nil, next_fetch_at: now)
+    end
+
+    it "最後の回でも続きを取れなければ、読めた分を残し、画像を取ること" do
+      preview.update!(page_read_at: now, image_url:, next_page_url:, attempt_count: 2, next_fetch_at: nil)
+      ArticleContent.create!(article:, page_body: "一", page_body_html: "<p>一</p>")
+      stub_request(:get, next_page_url).to_return(status: 404)
+
+      lines = capture_json_log { described_class.perform_now(preview.id) }
+
+      expect(preview.reload).to have_attributes(next_page_url: nil, last_error: /HTTP 404/, next_fetch_at: now,
+                                                attempt_count: 0)
+      expect(ArticleContent.sole.page_body_html).to eq("<p>一</p>")
+      expect(lines.first[:msg]).to start_with("記事の続きのページを読めませんでした")
+    end
   end
 
   it "記事のページに本文の段落がなければ、本文を残さないこと" do

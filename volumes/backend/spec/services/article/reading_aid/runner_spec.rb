@@ -1,6 +1,6 @@
 RSpec.describe Article::ReadingAid::Runner do
   let(:article) { create_article }
-  let(:content) { ArticleContent.create!(article:, readable_body: "Hello") }
+  let(:content) { ArticleContent.create!(article:, body_html: "Hello") }
 
   before do
     travel_to(Time.zone.local(2026, 1, 2, 3))
@@ -10,7 +10,7 @@ RSpec.describe Article::ReadingAid::Runner do
   end
 
   def create_aid(kind: "translation")
-    article.reading_aids.create!(kind:, source_digest: ArticleReadingAid.digest_of(content.readable_body))
+    article.reading_aids.create!(kind:, source_digest: ArticleReadingAid.digest_of(content.body_html))
   end
 
   # ジョブと同じように、読み直してから動かす。
@@ -28,7 +28,7 @@ RSpec.describe Article::ReadingAid::Runner do
   end
 
   it "詳しい要点を残すこと" do
-    content.update!(readable_body: "a" * 500)
+    content.update!(body_html: "a" * 500)
     stub_llm(llm_result(detailed_digest_output))
 
     aid = run(create_aid(kind: "detailed_digest"))
@@ -59,7 +59,7 @@ RSpec.describe Article::ReadingAid::Runner do
 
   it "順番を待つ間に本文が変わったら、いまの本文から書くこと" do
     aid = create_aid
-    content.update!(readable_body: "Bye")
+    content.update!(body_html: "Bye")
     stub_llm(llm_text("[1] さようなら"))
 
     expect(run(aid)).to be_written_from("Bye")
@@ -79,7 +79,7 @@ RSpec.describe Article::ReadingAid::Runner do
 
     LlmCall.delete_all
     aid.update!(started_at: nil, finished_at: nil, error: nil)
-    content.update!(readable_body: "こんにちは")
+    content.update!(body_html: "こんにちは")
     expect(run(aid).failure).to eq("この記事には作れません")
     expect(claude_call_count).to eq(0)
   end

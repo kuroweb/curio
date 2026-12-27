@@ -19,10 +19,14 @@ RSpec.describe Article::Translation::SourceText do
   end
 
   it "コード、埋め込み、文字のないブロック、コードだけのブロックは訳さないこと" do
-    html = "<pre><code>run</code></pre><p class=\"embed\"><a href=\"https://example.com/v\">Video</a></p>" \
-           "<p><img src=\"a.png\" alt=\"Alt\"></p><p>---</p><p><code>bundle add</code></p>"
+    html = "<pre><code>run</code></pre><p data-kind=\"embed\"><a href=\"https://example.com/v\">Video</a></p>" \
+           "<figure><img src=\"a.png\" alt=\"Alt\"></figure><p>---</p><p><code>bundle add</code></p>"
 
     expect(blocks(html)).to eq([])
+  end
+
+  it "ポストの発言者と日時は訳さず、本文だけを訳すこと" do
+    expect(blocks("<article><header><strong>Alice</strong> May 1</header><p>Hello</p></article>")).to eq([%w[p Hello]])
   end
 
   it "原文に印と同じ文字があるブロックは訳さないこと" do

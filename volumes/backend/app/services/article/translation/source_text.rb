@@ -2,10 +2,11 @@ class Article
   module Translation
     # 本文の HTML を、訳すブロックに分ける。中のタグは番号の印にして、LLM に HTML を書かせない。
     class SourceText
-      INLINE = %w[a strong b em i del s sub sup kbd mark code br img].freeze
+      INLINE = %w[a strong em del code sub sup kbd mark br].freeze
       # 訳さず、原文のものをそのまま使う。
-      KEPT = %w[kbd code br img].freeze
-      SKIPPED = "self::pre or self::hr or self::p[@class='embed']".freeze
+      KEPT = %w[kbd code br].freeze
+      # header は、ポストの発言者と日時。
+      SKIPPED = "self::pre or self::header or self::p[@data-kind='embed']".freeze
       MARK = %r{<(/?)(\d+)(/?)>}
 
       # nodes は、訳文に置き換える連続したノード。elements は、印の番号ごとの元の要素。
@@ -62,7 +63,7 @@ class Article
 
         number = elements.size + 1
         elements[number] = node
-        return "<#{number}/>" if %w[br img].include?(node.name)
+        return "<#{number}/>" if node.name == "br"
 
         inner = KEPT.include?(node.name) ? node.text.squish : node.children.map { |child| marked(child, elements) }.join
         "<#{number}>#{inner}</#{number}>"
