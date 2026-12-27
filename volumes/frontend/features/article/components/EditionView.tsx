@@ -1,24 +1,37 @@
 import type { ReactNode } from 'react'
 
+import { Title } from '@mantine/core'
+
+import { BriefList } from './BriefList'
+import classes from './EditionView.module.css'
 import { TopicItem } from './TopicItem'
 
 import type { EditionTopic } from '../api/types'
+import type { ChangeArticle } from '../lib/change'
 
-interface Props {
-  topics: EditionTopic[]
-  onReadChange: (id: number, read: boolean) => void
+interface SectionProps {
+  title: string
+  front?: boolean
+  children: ReactNode
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, front = false, children }: SectionProps) {
   return (
-    <section aria-label={title} className='border-t border-base-300 pt-4 pb-6'>
-      <h2 className='text-sm font-bold text-base-content/75'>{title}</h2>
+    <section aria-label={title} className={classes.section} data-front={front || undefined}>
+      <Title order={2} className={classes.title}>
+        {title}
+      </Title>
       {children}
     </section>
   )
 }
 
-export function EditionView({ topics, onReadChange }: Props) {
+interface Props {
+  topics: EditionTopic[]
+  onChange: ChangeArticle
+}
+
+export function EditionView({ topics, onChange }: Props) {
   const inSection = (section: EditionTopic['section']) =>
     topics.filter((topic) => topic.section === section)
   const [front] = inSection('front')
@@ -28,16 +41,16 @@ export function EditionView({ topics, onReadChange }: Props) {
   return (
     <>
       {front && (
-        <Section title='一面'>
-          <TopicItem topic={front} onReadChange={onReadChange} />
+        <Section title='一面' front>
+          <TopicItem topic={front} onChange={onChange} />
         </Section>
       )}
       {mains.length > 0 && (
         <Section title='主な話題'>
-          <ul className='grid items-start gap-x-8 sm:grid-cols-2'>
+          <ul className={classes.grid}>
             {mains.map((topic) => (
               <li key={topic.id}>
-                <TopicItem topic={topic} onReadChange={onReadChange} />
+                <TopicItem topic={topic} onChange={onChange} />
               </li>
             ))}
           </ul>
@@ -45,13 +58,7 @@ export function EditionView({ topics, onReadChange }: Props) {
       )}
       {briefs.length > 0 && (
         <Section title='短信'>
-          <ul className='divide-y divide-base-300'>
-            {briefs.map((topic) => (
-              <li key={topic.id}>
-                <TopicItem topic={topic} onReadChange={onReadChange} />
-              </li>
-            ))}
-          </ul>
+          <BriefList topics={briefs} onChange={onChange} />
         </Section>
       )}
     </>

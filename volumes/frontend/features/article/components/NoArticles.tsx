@@ -2,13 +2,13 @@
 
 import type { ReactNode } from 'react'
 
-import Link from 'next/link'
-
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
-import { ListSkeleton } from '@/components/ui/ListSkeleton'
+import { LinkButton } from '@/components/ui/LinkButton'
 import { Notice } from '@/components/ui/Notice'
 import { fetchSources } from '@/features/source/api/sources'
 import { usePolledData } from '@/lib/usePolledData'
+
+import { ArticleListSkeleton } from './ArticleListSkeleton'
 
 const REFRESH_INTERVAL_MS = 60_000
 
@@ -21,7 +21,7 @@ export function NoArticles({ title, children }: Props) {
   const { data: sources, error, refresh } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
 
   if (sources === null) {
-    if (error === null) return <ListSkeleton />
+    if (error === null) return <ArticleListSkeleton />
     return (
       <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={() => void refresh()} />
     )
@@ -29,18 +29,16 @@ export function NoArticles({ title, children }: Props) {
   if (sources.length === 0) {
     return (
       <Notice title='まず情報源を登録してください'>
-        <Link href='/source/new' className='btn btn-primary'>
-          情報源を登録する
-        </Link>
+        <LinkButton href='/source/new'>情報源を登録する</LinkButton>
       </Notice>
     )
   }
   return (
     <Notice title={title}>
       {children}
-      <Link href='/source' className='btn'>
+      <LinkButton href='/source' variant='default'>
         情報源の取得の状況を見る
-      </Link>
+      </LinkButton>
     </Notice>
   )
 }

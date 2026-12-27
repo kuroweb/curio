@@ -34,14 +34,12 @@ describe('PastEditionPanel', () => {
     expect(
       screen.getByRole('heading', { name: `${formatDay('2026-01-02')}の紙面` }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /前の紙面/ })).toHaveAttribute(
-      'href',
-      '/article/edition/2025-12-30',
-    )
-    expect(screen.getByRole('link', { name: /次の紙面/ })).toHaveAttribute(
-      'href',
-      '/article/edition/2026-01-05',
-    )
+    for (const link of screen.getAllByRole('link', { name: /前の紙面/ })) {
+      expect(link).toHaveAttribute('href', '/article/edition/2025-12-30')
+    }
+    for (const link of screen.getAllByRole('link', { name: /次の紙面/ })) {
+      expect(link).toHaveAttribute('href', '/article/edition/2026-01-05')
+    }
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/article/editions/2026-01-02')
   })
 
@@ -60,7 +58,7 @@ describe('PastEditionPanel', () => {
     render(<PastEditionPanel date='2026-01-02' />)
 
     expect(await screen.findByText('この日の話題はありません')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /前の紙面/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /前の紙面/ })).toHaveLength(2)
   })
 
   it('紙面のない日付なら、存在しないページとして扱うこと', async () => {

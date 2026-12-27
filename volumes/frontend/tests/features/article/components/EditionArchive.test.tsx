@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -6,7 +6,16 @@ import { EditionArchive } from '@/features/article/components/EditionArchive'
 import { formatDay } from '@/lib/format'
 import { render } from '@/tests/render'
 
-import { apiError } from '../articles'
+import { apiError, article } from '../articles'
+
+function summary(issuedOn: string, headlines: string[]) {
+  return {
+    issued_on: issuedOn,
+    headline: headlines[0] ?? null,
+    topics: headlines.map((headline, id) => ({ id, section: 'main', headline })),
+    lead_article: headlines.length === 0 ? null : article(1),
+  }
+}
 
 function stubApi(...pages: (object | Response)[]) {
   const urls: string[] = []
@@ -22,29 +31,30 @@ function stubApi(...pages: (object | Response)[]) {
 }
 
 describe('EditionArchive', () => {
-  it('日付と先頭の見出しを並べ、その日の紙面へ移れること', async () => {
+  it('月ごとに分け、その日の話題の見出しを並べ、紙面へ移れること', async () => {
     stubApi({
-      editions: [
-        { issued_on: '2026-01-02', headline: '見出し' },
-        { issued_on: '2026-01-01', headline: null },
-      ],
+      editions: [summary('2026-01-02', ['見出し1', '見出し2']), summary('2025-12-31', [])],
       next_cursor: null,
     })
 
     render(<EditionArchive />)
 
-    expect(await screen.findByRole('link', { name: /見出し/ })).toHaveAttribute(
-      'href',
-      '/article/edition/2026-01-02',
-    )
-    expect(screen.getByText(formatDay('2026-01-02'))).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /話題はありません/ })).toBeInTheDocument()
+    const january = within(await screen.findByRole('region', { name: '2026年1月' }))
+    expect(
+      january.getByRole('link', { name: `${formatDay('2026-01-02')} 見出し1` }),
+    ).toHaveAttribute('href', '/article/edition/2026-01-02')
+    expect(january.getByText('見出し2')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: '2025年12月' })).getByRole('link', {
+        name: /話題はありません/,
+      }),
+    ).toHaveAttribute('href', '/article/edition/2025-12-31')
   })
 
   it('続きを読み込み、足した紙面の先頭へ移ること', async () => {
     const urls = stubApi(
-      { editions: [{ issued_on: '2026-01-02', headline: '新しい' }], next_cursor: '2026-01-02' },
-      { editions: [{ issued_on: '2026-01-01', headline: '古い' }], next_cursor: null },
+      { editions: [summary('2026-01-02', ['新しい'])], next_cursor: '2026-01-02' },
+      { editions: [summary('2026-01-01', ['古い'])], next_cursor: null },
     )
     render(<EditionArchive />)
 
@@ -68,6 +78,6 @@ describe('EditionArchive', () => {
 
     render(<EditionArchive />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('過去の紙面を読み込めません')
+    expect(await screen.findByRole('alert')).toHaveTextContent('紙面一覧を読み込めません')
   })
 })

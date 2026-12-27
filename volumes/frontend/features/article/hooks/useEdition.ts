@@ -2,9 +2,10 @@ import { useCallback } from 'react'
 
 import { usePolledData } from '@/lib/usePolledData'
 
-import { withReadInEdition } from '../lib/read'
+import { withChangeInEdition } from '../lib/change'
 
 import type { Edition } from '../api/types'
+import type { ChangeArticle } from '../lib/change'
 
 const REFRESH_INTERVAL_MS = 60_000
 
@@ -16,8 +17,8 @@ export function useEdition(fetchEdition: (signal: AbortSignal) => Promise<Editio
   )
   const { data, error, refresh, update } = usePolledData(load, REFRESH_INTERVAL_MS)
 
-  const changeRead = (id: number, read: boolean) =>
-    update(({ edition }) => ({ edition: edition && withReadInEdition(edition, id, read) }))
+  const changeArticle: ChangeArticle = (id, change) =>
+    update(({ edition }) => ({ edition: edition && withChangeInEdition(edition, id, change) }))
 
-  return { data, error, refresh, changeRead }
+  return { data, error, refresh, changeArticle }
 }

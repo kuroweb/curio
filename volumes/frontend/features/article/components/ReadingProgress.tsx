@@ -1,3 +1,4 @@
+import { Anchor, Group, Progress, Text } from '@mantine/core'
 import Link from 'next/link'
 
 import type { Article } from '../api/types'
@@ -12,29 +13,24 @@ export function ReadingProgress({ articles }: Props) {
   const remaining = total - readCount
 
   return (
-    <div className='mb-6'>
-      <div className='mb-2 flex items-baseline justify-between gap-4'>
-        <p role='status' className='font-semibold'>
+    <div>
+      <Group justify='space-between' gap='md' mb={6}>
+        <Text role='status' size='sm' fw={600}>
           {remaining === 0 ? 'すべて読み終わりました' : `残り ${remaining}件`}
-        </p>
-        <p className='text-sm text-base-content/75 tabular-nums'>
+        </Text>
+        <Text size='sm' c='dimmed'>
           {total}件中 {readCount}件が既読
-        </p>
-      </div>
-      <progress
-        className='progress block h-1.5 progress-primary'
-        value={readCount}
-        max={total}
-        aria-label='紙面を読んだ割合'
-      />
+        </Text>
+      </Group>
+      <Progress value={(readCount / total) * 100} size='sm' mb='lg' aria-label='紙面を読んだ割合' />
       {remaining === 0 && (
-        <p className='mt-3 text-sm text-base-content/75'>
+        <Text size='sm' c='dimmed' mb='lg'>
           続けて読むなら、
-          <Link href='/article?unread=true' className='link'>
+          <Anchor component={Link} href='/article?unread=true' inherit underline='always'>
             ほかの未読の記事
-          </Link>
+          </Anchor>
           へ。
-        </p>
+        </Text>
       )}
     </div>
   )

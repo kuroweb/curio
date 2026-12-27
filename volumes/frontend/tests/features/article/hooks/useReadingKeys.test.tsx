@@ -4,20 +4,25 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { useReadingKeys } from '@/features/article/hooks/useReadingKeys'
 
-function Page({ onToggle = () => undefined, dialog = false }) {
-  useReadingKeys()
+const noop = () => undefined
+
+function Page({ onToggle = noop, onSave = noop, onHelp = noop, dialog = false }) {
+  useReadingKeys(onHelp)
 
   return (
     <>
-      <input aria-label='検索' />
+      <input aria-label='検索' data-reading-search />
       <ul>
         {['記事1', '記事2'].map((title) => (
           <li key={title} data-reading-item>
             <a href='https://example.com/' data-reading-link>
               {title}
             </a>
-            <button type='button' data-reading-toggle onClick={onToggle}>
+            <button type='button' data-reading-read onClick={onToggle}>
               既読にする: {title}
+            </button>
+            <button type='button' data-reading-save onClick={onSave}>
+              あとで読む: {title}
             </button>
           </li>
         ))}
@@ -45,15 +50,32 @@ describe('useReadingKeys', () => {
     expect(screen.getByRole('link', { name: '記事2' })).toHaveFocus()
   })
 
-  it('m で、選んでいる記事の既読だけを切り替えること', async () => {
+  it('m で既読を、s で「あとで読む」を、選んでいる記事だけ切り替えること', async () => {
     const user = userEvent.setup()
     const onToggle = vi.fn()
-    render(<Page onToggle={onToggle} />)
+    const onSave = vi.fn()
+    render(<Page onToggle={onToggle} onSave={onSave} />)
 
-    await user.keyboard('m')
+    await user.keyboard('ms')
     expect(onToggle).not.toHaveBeenCalled()
+    expect(onSave).not.toHaveBeenCalled()
     await user.keyboard('jm')
     expect(onToggle).toHaveBeenCalledTimes(1)
+    expect(onSave).not.toHaveBeenCalled()
+    await user.keyboard('s')
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('/ で検索の欄へ移り、? でキーの一覧を開くこと', async () => {
+    const user = userEvent.setup()
+    const onHelp = vi.fn()
+    render(<Page onHelp={onHelp} />)
+
+    await user.keyboard('?')
+    expect(onHelp).toHaveBeenCalledTimes(1)
+    await user.keyboard('/')
+    expect(screen.getByRole('textbox', { name: '検索' })).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: '検索' })).toHaveValue('')
   })
 
   it('入力中は、文字として入ること', async () => {

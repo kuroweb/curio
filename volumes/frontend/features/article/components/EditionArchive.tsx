@@ -1,9 +1,11 @@
 'use client'
 
+import { useId } from 'react'
+
+import { Title } from '@mantine/core'
 import Link from 'next/link'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
-import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { LoadMore } from '@/components/ui/LoadMore'
 import { Notice } from '@/components/ui/Notice'
 import { formatDay } from '@/lib/format'
@@ -11,7 +13,14 @@ import { useCursorPages } from '@/lib/useCursorPages'
 
 import { fetchEditions } from '../api/editions'
 import { editionElementId } from '../lib/elementId'
+import { formatMonth, groupByMonth } from '../lib/month'
 import { EDITION_PATH } from '../lib/path'
+
+import { ArticleEyecatch } from './ArticleEyecatch'
+import linkClasses from './ArticleLink.module.css'
+import { ArticleListSkeleton } from './ArticleListSkeleton'
+import classes from './EditionArchive.module.css'
+import { ReadingKeys } from './ReadingKeys'
 
 import type { EditionSummary } from '../api/types'
 
@@ -21,26 +30,38 @@ async function fetchPage(cursor: string | undefined, signal: AbortSignal) {
 }
 
 function EditionRow({ edition }: { edition: EditionSummary }) {
-  const { issuedOn, headline } = edition
+  const id = useId()
+  const { issuedOn, topics, leadArticle } = edition
+  const [lead, ...others] = topics
 
   return (
-    <li id={editionElementId(edition)} tabIndex={-1}>
-      <Link
-        href={`${EDITION_PATH}/${issuedOn}`}
-        className='flex flex-col gap-1 py-3 underline-offset-4 hover:underline sm:flex-row sm:gap-6'
-      >
-        <time
-          dateTime={issuedOn}
-          className='shrink-0 text-sm text-base-content/75 sm:w-40 sm:leading-6'
+    <li id={editionElementId(edition)} tabIndex={-1} data-reading-item className={classes.row}>
+      <time id={`${id}-date`} dateTime={issuedOn} className={classes.date}>
+        {formatDay(issuedOn)}
+      </time>
+      <div className={classes.lead} data-empty={lead === undefined || undefined}>
+        <Link
+          id={`${id}-link`}
+          href={`${EDITION_PATH}/${issuedOn}`}
+          aria-labelledby={`${id}-date ${id}-link`}
+          data-reading-link
+          className={`${linkClasses.link} ${linkClasses.stretched}`}
         >
-          {formatDay(issuedOn)}
-        </time>
-        <span
-          className={headline === null ? 'text-base-content/75' : 'font-semibold wrap-anywhere'}
-        >
-          {headline ?? '話題はありません'}
-        </span>
-      </Link>
+          {lead?.headline ?? '話題はありません'}
+        </Link>
+      </div>
+      {others.length > 0 && (
+        <ul className={classes.topics}>
+          {others.map((topic) => (
+            <li key={topic.id}>{topic.headline}</li>
+          ))}
+        </ul>
+      )}
+      {leadArticle && (
+        <div className={classes.eyecatch}>
+          <ArticleEyecatch article={leadArticle} />
+        </div>
+      )}
     </li>
   )
 }
@@ -56,18 +77,24 @@ export function EditionArchive() {
   } = useCursorPages(fetchPage, editionElementId)
 
   if (editions === null) {
-    if (error === null) return <ListSkeleton />
-    return <ErrorAlert message={`過去の紙面を読み込めません: ${error}`} onRetry={reload} />
+    if (error === null) return <ArticleListSkeleton />
+    return <ErrorAlert message={`紙面一覧を読み込めません: ${error}`} onRetry={reload} />
   }
   if (editions.length === 0) return <Notice title='紙面はまだありません' />
 
   return (
     <>
-      <ul aria-label='過去の紙面' className='divide-y divide-base-300 border-y border-base-300'>
-        {editions.map((edition) => (
-          <EditionRow key={edition.issuedOn} edition={edition} />
-        ))}
-      </ul>
+      <ReadingKeys />
+      {groupByMonth(editions).map(({ month, editions }) => (
+        <section key={month} aria-label={formatMonth(month)} className={classes.month}>
+          <Title order={2}>{formatMonth(month)}</Title>
+          <ul aria-label={`${formatMonth(month)}の紙面`} className={classes.list}>
+            {editions.map((edition) => (
+              <EditionRow key={edition.issuedOn} edition={edition} />
+            ))}
+          </ul>
+        </section>
+      ))}
       <LoadMore hasMore={hasMore} loading={loading} error={error} onLoad={loadMore} />
     </>
   )

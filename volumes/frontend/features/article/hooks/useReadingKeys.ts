@@ -31,22 +31,32 @@ function move(step: 1 | -1) {
   focusItem(items.find((item) => item.getBoundingClientRect().top >= 0) ?? items.at(-1))
 }
 
-export function useReadingKeys() {
+function click(selector: string) {
+  currentItem()?.querySelector<HTMLElement>(selector)?.click()
+}
+
+export function useReadingKeys(onHelp: () => void) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
       if (isTyping(event.target) || document.querySelector('[role=dialog]') !== null) return
+      if (event.repeat && event.key !== 'j' && event.key !== 'k') return
 
       if (event.key === 'j') move(1)
       else if (event.key === 'k') move(-1)
-      else if (event.key === 'm' && !event.repeat) {
-        currentItem()?.querySelector<HTMLElement>('[data-reading-toggle]')?.click()
+      else if (event.key === 'm') click('[data-reading-read]')
+      else if (event.key === 's') click('[data-reading-save]')
+      else if (event.key === '?') onHelp()
+      else if (event.key === '/') {
+        const search = document.querySelector<HTMLElement>('[data-reading-search]')
+        if (search === null) return
+        search.focus()
       } else return
       event.preventDefault()
     }
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [onHelp])
 }

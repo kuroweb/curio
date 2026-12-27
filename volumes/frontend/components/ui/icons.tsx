@@ -43,6 +43,14 @@ export function ListIcon() {
   )
 }
 
+export function SavedIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <Icon>
+      <path d='M6 4h12v16l-6-4-6 4z' fill={filled ? 'currentColor' : 'none'} />
+    </Icon>
+  )
+}
+
 export function SourceIcon() {
   return (
     <Icon>

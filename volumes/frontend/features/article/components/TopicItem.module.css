@@ -1,0 +1,115 @@
+.body {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+
+  &[data-read] {
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.headline {
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+
+.text {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.summary {
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.reason {
+  padding-left: var(--mantine-spacing-sm);
+  border-left: 2px solid var(--mantine-primary-color-filled);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+
+  [data-read] & {
+    border-left-color: var(--mantine-color-default-border);
+  }
+}
+
+.front {
+  grid-template-areas:
+    'eyecatch'
+    'headline'
+    'text';
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--mantine-spacing-md);
+
+  .headline {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .summary {
+    font-size: var(--mantine-font-size-md);
+  }
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    grid-template-areas:
+      'headline eyecatch'
+      'text eyecatch';
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
+    column-gap: var(--mantine-spacing-xl);
+
+    .headline {
+      font-size: 2rem;
+      line-height: 1.35;
+    }
+  }
+}
+
+.main {
+  grid-template-areas:
+    'headline eyecatch'
+    'text text';
+  grid-template-columns: minmax(0, 1fr) 128px;
+  padding-block: var(--mantine-spacing-md) var(--mantine-spacing-xs);
+
+  .headline {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+}
+
+.brief {
+  gap: 0;
+  padding-block: var(--mantine-spacing-xs) 0;
+
+  .headline {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+}
+
+.headline {
+  grid-area: headline;
+}
+
+.eyecatch {
+  grid-area: eyecatch;
+}
+
+.text {
+  grid-area: text;
+}
+
+.brief .headline,
+.brief .text {
+  grid-area: auto;
+}

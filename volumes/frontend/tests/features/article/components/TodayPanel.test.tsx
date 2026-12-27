@@ -12,12 +12,19 @@ interface Stub {
   topics?: ReturnType<typeof topic>[] | null
   sources?: object[]
   react?: () => Response
+  save?: () => Response
 }
 
-function stubApi({ topics = null, sources = [], react = () => Response.json({}) }: Stub) {
+function stubApi({
+  topics = null,
+  sources = [],
+  react = () => Response.json({}),
+  save = () => new Response(null, { status: 204 }),
+}: Stub) {
   const latest = topics && edition(topics, { previous_issued_on: '2025-12-30' })
   const fetchMock = vi.fn<typeof fetch>(async (path, init) => {
     if (init?.method === 'POST') return react()
+    if (init?.method === 'PUT' || init?.method === 'DELETE') return save()
     if (path === '/api/v1/source/sources') return Response.json({ sources })
     return Response.json({ edition: latest })
   })
@@ -55,23 +62,73 @@ describe('TodayPanel', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(formatDay('2026-01-02'))).toHaveAttribute('datetime', '2026-01-02')
     expect(screen.getByText('残り 2件')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '1')
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33.33333333333333')
   })
 
-  it('前の紙面と、過去の紙面の一覧へ移れ、後の紙面へのリンクを出さないこと', async () => {
+  it('上と下から前の紙面へ移れ、後の紙面へのリンクを出さないこと', async () => {
     stubApi({ topics: [topic(1, [article(1)])] })
 
     render(<TodayPanel />)
 
-    expect(await screen.findByRole('link', { name: '過去の紙面' })).toHaveAttribute(
-      'href',
-      '/article/edition',
-    )
-    expect(screen.getByRole('link', { name: /前の紙面/ })).toHaveAttribute(
-      'href',
+    const links = await screen.findAllByRole('link', { name: /前の紙面/ })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/article/edition/2025-12-30',
-    )
+      '/article/edition/2025-12-30',
+    ])
     expect(screen.queryByRole('link', { name: /次の紙面/ })).not.toBeInTheDocument()
+  })
+
+  it('短信は10件まで出し、残りを開くと、足した先頭へ移ること', async () => {
+    const briefs = Array.from({ length: 12 }, (_, index) =>
+      topic(index + 1, [article(index + 1)], { section: 'brief', summary: null, reason: null }),
+    )
+    stubApi({ topics: briefs })
+    render(<TodayPanel />)
+
+    const section = within(await screen.findByRole('region', { name: '短信' }))
+    expect(section.getAllByRole('article')).toHaveLength(10)
+    expect(screen.getByText('残り 12件')).toBeInTheDocument()
+    await userEvent.click(section.getByRole('button', { name: '残り2件の短信を見る' }))
+
+    expect(section.getAllByRole('article')).toHaveLength(12)
+    expect(section.getAllByRole('listitem')[10]).toHaveFocus()
+    expect(section.queryByRole('button', { name: /短信を見る/ })).not.toBeInTheDocument()
+  })
+
+  it('「あとで読む」に入れ、外せること。既読は変えないこと', async () => {
+    const fetchMock = stubApi({ topics: [topic(1, [article(1)])] })
+    render(<TodayPanel />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'あとで読む: 見出し1' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「あとで読む」から外す: 見出し1' }),
+    )
+
+    expect(await screen.findByRole('button', { name: 'あとで読む: 見出し1' })).toBeInTheDocument()
+    expect(screen.getByText('残り 1件')).toBeInTheDocument()
+    expect(
+      fetchMock.mock.calls
+        .filter(([path]) => String(path).includes('saved_articles'))
+        .map(([path, init]) => [path, init?.method]),
+    ).toEqual([
+      ['/api/v1/article/saved_articles/1', 'PUT'],
+      ['/api/v1/article/saved_articles/1', 'DELETE'],
+    ])
+  })
+
+  it('「あとで読む」に入れられなければ、元に戻して理由を表示すること', async () => {
+    stubApi({
+      topics: [topic(1, [article(1)])],
+      save: () => apiError('見つかりません', 404),
+    })
+    render(<TodayPanel />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'あとで読む: 見出し1' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '「あとで読む」を変えられませんでした: 見つかりません',
+    )
+    expect(screen.getByRole('button', { name: 'あとで読む: 見出し1' })).toBeInTheDocument()
   })
 
   it('一面がなければ、一面の枠を出さないこと', async () => {

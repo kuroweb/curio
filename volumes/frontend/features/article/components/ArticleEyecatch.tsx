@@ -1,26 +1,29 @@
 import { useState } from 'react'
 
+import { Text } from '@mantine/core'
+
+import classes from './ArticleEyecatch.module.css'
+
 import type { Article } from '../api/types'
 
-const TILE_COLORS = [
-  'bg-(--color-source-tile-1) text-(--color-source-tile-1-content)',
-  'bg-(--color-source-tile-2) text-(--color-source-tile-2-content)',
-  'bg-(--color-source-tile-3) text-(--color-source-tile-3-content)',
-  'bg-(--color-source-tile-4) text-(--color-source-tile-4-content)',
-  'bg-(--color-source-tile-5) text-(--color-source-tile-5-content)',
-  'bg-(--color-source-tile-6) text-(--color-source-tile-6-content)',
+const TILE_CLASSES = [
+  classes.tile1,
+  classes.tile2,
+  classes.tile3,
+  classes.tile4,
+  classes.tile5,
+  classes.tile6,
 ]
 
 interface Props {
   article: Article
-  className: string
+  faded?: boolean
 }
 
-export function ArticleEyecatch({ article, className: layoutClass }: Props) {
+export function ArticleEyecatch({ article, faded = false }: Props) {
   const [failed, setFailed] = useState(false)
-  const { read, thumbnailUrl } = article
+  const { thumbnailUrl } = article
   const source = article.sources[0]
-  const className = `aspect-video rounded-field ${read ? 'opacity-40 grayscale' : ''} ${layoutClass}`
 
   if (thumbnailUrl !== null && !failed) {
     return (
@@ -30,7 +33,8 @@ export function ArticleEyecatch({ article, className: layoutClass }: Props) {
         width={352}
         height={198}
         loading='lazy'
-        className={`bg-base-200 object-cover ${className}`}
+        data-faded={faded || undefined}
+        className={`${classes.eyecatch} ${classes.image}`}
         onError={() => setFailed(true)}
       />
     )
@@ -39,9 +43,12 @@ export function ArticleEyecatch({ article, className: layoutClass }: Props) {
   return (
     <div
       aria-hidden='true'
-      className={`flex items-center justify-center px-2 text-center text-xs font-semibold sm:text-sm ${TILE_COLORS[source.id % TILE_COLORS.length]} ${className}`}
+      data-faded={faded || undefined}
+      className={`${classes.eyecatch} ${classes.tile} ${TILE_CLASSES[source.id % TILE_CLASSES.length]}`}
     >
-      <span className='line-clamp-2 text-balance wrap-anywhere'>{source.name}</span>
+      <Text span inherit lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
+        {source.name}
+      </Text>
     </div>
   )
 }
