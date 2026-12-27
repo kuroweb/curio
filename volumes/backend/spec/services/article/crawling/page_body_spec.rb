@@ -1,0 +1,88 @@
+RSpec.describe Article::Crawling::PageBody do
+  let(:sentence) { "この段落は、記事の本文として使えるだけの長さがあり、投稿者や日付だけの段落とは見分けられる。" }
+
+  def extract(html)
+    document = Source::Crawling::Crawler::Document.new(
+      url: "https://example.com/a", headers: { "content-type" => "text/html; charset=utf-8" }, body: html.b
+    )
+    Article::Crawling::PageParser.call(document).text
+  end
+
+  it "見出し、段落、箇条書き、コード、表を、ページの順のまま取り出すこと" do
+    text = extract(<<~HTML)
+      <article><h1>4.1 リリース</h1><p>#{sentence}</p><h2>変更点</h2>
+      <ul><li><p>GC を<b>速く</b>した</p></li><li>削除した API<ul><li><code>foo</code></li></ul></li></ul>
+      <dl><dt>期限</dt><dd>来年</dd></dl>
+      <figure><pre><code>def a\n  1\nend\n</code></pre><figcaption>コードの説明</figcaption></figure>
+      <h3>計測</h3><table><tr><th>版</th><th>秒</th></tr><tr><td>4.0</td><td>2.7</td></tr></table></article>
+    HTML
+
+    expect(text).to eq(<<~TEXT.chomp)
+      # 4.1 リリース
+      #{sentence}
+      ## 変更点
+      - GC を速くした
+      - 削除した API
+      - foo
+      - 期限
+      - 来年
+      ```
+      def a
+        1
+      end
+      ```
+      ### 計測
+      版 | 秒
+      4.0 | 2.7
+    TEXT
+  end
+
+  it "段落のないページからも、箇条書きを取り出すこと" do
+    expect(extract("<main><h2>4.1.1</h2><ul><li>不具合を直した</li></ul></main>")).to eq("## 4.1.1\n- 不具合を直した")
+  end
+
+  it "ナビゲーション、フッター、コメント、関連記事を除くこと" do
+    text = extract(<<~HTML)
+      <article><nav><ul><li>目次の項目</li></ul></nav><p>#{sentence}</p>
+      <ul><li><a href="/1">別の記事の、項目のほとんどを占める題名</a> 12月1日</li></ul><a href="/2"><h2>カードの題名</h2><p>#{sentence}</p></a>
+      <section class="x_comments"><p>コメント。#{sentence}</p></section><div id="comments"><p>コメント。#{sentence}</p></div>
+      <article><p>関連記事。#{sentence}</p></article><h2>関連記事</h2><footer><p>#{sentence}</p></footer></article>
+    HTML
+
+    expect(text).to eq(sentence)
+  end
+
+  it "本文の大半が入った要素の、前は残し、後ろは除くこと" do
+    text = extract(<<~HTML)
+      <main><div><p>書き出し。#{sentence}</p></div><div>#{"<p>#{sentence}</p>" * 12}</div>
+      <div><h3>Community</h3><p>コメント。#{sentence}</p></div></main>
+    HTML
+
+    expect(text).to eq(["書き出し。#{sentence}", *[sentence] * 12].join("\n"))
+  end
+
+  it "長いコードの枠を本文の大半とみなして、後ろの段落を除かないこと" do
+    text = extract("<article><p>#{sentence}</p><div><pre>#{'code ' * 300}</pre></div><p>結論。#{sentence}</p></article>")
+
+    expect(text).to end_with("結論。#{sentence}")
+  end
+
+  it "長いコードと表を、1つにつき1,000文字で切り、行番号だけのコードを除くこと" do
+    table = "<table><tr><th>列</th></tr>#{"<tr><td>#{'表' * 100}</td></tr>" * 20}</table>"
+    text = extract("<main><pre>1\n2\n3</pre><pre>#{'c' * 1001}</pre>#{table}</main>")
+
+    code, rows = text.split("\n```\n")
+    expect(code).to eq("```\n#{'c' * 997}...")
+    expect(rows.length).to eq(1000)
+  end
+
+  it "main が入れ子でも、同じ文章を2回取り出さないこと" do
+    expect(extract("<div role='main'><main><p>#{sentence}</p></main></div>")).to eq(sentence)
+  end
+
+  it "レイアウトに使われた表は、中の段落と箇条書きを取り出すこと" do
+    text = extract("<table><tr><th></th><td><p>#{sentence}</p><ul><li>項目</li></ul></td></tr></table>")
+
+    expect(text).to eq("#{sentence}\n- 項目")
+  end
+end

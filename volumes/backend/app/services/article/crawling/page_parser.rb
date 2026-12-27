@@ -5,13 +5,20 @@ class Article
       MIN_PARAGRAPH_LENGTH = 40
       IMAGES = 'meta[property="og:image"], meta[name="og:image"], meta[name="twitter:image"]'.freeze
       BODIES = ["article", "main, [role=main]", "body"].freeze
-      NOT_BODY = "nav, header, footer, aside, figure, form, script, style, template, noscript".freeze
+      # article の中の article は、関連記事かコメント。
+      NOT_BODY = "nav, header, footer, aside, form, button, script, style, template, noscript, article article, " \
+                 "#comments, section[class*=comments], figcaption, figure:not(:has(pre)):not(:has(table))".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
-      Page = Data.define(:text, :image_url)
+      Page = Data.define(:text, :lead, :image_url)
 
       def self.call(...)
         new(...).call
+      end
+
+      def self.paragraph(node)
+        text = node.text.squish
+        text if text.length >= MIN_PARAGRAPH_LENGTH && !text.match?(URL_ONLY)
       end
 
       def initialize(document)
@@ -23,7 +30,8 @@ class Article
         raise Source::Crawling::Error, "記事のページが HTML ではありません" unless content_type.match?(/html/i)
 
         html = Nokogiri::HTML5.parse(@document.body, encoding: content_type[/charset=["']?([\w-]+)/i, 1])
-        Page.new(image_url: image_url(html), text: text(html))
+        prepare(html)
+        Page.new(image_url: image_url(html), text: text(html), lead: lead(html))
       rescue ArgumentError
         # 入れ子が深すぎる HTML と、知らない文字コードは Nokogiri が解析を断る。
         raise Source::Crawling::Error, "記事のページを読み取れませんでした"
@@ -38,15 +46,25 @@ class Article
         nil
       end
 
-      def text(html)
+      def prepare(html)
         html.css(NOT_BODY).remove
-        paragraphs = BODIES.lazy.map { |body| paragraphs(html.css(body)) }.find(&:any?)
-        paragraphs&.join(" ")
+        html.css("br, div, p").each { |node| node.add_next_sibling(Nokogiri::XML::Text.new("\n", html)) }
+      end
+
+      def lead(html)
+        BODIES.lazy.map { |body| paragraphs(html.css(body)) }.find(&:any?)&.join(" ")
       end
 
       def paragraphs(bodies)
-        texts = bodies.css("p").map { |paragraph| paragraph.text.squish }
-        texts.select { |text| text.length >= MIN_PARAGRAPH_LENGTH && !text.match?(URL_ONLY) }
+        bodies.css("p").filter_map { |node| self.class.paragraph(node) }
+      end
+
+      def text(html)
+        BODIES.lazy.filter_map { |body| PageBody.call(outermost(html.css(body))) }.first
+      end
+
+      def outermost(bodies)
+        bodies.reject { |body| body.ancestors.any? { |node| bodies.include?(node) } }
       end
     end
   end
