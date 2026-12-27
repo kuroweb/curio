@@ -8,7 +8,8 @@ module Api
 
         def index
           page = ::Article::Search::EditionArchive.call(cursor: params.permit(:cursor)[:cursor])
-          render json: { editions: page.editions, next_cursor: page.next_cursor }
+          editions = page.editions.map { |summary| summary_json(summary) }
+          render json: { editions:, next_cursor: page.next_cursor }
         end
 
         def latest
@@ -21,6 +22,12 @@ module Api
         end
 
         private
+
+        def summary_json(summary)
+          { issued_on: summary.issued_on, headline: summary.topics.first&.headline,
+            topics: summary.topics.as_json(only: %w[id section headline]),
+            lead_article: summary.lead_article && article_json(summary.lead_article) }
+        end
 
         def edition_json(edition)
           topics = edition.topics.with_articles.preload(edition_articles: { article: ARTICLE_ASSOCIATIONS })

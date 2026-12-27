@@ -2,9 +2,10 @@ class Article
   module Search
     class EditionArchive
       PAGE_SIZE = 50
+      TOPIC_SIZE = 5
       CURSOR = /\A\d{4}-\d{2}-\d{2}\z/
 
-      Summary = Data.define(:issued_on, :headline)
+      Summary = Data.define(:issued_on, :topics, :lead_article)
       Page = Data.define(:editions, :next_cursor)
 
       def self.call(...)
@@ -36,11 +37,24 @@ class Article
       end
 
       def summarize(editions)
-        headlines = EditionTopic.with_articles.where(edition_id: editions).order(:edition_id, :position)
-                                .select("DISTINCT ON (edition_id) edition_id, headline").to_h do |topic|
-          [topic.edition_id, topic.headline]
+        topics = topics_of(editions)
+        lead_articles = lead_articles_of(topics.values.map(&:first))
+        editions.map do |edition|
+          shown = topics.fetch(edition.id, []).first(TOPIC_SIZE)
+          Summary.new(issued_on: edition.issued_on, topics: shown, lead_article: lead_articles[shown.first&.id])
         end
-        editions.map { |edition| Summary.new(issued_on: edition.issued_on, headline: headlines[edition.id]) }
+      end
+
+      def topics_of(editions)
+        EditionTopic.with_articles.where(edition_id: editions).order(:position)
+                    .select(:id, :edition_id, :section, :headline).group_by(&:edition_id)
+      end
+
+      def lead_articles_of(topics)
+        links = EditionArticle.where(edition_topic_id: topics).order(:edition_topic_id, :position)
+                              .select("DISTINCT ON (edition_topic_id) edition_topic_id, article_id")
+        links.preload(article: [:preview, :thumbnail, { entries: :source }])
+             .to_h { |link| [link.edition_topic_id, link.article] }
       end
     end
   end

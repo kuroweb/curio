@@ -336,6 +336,10 @@ export interface components {
       issued_on: string
       /** @description 先頭の話題の見出し。null は話題がない */
       headline: string | null
+      /** @description 先頭の話題から5件まで。紙面の順。空は話題がない */
+      topics: components['schemas']['Article.EditionTopicSummary'][]
+      /** @description 先頭の話題の代表の記事。null は話題がない */
+      lead_article: components['schemas']['Article.Article'] | null
     }
     'Article.EditionTopic': {
       /** Format: int64 */
@@ -349,6 +353,13 @@ export interface components {
       reason: string | null
       /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]
+    }
+    'Article.EditionTopicSummary': {
+      /** Format: int64 */
+      id: number
+      section: components['schemas']['Article.EditionSection']
+      /** @description LLM が書いた見出し */
+      headline: string
     }
     'Article.LatestEdition': {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */

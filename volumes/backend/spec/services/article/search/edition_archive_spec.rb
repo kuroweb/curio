@@ -11,18 +11,52 @@ RSpec.describe Article::Search::EditionArchive do
     end
   end
 
-  it "組み終えた紙面だけを、日付の新しい順に、先頭の話題の見出しとともに返すこと" do
+  def headlines_of(editions)
+    editions.map { |edition| [edition.issued_on, edition.topics.map(&:headline)] }
+  end
+
+  it "組み終えた紙面だけを、日付の新しい順に、話題の見出しとともに返すこと" do
     create_edition(date - 3, "古い日")
     create_edition(date, "先頭", "2番目")
     create_edition(date - 1)
     create_edition(date - 2, status: :failed)
 
-    expect(described_class.call.editions.map(&:to_h))
-      .to eq([{ issued_on: date, headline: "先頭" }, { issued_on: date - 1, headline: nil },
-              { issued_on: date - 3, headline: "古い日" }])
+    editions = described_class.call.editions
+
+    expect(headlines_of(editions)).to eq([[date, %w[先頭 2番目]], [date - 1, []], [date - 3, %w[古い日]]])
+    expect(editions[1].lead_article).to be_nil
   end
 
-  it "先頭の話題の記事が情報源と一緒に消えたら、残った話題の見出しを返すこと" do
+  it "話題を、紙面の順に先頭から5件だけ返すこと" do
+    edition = create_edition(date, *("2".."6"))
+    edition.topics.reverse_each { |topic| topic.update!(position: topic.position + 1) }
+    first = edition.topics.create!(section: "front", position: 1, headline: "1")
+    edition.edition_articles.create!(article: create_article(source), edition_topic: first, position: 1)
+
+    expect(headlines_of(described_class.call.editions)).to eq([[date, %w[1 2 3 4 5]]])
+  end
+
+  it "先頭の話題の、代表の記事を返すこと" do
+    edition = create_edition(date, "先頭", "2番目")
+    lead_topic = edition.topics.first
+    lead_topic.edition_articles.sole.update!(position: 2)
+    lead_article = create_article(source)
+    edition.edition_articles.create!(article: lead_article, edition_topic: lead_topic, position: 1)
+
+    expect(described_class.call.editions.sole.lead_article).to eq(lead_article)
+  end
+
+  it "代表の記事が情報源と一緒に消えたら、同じ話題に残った先頭の記事を返すこと" do
+    edition = create_edition(date, "先頭")
+    article = create_article(create_source(url: "https://example.org/feed"))
+    edition.edition_articles.create!(article:, edition_topic: edition.topics.sole, position: 2)
+
+    Source::Remover.call(source)
+
+    expect(described_class.call.editions.sole.lead_article).to eq(article)
+  end
+
+  it "先頭の話題の記事が情報源と一緒に消えたら、残った話題を先頭として返すこと" do
     edition = create_edition(date, "消える")
     edition_topic = edition.topics.create!(section: "main", position: 2, headline: "残る")
     article = create_article(create_source(url: "https://example.org/feed"))
@@ -30,7 +64,9 @@ RSpec.describe Article::Search::EditionArchive do
 
     Source::Remover.call(source)
 
-    expect(described_class.call.editions.sole.headline).to eq("残る")
+    editions = described_class.call.editions
+    expect(headlines_of(editions)).to eq([[date, %w[残る]]])
+    expect(editions.sole.lead_article).to eq(article)
   end
 
   it "続きを抜けも重なりもなく返し、最後のページでは続きがないとすること" do

@@ -64,11 +64,10 @@ flowchart LR
 
 - 集めた記事を新着順に表示する。50件ずつ、「続きを読み込む」で足す。
 - 言葉、情報源、「未読だけ」で絞り込める。条件は組み合わせられ、URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。
-- 言葉は100文字までで、Enter か「検索」を押すと探す。空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事を出す。
+- [言葉で探す](#言葉で探す)ときは、100文字まで入力できる。
 - 記事の見せ方は、冒頭の文章とサムネイルを出す「画像あり」と、題名、情報源、日付だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
 - 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
 - 続きは、最後に表示した記事の位置から読む。読み進める間に記事が増えても、抜けや重なりが出ないようにするためである。
-
 
 ### あとで読む
 
@@ -178,7 +177,7 @@ flowchart LR
 | API | 役割 |
 | --- | --- |
 | [`GET /api/v1/article/editions/latest`](../../development/api/schema/README.md#get-apiv1articleeditionslatest) | 「今日」で、最新の紙面を読む |
-| [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「紙面一覧」で、紙面の日付、話題の見出し、先頭の話題の代表の記事を50件ずつ読む |
+| [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「紙面一覧」で、紙面の日付、先頭の見出し、話題の先頭5件、先頭の話題の代表の記事を、50件ずつ読む |
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
