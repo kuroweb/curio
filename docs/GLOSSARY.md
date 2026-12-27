@@ -51,7 +51,7 @@
 | 検索用のテキスト | search text | 言葉で探すために、記事の題名、冒頭の文章、取得した応答にあった本文、要点をつなげて変えたもの。画面には出さない。`article_search_texts` に持つ |
 | 記事のページ | article page | 記事の URL が指す、元のページの HTML。curio が読むときの呼び名で、利用者が開くときは「元の記事」と呼ぶ |
 | 記事の画面 | article detail | 記事1件の題名、要点、本文を、curio の中で読む画面 |
-| 画面に出す本文 | displayed body | 記事の画面に出す、[許可したタグと属性だけの HTML](docs/features/article/reader.md#本文の-html)。`body_html` と `page_body_html` のうち、タグを除いた文字の多いほう。LLM に渡す本文とは別に、`article_contents` に持つ |
+| 画面に出す本文 | displayed body | 記事の画面に出す、[許可したタグと属性だけの HTML](features/article/reader.md#本文の-html)。`body_html` と `page_body_html` のうち、タグを除いた文字の多いほう。LLM に渡す本文とは別に、`article_contents` に持つ |
 
 ### 冒頭の文章とサムネイル
 

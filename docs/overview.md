@@ -13,7 +13,7 @@
 
 ## 開発の共通
 
-- [用語集](../GLOSSARY.md)
+- [用語集](GLOSSARY.md)
 - [コンポーネントをまたぐコーディング規約](development/common/coding-conventions.md)
 
 ## backend
