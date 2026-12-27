@@ -74,6 +74,23 @@
 | 200 | The request has succeeded. | **application/json**: [Article.Edition](#articleedition-schema)<br> |
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive
+404 は、その日の紙面に話題がないか、深掘りがないとき
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| issued_on | path |  | Yes | date |
+| topic_id | path |  | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | The request has succeeded. | **application/json**: [Article.DeepDive](#articledeepdive-schema)<br> |
+| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/saved_articles
 #### Parameters
 
@@ -317,6 +334,13 @@
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
 
+#### Article.ArticleDifference Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| article_id | long | topic の articles にある記事の id | Yes |
+| text | string | LLM が書いた、ほかの記事との違い | Yes |
+
 #### Article.ArticleList Schema
 
 | Name | Type | Description | Required |
@@ -330,6 +354,23 @@
 | ---- | ---- | ----------- | -------- |
 | id | long |  | Yes |
 | name | string |  | Yes |
+
+#### Article.DeepDive Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| topic | [Article.EditionTopic](#articleeditiontopic-schema) |  | Yes |
+| what_happened | [ [Article.DeepDiveParagraph](#articledeepdiveparagraph-schema) ] | 何が起きたか。1段落以上ある | Yes |
+| what_changes | [ [Article.DeepDiveParagraph](#articledeepdiveparagraph-schema) ] | 何が変わるか。空は、記事に書かれていない | Yes |
+| who_is_affected | [ [Article.DeepDiveParagraph](#articledeepdiveparagraph-schema) ] | 誰に関係するか。空は、記事に書かれていない | Yes |
+| differences | [ [Article.ArticleDifference](#articlearticledifference-schema) ] | 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない | Yes |
+
+#### Article.DeepDiveParagraph Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| text | string | LLM が書いた文章 | Yes |
+| article_ids | [ long ] | もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた | Yes |
 
 #### Article.Edition Schema
 
@@ -372,6 +413,7 @@ front は一面、main は主な話題、brief は短信
 | headline | string | LLM が書いた見出し | Yes |
 | summary | string or null | LLM が書いた要約。null は短信 | Yes |
 | reason | string or null | LLM が書いた、重要と見た理由。null は短信 | Yes |
+| has_deep_dive | boolean | 深掘りを読めるか。短信はいつも false | Yes |
 | articles | [ [Article.Article](#articlearticle-schema) ] | 話題にまとめた記事。先頭が代表の記事で、1件以上ある | Yes |
 
 #### Article.EditionTopicSummary Schema

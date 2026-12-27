@@ -3,8 +3,7 @@ module Api
     module Article
       class EditionsController < Api::ApplicationController
         include ArticleJson
-
-        ARTICLE_ASSOCIATIONS = [:preview, :thumbnail, { entries: :source }].freeze
+        include TopicJson
 
         def index
           page = ::Article::Search::EditionArchive.call(cursor: params.permit(:cursor)[:cursor])
@@ -30,14 +29,9 @@ module Api
         end
 
         def edition_json(edition)
-          topics = edition.topics.with_articles.preload(edition_articles: { article: ARTICLE_ASSOCIATIONS })
+          topics = edition.topics.with_articles.preload(TOPIC_ASSOCIATIONS)
           edition.as_json(only: "issued_on", methods: %i[previous_issued_on next_issued_on])
                  .merge("topics" => topics.map { |topic| topic_json(topic) })
-        end
-
-        def topic_json(topic)
-          topic.as_json(only: %w[id section headline summary reason])
-               .merge("articles" => topic.edition_articles.map { |link| article_json(link.article) })
         end
       end
     end
