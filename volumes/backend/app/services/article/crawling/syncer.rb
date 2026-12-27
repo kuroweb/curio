@@ -74,8 +74,6 @@ class Article
 
       def read_page
         page = PageFetcher.call(@preview)
-        return fill_body_html(page) if @preview.reread_requested?
-
         add_published_at(page.published_at)
         fill_from(page)
       end
@@ -94,13 +92,6 @@ class Article
           @preview.excerpt ||= excerpt
           assign_image(page) unless @preview.image_url
           PageBodyWriter.new(@preview.article_id).save(page) if page.text
-        end
-      end
-
-      # 冒頭の文章や LLM に渡す本文が変わらないよう、画面に出す本文だけを入れる。
-      def fill_body_html(page)
-        finish_page(last_error: nil, next_page_url: page.next_url) do
-          PageBodyWriter.new(@preview.article_id).fill_html(page)
         end
       end
 
