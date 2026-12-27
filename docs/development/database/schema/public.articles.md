@@ -17,6 +17,7 @@
 | updated_at | timestamp(6) with time zone |  | false |  |  |  |
 | posted_at | timestamp(6) with time zone |  | false | GENERATED ALWAYS AS LEAST(published_at, first_seen_at) STORED |  | 新着順の並びに使う日時。公開日時が不明か、初めて見た日時より後なら、初めて見た日時 |
 | read_at | timestamp(6) with time zone |  | true |  |  | 既読にした日時。reactions の最後の記録と揃える。NULL は未読 |
+| saved_at | timestamp(6) with time zone |  | true |  |  | 「あとで読む」に取っておいた日時。NULL は取っておいていない |
 
 ## Constraints
 
@@ -38,6 +39,7 @@
 | index_articles_on_normalized_url | CREATE UNIQUE INDEX index_articles_on_normalized_url ON public.articles USING btree (normalized_url) |
 | index_articles_on_posted_at_and_id | CREATE INDEX index_articles_on_posted_at_and_id ON public.articles USING btree (posted_at, id) |
 | index_articles_on_posted_at_and_id_unread | CREATE INDEX index_articles_on_posted_at_and_id_unread ON public.articles USING btree (posted_at, id) WHERE (read_at IS NULL) |
+| index_articles_on_saved_at_and_id | CREATE INDEX index_articles_on_saved_at_and_id ON public.articles USING btree (saved_at, id) WHERE (saved_at IS NOT NULL) |
 
 ## Relations
 
