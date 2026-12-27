@@ -25,9 +25,13 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
                                               next_fetch_at: now)
 
     open_sites
-    2.times { described_class.perform_now(preview.id) && open_sites }
+    2.times do
+      described_class.perform_now(preview.id)
+      open_sites
+    end
     expect(preview.reload).to have_attributes(next_fetch_at: nil, last_error: nil)
     expect(ArticleThumbnail.sole.article).to eq(article)
+    expect(ArticleSearchText.containing([Article::SearchText::Normalizer.call("本文")])).to exist
     expect(a_request(:get, article.url)).to have_been_made.once
   end
 
