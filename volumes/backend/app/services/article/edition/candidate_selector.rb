@@ -15,6 +15,11 @@ class Article
         new(...).call
       end
 
+      def initialize(issued_on:, base_time:)
+        @issued_on = issued_on
+        @base_time = base_time
+      end
+
       # 多すぎる日は、1つの情報源で埋まらないよう、情報源ごとに新しいものから順番に取る。
       def call
         ids = ranked_ids
@@ -31,7 +36,8 @@ class Article
 
       def ranked
         order = "PARTITION BY entries.source_id ORDER BY articles.posted_at DESC, articles.id DESC"
-        Article.where(posted_at: PERIOD.ago..).where.not(id: EditionArticle.select(:article_id))
+        used = EditionArticle.joins(:edition).where(editions: { issued_on: ...@issued_on })
+        Article.where(posted_at: (@base_time - PERIOD)..@base_time).where.not(id: used.select(:article_id))
                .joins(:entries).where(DATED_OR_FOUND_LATER)
                .select(:id, :posted_at, "ROW_NUMBER() OVER (#{order}) AS source_rank")
       end

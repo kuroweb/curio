@@ -44,7 +44,7 @@ class Article
       end
 
       def exhausted?
-        calls.where(created_at: Time.current.in_time_zone(::Edition::TIME_ZONE).all_day).count >= DAILY_LIMIT
+        calls.today.count >= DAILY_LIMIT
       end
 
       # 途中で止まっても同じ記事を渡し続けないよう、先に数える。選んだ直後に、情報源と一緒に消された記事は除く。
