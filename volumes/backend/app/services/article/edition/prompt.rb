@@ -52,7 +52,7 @@ class Article
       end
 
       def body_of(article)
-        (article.content&.body || article.preview&.excerpt).to_s.squish.first(BODY_LENGTH)
+        (article.content&.longest_body || article.preview&.excerpt).to_s.squish.first(BODY_LENGTH)
       end
     end
   end

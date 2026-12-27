@@ -2,7 +2,10 @@
 
 import { Title, VisuallyHidden } from '@mantine/core'
 
+import { LinkButton } from '@/components/ui/LinkButton'
+
 import { useArticleActions } from '../hooks/useArticleActions'
+import { deepDivePath } from '../lib/path'
 
 import { ActionErrors } from './ActionErrors'
 import { ArticleEyecatch } from './ArticleEyecatch'
@@ -16,13 +19,14 @@ import type { ChangeArticle } from '../lib/change'
 
 interface Props {
   topic: EditionTopic
+  issuedOn: string
   onChange: ChangeArticle
 }
 
-export function TopicItem({ topic, onChange }: Props) {
+export function TopicItem({ topic, issuedOn, onChange }: Props) {
   const [article, ...others] = topic.articles
   const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
-  const { section, headline, summary, reason } = topic
+  const { section, headline, summary, reason, hasDeepDive } = topic
   const { read } = article
 
   return (
@@ -45,6 +49,17 @@ export function TopicItem({ topic, onChange }: Props) {
               <VisuallyHidden>重要と見た理由: </VisuallyHidden>
               {reason}
             </div>
+          )}
+          {hasDeepDive && (
+            <LinkButton
+              href={deepDivePath(issuedOn, topic.id)}
+              variant='light'
+              size='xs'
+              aria-label={`深掘りを読む: ${headline}`}
+              className={classes.deepDive}
+            >
+              深掘りを読む
+            </LinkButton>
           )}
           {others.length > 0 && (
             <RelatedArticles headline={headline} articles={others} onChange={onChange} />

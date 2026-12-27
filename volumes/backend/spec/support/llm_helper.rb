@@ -67,6 +67,14 @@ module LlmHelper
   def edition_output(front: nil, main: [], briefs: [], dropped: [])
     { front:, main:, briefs:, dropped: }
   end
+
+  def deep_dive_paragraph(*article_ids, **attributes)
+    { text: "段落", article_ids: }.merge(attributes)
+  end
+
+  def deep_dive_output(what_happened: [], what_changes: [], who_is_affected: [], differences: [])
+    { what_happened:, what_changes:, who_is_affected:, differences: }
+  end
 end
 
 RSpec.configure do |config|

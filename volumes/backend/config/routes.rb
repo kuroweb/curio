@@ -10,9 +10,9 @@ Rails.application.routes.draw do
           resource :thumbnail, only: :show
         end
         resources :saved_articles, only: %i[index update destroy], param: :article_id
-        resources :editions, only: %i[index show], param: :issued_on do
-          get :latest, on: :collection
-        end
+        get "editions/latest", to: "editions#latest"
+        get "editions/:issued_on/topics/:topic_id/deep_dive", to: "deep_dives#show"
+        resources :editions, only: %i[index show], param: :issued_on
       end
 
       namespace :feedback do

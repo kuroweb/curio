@@ -3,6 +3,7 @@ import type { ApiQuery, ApiSchema } from '@/lib/api-schema'
 export type Article = ApiSchema<'Article.Article'>
 export type ArticleList = ApiSchema<'Article.ArticleList'>
 export type ArticleQuery = ApiQuery<'ArticleOperations_index'>
+export type DeepDive = ApiSchema<'Article.DeepDive'>
 export type Edition = ApiSchema<'Article.Edition'>
 export type EditionList = ApiSchema<'Article.EditionList'>
 export type EditionQuery = ApiQuery<'EditionOperations_index'>

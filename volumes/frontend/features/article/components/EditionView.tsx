@@ -6,7 +6,7 @@ import { BriefList } from './BriefList'
 import classes from './EditionView.module.css'
 import { TopicItem } from './TopicItem'
 
-import type { EditionTopic } from '../api/types'
+import type { Edition, EditionTopic } from '../api/types'
 import type { ChangeArticle } from '../lib/change'
 
 interface SectionProps {
@@ -27,11 +27,12 @@ function Section({ title, front = false, children }: SectionProps) {
 }
 
 interface Props {
-  topics: EditionTopic[]
+  edition: Edition
   onChange: ChangeArticle
 }
 
-export function EditionView({ topics, onChange }: Props) {
+export function EditionView({ edition, onChange }: Props) {
+  const { issuedOn, topics } = edition
   const inSection = (section: EditionTopic['section']) =>
     topics.filter((topic) => topic.section === section)
   const [front] = inSection('front')
@@ -42,7 +43,7 @@ export function EditionView({ topics, onChange }: Props) {
     <>
       {front && (
         <Section title='一面' front>
-          <TopicItem topic={front} onChange={onChange} />
+          <TopicItem topic={front} issuedOn={issuedOn} onChange={onChange} />
         </Section>
       )}
       {mains.length > 0 && (
@@ -50,7 +51,7 @@ export function EditionView({ topics, onChange }: Props) {
           <ul className={classes.grid}>
             {mains.map((topic) => (
               <li key={topic.id}>
-                <TopicItem topic={topic} onChange={onChange} />
+                <TopicItem topic={topic} issuedOn={issuedOn} onChange={onChange} />
               </li>
             ))}
           </ul>
@@ -58,7 +59,7 @@ export function EditionView({ topics, onChange }: Props) {
       )}
       {briefs.length > 0 && (
         <Section title='その他の話題'>
-          <BriefList topics={briefs} onChange={onChange} />
+          <BriefList topics={briefs} issuedOn={issuedOn} onChange={onChange} />
         </Section>
       )}
     </>

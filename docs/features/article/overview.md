@@ -22,8 +22,8 @@ flowchart LR
     browser -->|"API を呼ぶ"| api
     browser -->|"記事を押して開く"| page
     api -->|"記事を読み、既読と「あとで読む」を記録する"| db
-    worker -->|"紙面、冒頭の文章、本文、サムネイルを保存する"| db
-    worker -->|"Claude Code で候補の記事を渡し、紙面を受け取る"| llm
+    worker -->|"紙面、深掘り、冒頭の文章、本文、サムネイルを保存する"| db
+    worker -->|"Claude Code で記事を渡し、紙面と深掘りを受け取る"| llm
     worker -->|"記事のページと画像を取る"| proxy
     proxy --> page
 ```
@@ -39,6 +39,10 @@ flowchart LR
 - [LLM の呼び出し](edition.md#llm-の呼び出し)
 - [回数の上限](edition.md#回数の上限)
 - [組めないとき](edition.md#組めないとき)
+- [話題のページ](deep-dive.md#話題のページ)
+- [深掘りを書く話題](deep-dive.md#深掘りを書く話題)
+- [深掘りの LLM の呼び出し](deep-dive.md#llm-の呼び出し)
+- [深掘りの回数の上限](deep-dive.md#回数の上限)
 - [すべての記事](#すべての記事)
 - [言葉で探す](#言葉で探す)
 - [あとで読む](#あとで読む)
@@ -105,7 +109,7 @@ flowchart LR
 
 ### キーボードの操作
 
-「今日」、日付ごとの紙面、紙面一覧、「すべての記事」、「あとで読む」で使える。
+「今日」、日付ごとの紙面、話題のページ、紙面一覧、「すべての記事」、「あとで読む」で使える。
 
 | キー | 動き |
 | --- | --- |
@@ -125,6 +129,7 @@ flowchart LR
 | 今日 | `/` | 最新の紙面を読む |
 | 紙面一覧 | `/article/edition` | 組み終えた紙面を、その日の話題とともに日付の新しい順に並べる |
 | 日付ごとの紙面 | `/article/edition/<日付>` | その日の紙面を読む。前後の紙面へ移る |
+| 話題のページ | `/article/edition/<日付>/topic/<話題の ID>` | 話題の[深掘り](deep-dive.md)を読む |
 | すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、未読で絞り込む |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
 
@@ -138,6 +143,7 @@ flowchart LR
     archive["紙面一覧"]
     saved["あとで読む"]
     past["日付ごとの紙面"]
+    topic["話題のページ"]
     page(["元のページ"])
     source(["情報源"])
     new(["情報源の登録"])
@@ -151,6 +157,10 @@ flowchart LR
     archive -->|"紙面"| past
     past -->|"前後の紙面の日付"| past
     past -->|"記事"| page
+    today -->|"深掘りを読む"| topic
+    past -->|"深掘りを読む"| topic
+    topic -->|"その日の紙面"| past
+    topic -->|"記事"| page
     all -->|"記事"| page
     saved -->|"記事"| page
     saved -->|"記事がないとき「すべての記事を見る」"| all
@@ -176,6 +186,7 @@ flowchart LR
 | [`GET /api/v1/article/editions/latest`](../../development/api/schema/README.md#get-apiv1articleeditionslatest) | 「今日」で、最新の紙面を読む |
 | [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「紙面一覧」で、紙面の日付、先頭から最大5件の話題、先頭の話題の代表の記事を、50件ずつ読む |
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
+| [`GET /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_ontopicstopic_iddeep_dive) | 話題のページで、話題とその深掘りを読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/saved_articles`](../../development/api/schema/README.md#get-apiv1articlesaved_articles) | 「あとで読む」で、取っておいた記事を50件ずつ読む |
@@ -195,6 +206,7 @@ flowchart LR
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
+| [`deep_dives`](../../development/database/schema/public.deep_dives.md) | 話題の深掘りの文章と、段落ごとのもとになった記事の ID を持つ。記事の ID は外部キーではない |
 | [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、用途、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、紙面の候補の選び方が読む |
@@ -233,9 +245,14 @@ erDiagram
     bigint edition_topic_id FK
     bigint article_id FK
   }
+  deep_dives {
+    bigint id PK
+    bigint edition_topic_id FK
+  }
   llm_calls {
     bigint id PK
     bigint edition_id FK
+    bigint edition_topic_id FK
   }
   reactions {
     bigint id PK
@@ -258,6 +275,8 @@ erDiagram
   editions ||--o{ edition_articles : "has many"
   editions |o--o{ llm_calls : "has many"
   edition_topics |o--o{ edition_articles : "has many"
+  edition_topics ||--o| deep_dives : "has one"
+  edition_topics |o--o| llm_calls : "has one"
   articles ||--o{ reactions : "has many"
   articles ||--o{ entries : "has many"
   sources ||--o{ entries : "has many"

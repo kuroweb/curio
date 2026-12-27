@@ -81,8 +81,46 @@ model EditionTopic {
   @doc("LLM が書いた、重要と見た理由。null はその他の話題")
   reason: string | null;
 
+  @doc("深掘りを読めるか。その他の話題はいつも false")
+  has_deep_dive: boolean;
+
   @doc("話題にまとめた記事。先頭が代表の記事で、1件以上ある")
   articles: Article[];
+}
+
+@extension("additionalProperties", false)
+model DeepDiveParagraph {
+  @doc("LLM が書いた文章")
+  text: string;
+
+  @doc("もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた")
+  article_ids: int64[];
+}
+
+@extension("additionalProperties", false)
+model ArticleDifference {
+  @doc("topic の articles にある記事の id")
+  article_id: int64;
+
+  @doc("LLM が書いた、ほかの記事との違い")
+  text: string;
+}
+
+@extension("additionalProperties", false)
+model DeepDive {
+  topic: EditionTopic;
+
+  @doc("何が起きたか。1段落以上ある")
+  what_happened: DeepDiveParagraph[];
+
+  @doc("何が変わるか。空は、記事に書かれていない")
+  what_changes: DeepDiveParagraph[];
+
+  @doc("誰に関係するか。空は、記事に書かれていない")
+  who_is_affected: DeepDiveParagraph[];
+
+  @doc("記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない")
+  differences: ArticleDifference[];
 }
 
 @extension("additionalProperties", false)
@@ -217,4 +255,14 @@ interface EditionOperations {
   @doc("404 は、組み終えた紙面がない日付のとき")
   @get
   show(@path issued_on: plainDate): Edition | Common.NotFound;
+}
+
+@tag("Article")
+@route("/api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive")
+interface DeepDiveOperations {
+  @doc("404 は、その日の紙面に話題がないか、深掘りがないとき")
+  @get
+  show(@path issued_on: plainDate, @path topic_id: int64):
+    | DeepDive
+    | Common.NotFound;
 }

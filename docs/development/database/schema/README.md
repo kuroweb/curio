@@ -9,13 +9,14 @@
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
+| [public.deep_dives](public.deep_dives.md) | 7 | 紙面の話題の深掘り。段落は、文章（text）と、もとになった記事の ID（article_ids）の組 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
 | [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
 | [public.editions](public.editions.md) | 5 | 「今日」の1日分の紙面 | BASE TABLE |
 | [public.entries](public.entries.md) | 10 | 情報源への記事の掲載。同じ記事が複数の情報源に載ることがある | BASE TABLE |
 | [public.fetch_histories](public.fetch_histories.md) | 9 | 取得の1回ごとの結果 | BASE TABLE |
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
-| [public.llm_calls](public.llm_calls.md) | 12 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
+| [public.llm_calls](public.llm_calls.md) | 13 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
 | [public.sources](public.sources.md) | 23 | 記事を集める情報源 | BASE TABLE |
@@ -67,6 +68,7 @@ erDiagram
 "public.article_previews" }o--|| "public.articles" : ""
 "public.article_search_texts" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
+"public.deep_dives" }o--|| "public.edition_topics" : ""
 "public.edition_articles" }o--|| "public.articles" : ""
 "public.edition_articles" }o--o| "public.edition_topics" : ""
 "public.edition_articles" }o--|| "public.editions" : ""
@@ -75,6 +77,7 @@ erDiagram
 "public.entries" }o--|| "public.sources" : ""
 "public.fetch_histories" }o--|| "public.sources" : ""
 "public.fetch_results" }o--|| "public.sources" : ""
+"public.llm_calls" }o--o| "public.edition_topics" : ""
 "public.llm_calls" }o--o| "public.editions" : ""
 "public.reactions" }o--|| "public.articles" : ""
 
@@ -92,6 +95,9 @@ erDiagram
 }
 "public.articles" {
   bigint id
+}
+"public.deep_dives" {
+  bigint edition_topic_id FK
 }
 "public.edition_articles" {
   bigint edition_id FK
@@ -117,6 +123,7 @@ erDiagram
 }
 "public.llm_calls" {
   bigint edition_id FK
+  bigint edition_topic_id FK
 }
 "public.reactions" {
   bigint article_id FK

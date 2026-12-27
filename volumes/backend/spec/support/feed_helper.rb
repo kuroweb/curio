@@ -30,6 +30,16 @@ module FeedHelper
     end
   end
 
+  def create_edition_topic(*articles, section: "main", issued_on: Edition.today)
+    edition = Edition.create_with(status: :published).find_or_create_by!(issued_on:)
+    attributes = { section:, position: edition.topics.count + 1, headline: "見出し", summary: "要約", reason: "理由" }
+    edition.topics.create!(attributes).tap do |edition_topic|
+      articles.each.with_index(1) do |article, position|
+        edition.edition_articles.create!(article:, edition_topic:, position:)
+      end
+    end
+  end
+
   # 相手サイトへの最短間隔を待たずに、続けて取得できるようにする。
   def open_sites
     Site.update_all(next_available_at: 1.second.ago, leased_until: nil) # rubocop:disable Rails/SkipsModelValidations
