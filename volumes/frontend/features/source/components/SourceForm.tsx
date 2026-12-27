@@ -188,6 +188,7 @@ export function SourceForm({ source }: { source?: Source }) {
             <NumberInput
               label='ポイントの下限'
               description='このポイント以上の投稿だけを集めます。'
+              placeholder='300'
               required
               allowDecimal={false}
               allowNegative={false}
