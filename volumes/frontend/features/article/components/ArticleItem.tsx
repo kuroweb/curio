@@ -1,6 +1,7 @@
 'use client'
 
 import { useReaction } from '../hooks/useReaction'
+import { articleElementId } from '../lib/elementId'
 
 import { ArticleEyecatch } from './ArticleEyecatch'
 import { ArticleLink } from './ArticleLink'
@@ -17,10 +18,10 @@ interface Props {
 
 export function ArticleItem({ article, onReadChange }: Props) {
   const { error, open, toggle } = useReaction(article, onReadChange)
-  const { id, title, url, read, excerpt } = article
+  const { title, url, read, excerpt } = article
 
   return (
-    <li id={`article-${id}`} tabIndex={-1}>
+    <li id={articleElementId(article)} tabIndex={-1}>
       <div
         className={`relative isolate flex items-start gap-3 py-3 sm:gap-4 ${read ? 'text-(--color-read-content)' : ''}`}
       >

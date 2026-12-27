@@ -47,7 +47,7 @@ class Article
       def candidate(article)
         { id: article.id, title: article.title.first(TITLE_LENGTH),
           sources: article.entries.sort_by(&:id).map { |entry| entry.source.name }.uniq.first(SOURCE_LIMIT),
-          published_at: article.posted_at.in_time_zone(::DailyPick::TIME_ZONE).strftime("%Y-%m-%d %H:%M"),
+          published_at: article.posted_at.in_time_zone(::Edition::TIME_ZONE).strftime("%Y-%m-%d %H:%M"),
           body: body_of(article) }
       end
 

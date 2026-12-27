@@ -28,7 +28,6 @@ class Source
       Entry.where(article_id: ids).delete_all
       [ArticleContent, ArticlePreview, ArticleThumbnail].each { |model| model.where(article_id: ids).delete_all }
       Reaction.where(article_id: ids).delete_all
-      DailyPick.where(article_id: ids).delete_all
       EditionArticle.where(article_id: ids).delete_all
       Article.where(id: ids).delete_all
     end

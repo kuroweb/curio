@@ -1,6 +1,6 @@
 RSpec.describe Article::Edition::Publisher do
   let(:source) { create_source }
-  let(:edition) { Edition.create!(issued_on: DailyPick.today, status: :composing) }
+  let(:edition) { Edition.create!(issued_on: Edition.today, status: :composing) }
 
   def selection(*articles, omitted_ids: [])
     Article::Edition::CandidateSelector::Selection.new(articles:, omitted_ids:)

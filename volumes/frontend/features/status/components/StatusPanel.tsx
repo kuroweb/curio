@@ -2,16 +2,23 @@
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatDay } from '@/lib/format'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchStatus } from '../api/status'
 
-import type { Status } from '../api/types'
+import type { EditionStatus, Status } from '../api/types'
 
 const REFRESH_INTERVAL_MS = 10_000
 // worker は1分ごとに記録するので、2回続けて遅れたら止まっているとみなす。
 const WORKER_TIMEOUT_MS = 180_000
+
+const EDITION_STATES: Record<EditionStatus, { state: string; healthy: boolean }> = {
+  composing: { state: '組んでいます', healthy: true },
+  published: { state: '組み終えました', healthy: true },
+  not_configured: { state: 'Claude のトークンが設定されていません', healthy: false },
+  failed: { state: '組めませんでした', healthy: false },
+}
 
 interface Item {
   name: string
@@ -43,6 +50,18 @@ function workerItem({ database, workerLastProcessedAt }: Status, checkedAt: numb
   }
 }
 
+function editionItem({ database, latestEdition }: Status): Item {
+  const name = '紙面'
+  if (database === 'unavailable') return { name, state: '確認できません', healthy: false }
+  if (!latestEdition) return { name, state: 'まだ組んでいません', healthy: true }
+
+  return {
+    name,
+    ...EDITION_STATES[latestEdition.status],
+    detail: `${formatDay(latestEdition.issuedOn)}の紙面`,
+  }
+}
+
 export function StatusPanel() {
   const { data, error, refresh } = usePolledData(loadStatus, REFRESH_INTERVAL_MS)
 
@@ -53,7 +72,11 @@ export function StatusPanel() {
 
   return (
     <dl className='divide-y divide-base-300 border-y border-base-300'>
-      {[databaseItem(data.status), workerItem(data.status, data.checkedAt)].map((item) => (
+      {[
+        databaseItem(data.status),
+        workerItem(data.status, data.checkedAt),
+        editionItem(data.status),
+      ].map((item) => (
         <div
           key={item.name}
           className='flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6'

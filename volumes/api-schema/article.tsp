@@ -48,15 +48,6 @@ model ArticleList {
   next_cursor: string | null;
 }
 
-@doc("waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した")
-enum EditionStatus {
-  waiting,
-  composing,
-  published,
-  not_configured,
-  failed,
-}
-
 @doc("front は一面、main は主な話題、brief は短信")
 enum EditionSection {
   front,
@@ -84,31 +75,41 @@ model EditionTopic {
 
 @extension("additionalProperties", false)
 model Edition {
-  @doc("LLM に渡した候補の件数")
-  candidate_count: int32;
+  @doc("紙面の日付。日本時間")
+  issued_on: plainDate;
 
-  @doc("候補が多すぎて、LLM に渡さなかった記事の件数")
-  omitted_count: int32;
+  @doc("1つ前の紙面の日付。紙面のない日は飛ばす。null は前の紙面がない")
+  previous_issued_on: plainDate | null;
+
+  @doc("1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない")
+  next_issued_on: plainDate | null;
 
   @doc("載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順")
   topics: EditionTopic[];
-
-  @doc("候補のうち、載せなかった記事")
-  dropped_articles: Article[];
 }
 
 @extension("additionalProperties", false)
-model DailyPick {
-  @doc("日本時間の今日の日付")
-  date: plainDate;
-
-  @doc("今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す")
-  articles: Article[];
-
-  edition_status: EditionStatus;
-
-  @doc("今日の紙面。null は、edition_status が published でない")
+model LatestEdition {
+  @doc("組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない")
   edition: Edition | null;
+}
+
+@extension("additionalProperties", false)
+model EditionSummary {
+  @doc("紙面の日付。日本時間")
+  issued_on: plainDate;
+
+  @doc("先頭の話題の見出し。null は話題がない")
+  headline: string | null;
+}
+
+@extension("additionalProperties", false)
+model EditionList {
+  @doc("組み終えた紙面。issued_on の新しい順。50件まで")
+  editions: EditionSummary[];
+
+  @doc("続きを読むときに cursor に渡す値。null は続きがない")
+  next_cursor: string | null;
 }
 
 @tag("Article")
@@ -144,8 +145,20 @@ interface ThumbnailOperations {
 }
 
 @tag("Article")
-@route("/api/v1/article/daily_pick")
-interface DailyPickOperations {
+@route("/api/v1/article/editions")
+interface EditionOperations {
   @get
-  show(): DailyPick;
+  index(
+    @doc("前の応答の next_cursor。省略すると先頭から返す")
+    @query
+    cursor?: string,
+  ): EditionList | Common.BadRequest;
+
+  @route("/latest")
+  @get
+  latest(): LatestEdition;
+
+  @doc("404 は、組み終えた紙面がない日付のとき")
+  @get
+  show(@path issued_on: plainDate): Edition | Common.NotFound;
 }

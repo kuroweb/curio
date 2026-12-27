@@ -35,12 +35,12 @@ export function topic(
   }
 }
 
-export function edition(attributes: Partial<Edition> = {}): Edition {
+export function edition(topics: EditionTopic[], attributes: Partial<Edition> = {}): Edition {
   return {
-    candidate_count: 3,
-    omitted_count: 0,
-    topics: [],
-    dropped_articles: [],
+    issued_on: '2026-01-02',
+    previous_issued_on: null,
+    next_issued_on: null,
+    topics,
     ...attributes,
   }
 }

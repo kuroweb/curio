@@ -12,6 +12,19 @@ export function formatDate(value: string): string {
   })
 }
 
+export function formatDay(date: string): string {
+  // サーバーとブラウザのタイムゾーンが違っても、同じ表示にする。
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
+  const sameYear = date.slice(0, 4) === today.slice(0, 4)
+  return new Date(date).toLocaleDateString('ja-JP', {
+    timeZone: 'UTC',
+    ...(!sameYear && { year: 'numeric' }),
+    month: 'long',
+    day: 'numeric',
+    weekday: 'short',
+  })
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : '通信に失敗しました'
 }

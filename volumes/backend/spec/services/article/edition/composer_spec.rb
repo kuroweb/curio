@@ -120,7 +120,7 @@ RSpec.describe Article::Edition::Composer do
 
   it "あきらめた日の記事を、次の紙面の候補にすること" do
     article = add_article
-    Edition.create!(issued_on: DailyPick.today, status: :failed)
+    Edition.create!(issued_on: Edition.today, status: :failed)
     travel_to(morning + 1.day)
     stub_llm(llm_result(edition_output(dropped: [article.id])))
 
@@ -131,7 +131,7 @@ RSpec.describe Article::Edition::Composer do
 
   it "呼び出しの途中なら待ち、途中で止まったまま10分が過ぎたら組み直すこと" do
     article = add_article
-    running = Edition.create!(issued_on: DailyPick.today, status: :composing)
+    running = Edition.create!(issued_on: Edition.today, status: :composing)
     running.llm_calls.create!(model: "a", prompt_version: "a")
     stub_llm(llm_result(edition_output(dropped: [article.id])))
 
@@ -151,6 +151,16 @@ RSpec.describe Article::Edition::Composer do
 
     expect { described_class.call }.to raise_error(NoMethodError)
     expect(LlmCall.sole).to have_attributes(error: /想定外/, finished_at: Time.current)
+  end
+
+  it "その日をあきらめたときに、error のログを1回だけ出すこと", :json_log do
+    add_article
+    stub_llm(llm_error(429, "rate_limit_error"))
+
+    lines = capture_json_log { 4.times { described_class.call } }
+
+    expect(lines.pluck(:level)).to eq(%w[warn warn warn error])
+    expect(lines.last[:msg]).to include("2026-01-02 の紙面をあきらめました")
   end
 
   it "ログに、記事の本文とトークンを出さないこと", :json_log do

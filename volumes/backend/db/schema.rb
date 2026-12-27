@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -363,7 +363,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   add_foreign_key "article_contents", "articles"
   add_foreign_key "article_previews", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
-  add_foreign_key "daily_picks", "articles"
+  add_foreign_key "daily_picks", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "edition_topics"
   add_foreign_key "edition_articles", "editions"

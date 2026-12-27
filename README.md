@@ -1,7 +1,7 @@
 # curio
 
 自分が興味のある情報を集めて選別する、開発者本人だけが使うキュレーションサービス。
-いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「今日」と「すべての記事」の画面で読める。LLM を設定すると、「今日」は重要度で組んだ新聞のような紙面になる。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
+いまは、画面で登録した情報源の RSS と Atom を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「すべての記事」の画面で読める。「今日」には、LLM が重要度で組んだ、新聞のような紙面を出す。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
 
 ## 起動する
 
@@ -16,7 +16,7 @@ just prepare
 `just prepare` は、DB を作ってから全体を起動する。2回目からは `just up` で起動する。
 画面が開くまで数秒かかることがある。
 http://localhost:8480 を開くと、「今日」の画面が出る。情報源がまだなければ、登録の画面へ案内する。
-「稼働状況」の画面（http://localhost:8480/status）で、DB に接続できるかと、worker が動いているかを確かめられる。
+「稼働状況」の画面（http://localhost:8480/status）で、DB に接続できるか、worker が動いているか、紙面を組めたかを確かめられる。
 起動した直後の worker は「まだ処理していません」と表示される。
 
 | やること | コマンド |
@@ -54,7 +54,7 @@ docker compose up -d
 
 ## LLM を設定する
 
-「今日」の[紙面](docs/features/article/edition.md)は、LLM が組む。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても動き、「今日」は新着順になる。
+「今日」の[紙面](docs/features/article/edition.md)は、LLM が組む。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても「すべての記事」は読めるが、紙面は組まない。
 
 1. Claude Code を入れた手元の端末で `claude setup-token` を実行し、ブラウザで許可して、表示されたトークンを控える。有効期間は1年なので、切れる前に発行し直す
 2. `.env` に次の変数を書く
@@ -72,7 +72,7 @@ docker compose up -d
 ## 使う
 
 1. http://localhost:8480/source で、RSS か Atom の URL を[情報源](docs/features/source/overview.md)として登録する。1分以内に最初の取得が始まる
-2. http://localhost:8480 の「今日」で、その日に読む分の[記事](docs/features/article/overview.md)を読む。残りは「すべての記事」にある
+2. http://localhost:8480 の「今日」で、最新の[紙面](docs/features/article/edition.md)を読む。集めた[記事](docs/features/article/overview.md)は、すべて「すべての記事」にある
 
 ## 構成
 
