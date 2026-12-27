@@ -1,6 +1,6 @@
 .body {
-  font-size: 1.0625rem;
-  line-height: 1.9;
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.8;
   overflow-wrap: anywhere;
 
   > * {
@@ -36,7 +36,7 @@
   h4,
   h5,
   h6 {
-    font-size: 1.0625rem;
+    font-size: 1em;
   }
 
   ul,
