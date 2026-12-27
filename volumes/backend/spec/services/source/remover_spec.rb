@@ -7,6 +7,7 @@ RSpec.describe Source::Remover do
     ArticleContent.create!(article:, body: "本文")
     ArticlePreview.create!(article:)
     ArticleThumbnail.create!(article:, image: "a")
+    ArticleDigest.create!(article:)
     Article::SearchText::Writer.call(article)
     Feedback::Reaction::Writer.call(article_id: article.id, kind: "opened")
     edition = Edition.create!(issued_on: Edition.today, status: :published)
@@ -17,7 +18,7 @@ RSpec.describe Source::Remover do
     described_class.call(source)
 
     expect([Source, Entry, Article, ArticleContent, ArticlePreview, ArticleThumbnail,
-            ArticleSearchText, Reaction, EditionArticle, FetchResult, FetchHistory].map(&:count))
+            ArticleSearchText, ArticleDigest, Reaction, EditionArticle, FetchResult, FetchHistory].map(&:count))
       .to all(eq(0))
   end
 

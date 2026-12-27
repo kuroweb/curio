@@ -28,7 +28,7 @@ class Article
       private
 
       def first_page(articles)
-        articles.newest_first.preload(:preview, :thumbnail, entries: :source).limit(PAGE_SIZE + 1).to_a
+        articles.newest_first.preload(:preview, :digest, :thumbnail, entries: :source).limit(PAGE_SIZE + 1).to_a
       end
 
       # 索引は、言葉を含む記事をすべて読むので、多くの記事が含む言葉では遅い。先に新しい記事だけを順に調べる。

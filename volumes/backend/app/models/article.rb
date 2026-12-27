@@ -3,6 +3,7 @@ class Article < ApplicationRecord
 
   has_one :content, class_name: "ArticleContent", dependent: :restrict_with_exception
   has_one :preview, class_name: "ArticlePreview", dependent: :restrict_with_exception
+  has_one :digest, class_name: "ArticleDigest", dependent: :restrict_with_exception
   has_one :thumbnail, -> { select(:id, :article_id) }, class_name: "ArticleThumbnail",
                                                        inverse_of: :article,
                                                        dependent: :restrict_with_exception

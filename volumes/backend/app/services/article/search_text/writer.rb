@@ -20,8 +20,9 @@ class Article
       private
 
       def source_text
-        Article.where(id: @article.id).left_joins(:preview, :content)
-               .pick("articles.title", "article_previews.excerpt", "article_contents.body").compact.join("\n")
+        Article.where(id: @article.id).left_joins(:preview, :content, :digest)
+               .pick("articles.title", "article_previews.excerpt", "article_contents.body", "article_digests.title",
+                     "article_digests.summary").compact.join("\n")
       end
     end
   end
