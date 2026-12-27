@@ -24,7 +24,7 @@ interface Props {
 
 function stateBadge(source: Source): { label: string; color: string } {
   if (!source.enabled) return { label: '休止中', color: 'gray' }
-  if (source.fetching) return { label: '取得中', color: 'blue' }
+  if (source.fetching) return { label: '取得中', color: 'gray' }
   if (source.lastError !== null) return { label: '失敗', color: 'red' }
   if (source.lastSucceededAt === null) return { label: '未取得', color: 'gray' }
   return { label: '正常', color: 'green' }
