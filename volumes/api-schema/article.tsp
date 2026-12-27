@@ -7,12 +7,17 @@ using OpenAPI;
 
 namespace Curio.Article;
 
+@doc("記事を載せた情報源")
 @extension("additionalProperties", false)
 model ArticleSource {
+  @doc("情報源の ID。記事の一覧の source_id に渡せる")
   id: int64;
+
+  @doc("利用者が付けた名前")
   name: string;
 }
 
+@doc("LLM が書いた要点と、日本語に訳した題名")
 @extension("additionalProperties", false)
 model ArticleDigest {
   @doc("日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名")
@@ -34,23 +39,30 @@ enum ArticleKind {
   tool,
 }
 
+@doc("記事が何についてのものかを表す分野")
 @extension("additionalProperties", false)
 model Field {
+  @doc("分野の ID。記事の一覧の field_id に渡せる")
   id: int64;
+
+  @doc("LLM が最初に書いたとおりの名前")
   name: string;
 }
 
+@doc("記事の絞り込みに使う分野")
 @extension("additionalProperties", false)
 model FieldList {
   @doc("公開から30日以内の記事に付いた分野。名前の順")
   fields: Field[];
 }
 
+@doc("同じ URL の掲載を1つに束ねた記事")
 @extension("additionalProperties", false)
 model Article {
+  @doc("記事の ID。既読、「あとで読む」、サムネイルの API に渡す")
   id: int64;
 
-  @doc("元の題名")
+  @doc("元の題名。最後に取得したときのもの")
   title: string;
 
   @doc("元のページの URL。null は URL のない記事")
@@ -77,6 +89,7 @@ model Article {
   @doc("新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時")
   posted_at: offsetDateTime;
 
+  @doc("最後の反応が opened か read か。反応がなければ false")
   read: boolean;
 
   @doc("「あとで読む」に取っておいているか。既読とは関係しない")
@@ -86,6 +99,7 @@ model Article {
   sources: ArticleSource[];
 }
 
+@doc("条件に合う記事の、1回分")
 @extension("additionalProperties", false)
 model ArticleList {
   @doc("posted_at の新しい順。50件まで")
@@ -95,6 +109,7 @@ model ArticleList {
   next_cursor: string | null;
 }
 
+@doc("「あとで読む」に取っておいた記事の、1回分")
 @extension("additionalProperties", false)
 model SavedArticleList {
   @doc("取っておいた日時の新しい順。50件まで")
@@ -111,9 +126,12 @@ enum EditionSection {
   brief,
 }
 
+@doc("紙面に載せた話題。同じ出来事や連載の記事を1つにまとめる")
 @extension("additionalProperties", false)
 model EditionTopic {
+  @doc("話題の ID。深掘りの API の topic_id に渡す")
   id: int64;
+
   section: EditionSection;
 
   @doc("LLM が書いた見出し")
@@ -132,6 +150,7 @@ model EditionTopic {
   articles: Article[];
 }
 
+@doc("深掘りの1段落")
 @extension("additionalProperties", false)
 model DeepDiveParagraph {
   @doc("LLM が書いた文章")
@@ -141,6 +160,7 @@ model DeepDiveParagraph {
   article_ids: int64[];
 }
 
+@doc("話題の記事のうち、1つの記事だけに書いてあることや、結論の違い")
 @extension("additionalProperties", false)
 model ArticleDifference {
   @doc("topic の articles にある記事の id")
@@ -150,6 +170,7 @@ model ArticleDifference {
   text: string;
 }
 
+@doc("話題の記事を LLM が読み比べて書いた深掘り")
 @extension("additionalProperties", false)
 model DeepDive {
   topic: EditionTopic;
@@ -167,6 +188,7 @@ model DeepDive {
   differences: ArticleDifference[];
 }
 
+@doc("1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む")
 @extension("additionalProperties", false)
 model Edition {
   @doc("紙面の日付。日本時間")
@@ -182,21 +204,26 @@ model Edition {
   topics: EditionTopic[];
 }
 
+@doc("最新の紙面")
 @extension("additionalProperties", false)
 model LatestEdition {
   @doc("組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない")
   edition: Edition | null;
 }
 
+@doc("話題のうち、見出しまでの項目")
 @extension("additionalProperties", false)
 model EditionTopicSummary {
+  @doc("話題の ID。深掘りの API の topic_id に渡す")
   id: int64;
+
   section: EditionSection;
 
   @doc("LLM が書いた見出し")
   headline: string;
 }
 
+@doc("紙面のうち、日付と先頭の話題")
 @extension("additionalProperties", false)
 model EditionSummary {
   @doc("紙面の日付。日本時間")
@@ -209,6 +236,7 @@ model EditionSummary {
   lead_article: Article | null;
 }
 
+@doc("組み終えた紙面の、1回分")
 @extension("additionalProperties", false)
 model EditionList {
   @doc("組み終えた紙面。issued_on の新しい順。50件まで")
@@ -221,6 +249,8 @@ model EditionList {
 @tag("Article")
 @route("/api/v1/article/articles")
 interface ArticleOperations {
+  @doc("集めた記事を新着順に返す。条件を組み合わせると、すべてに当てはまる記事に絞る")
+  @returnsDoc("条件に合う記事")
   @get
   index(
     @doc("この情報源に載った記事に絞る")
@@ -239,7 +269,7 @@ interface ArticleOperations {
     @query
     unread?: boolean = false,
 
-    @doc("空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない")
+    @doc("空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない")
     @maxLength(100)
     @query
     query?: string,
@@ -247,12 +277,16 @@ interface ArticleOperations {
     @doc("前の応答の next_cursor。省略すると先頭から返す")
     @query
     cursor?: string,
-  ): ArticleList | Common.BadRequest;
+  ):
+    | ArticleList
+    | Common.BadRequest<"query が100文字を超えるか、ほかの条件か cursor の値が正しくない">;
 }
 
 @tag("Article")
 @route("/api/v1/article/fields")
 interface FieldOperations {
+  @doc("記事の絞り込みに使う分野をすべて返す")
+  @returnsDoc("公開から30日以内の記事に付いた分野")
   @get
   index(): FieldList;
 }
@@ -260,68 +294,103 @@ interface FieldOperations {
 @tag("Article")
 @route("/api/v1/article/articles/{article_id}/thumbnail")
 interface ThumbnailOperations {
-  @doc("幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき")
+  @doc("記事のサムネイルを返す。ブラウザに1日キャッシュさせる")
+  @returnsDoc("幅352、高さ198ピクセルの WebP の画像")
   @get
-  show(@path article_id: int64):
+  show(
+    @doc("サムネイルを読む記事の ID")
+    @path
+    article_id: int64,
+  ):
     | {
         @header contentType: "image/webp";
         @body body: bytes;
       }
-    | Common.NotFound;
+    | Common.NotFound<"記事がないか、記事の thumbnail_url が null">;
 }
 
 @tag("Article")
 @route("/api/v1/article/saved_articles")
 interface SavedArticleOperations {
+  @doc("「あとで読む」に取っておいた記事を、取っておいた日時の新しい順に返す")
+  @returnsDoc("取っておいた記事")
   @get
   index(
     @doc("前の応答の next_cursor。省略すると先頭から返す")
     @query
     cursor?: string,
-  ): SavedArticleList | Common.BadRequest;
+  ): SavedArticleList | Common.BadRequest<"cursor の値が正しくない">;
 
-  @doc("取っておく。取っておいた記事なら何も変えず、並びも変わらない")
+  @doc("記事を「あとで読む」に取っておく。取っておいた記事なら何も変えず、並びも変わらない")
+  @returnsDoc("取っておいた")
   @put
-  update(@path article_id: int64):
+  update(
+    @doc("取っておく記事の ID")
+    @path
+    article_id: int64,
+  ):
     | {
         @statusCode _: 204;
       }
-    | Common.NotFound;
+    | Common.NotFound<"記事がない">;
 
-  @doc("外す。取っておいていない記事なら何も変えない")
+  @doc("記事を「あとで読む」から外す。取っておいていない記事なら何も変えない")
+  @returnsDoc("外した")
   @delete
-  delete(@path article_id: int64):
+  delete(
+    @doc("外す記事の ID")
+    @path
+    article_id: int64,
+  ):
     | {
         @statusCode _: 204;
       }
-    | Common.NotFound;
+    | Common.NotFound<"記事がない">;
 }
 
 @tag("Article")
 @route("/api/v1/article/editions")
 interface EditionOperations {
+  @doc("組み終えた紙面を、日付の新しい順に返す")
+  @returnsDoc("組み終えた紙面")
   @get
   index(
     @doc("前の応答の next_cursor。省略すると先頭から返す")
     @query
     cursor?: string,
-  ): EditionList | Common.BadRequest;
+  ): EditionList | Common.BadRequest<"cursor の値が正しくない">;
 
+  @doc("組み終えた紙面のうち、最も新しいものを返す。今日の紙面がまだなければ、それより前の日のもの")
+  @returnsDoc("最新の紙面")
   @route("/latest")
   @get
   latest(): LatestEdition;
 
-  @doc("404 は、組み終えた紙面がない日付のとき")
+  @doc("指定した日付の紙面を返す")
+  @returnsDoc("その日の紙面")
   @get
-  show(@path issued_on: plainDate): Edition | Common.NotFound;
+  show(
+    @doc("紙面の日付。日本時間")
+    @path
+    issued_on: plainDate,
+  ): Edition | Common.NotFound<"その日に組み終えた紙面がない">;
 }
 
 @tag("Article")
 @route("/api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive")
 interface DeepDiveOperations {
-  @doc("404 は、その日の紙面に話題がないか、深掘りがないとき")
+  @doc("話題と、その深掘りを返す")
+  @returnsDoc("話題の深掘り")
   @get
-  show(@path issued_on: plainDate, @path topic_id: int64):
+  show(
+    @doc("紙面の日付。日本時間")
+    @path
+    issued_on: plainDate,
+
+    @doc("その日の紙面に載せた話題の ID")
+    @path
+    topic_id: int64,
+  ):
     | DeepDive
-    | Common.NotFound;
+    | Common.NotFound<"その日の紙面に話題がないか、話題に深掘りがない">;
 }

@@ -8,7 +8,6 @@ import Link from 'next/link'
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LoadMore } from '@/components/ui/LoadMore'
 import { Notice } from '@/components/ui/Notice'
-import { formatDay } from '@/lib/format'
 import { useCursorPages } from '@/lib/useCursorPages'
 
 import { fetchEditions } from '../api/editions'
@@ -20,6 +19,7 @@ import { ArticleEyecatch } from './ArticleEyecatch'
 import linkClasses from './ArticleLink.module.css'
 import { ArticleListSkeleton } from './ArticleListSkeleton'
 import classes from './EditionArchive.module.css'
+import { EditionDate } from './EditionDate'
 import { ReadingKeys } from './ReadingKeys'
 
 import type { EditionSummary } from '../api/types'
@@ -36,9 +36,9 @@ function EditionRow({ edition }: { edition: EditionSummary }) {
 
   return (
     <li id={editionElementId(edition)} tabIndex={-1} data-reading-item className={classes.row}>
-      <time id={`${id}-date`} dateTime={issuedOn} className={classes.date}>
-        {formatDay(issuedOn)}
-      </time>
+      <div className={classes.date}>
+        <EditionDate id={`${id}-date`} issuedOn={issuedOn} />
+      </div>
       <div className={classes.lead} data-empty={lead === undefined || undefined}>
         <Link
           id={`${id}-link`}

@@ -1,0 +1,19 @@
+.origin {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+}
+
+.sources {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.date {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}

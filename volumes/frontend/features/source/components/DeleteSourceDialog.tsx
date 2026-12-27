@@ -105,7 +105,7 @@ function DeletionConfirmation({
           <Stack gap='xs'>
             <Text size='sm'>
               この情報源だけから集めた記事 <strong>{preview.deletedArticleCount}件</strong>{' '}
-              も消えます。元には戻せません。
+              も消えます。
             </Text>
             {preview.deletedSavedArticleCount > 0 && (
               <Text size='sm'>
@@ -118,7 +118,12 @@ function DeletionConfirmation({
                 ほかの情報源にも載った記事 {preview.keptArticleCount}件は残ります。
               </Text>
             )}
-            <Text size='sm'>記事を残したいときは、削除せずに休止してください。</Text>
+            <Text size='sm' fw={600} c='var(--mantine-color-error)'>
+              削除すると、元には戻せません。
+            </Text>
+            <Text size='sm' c='dimmed'>
+              記事を残したいときは、削除せずに休止してください。
+            </Text>
           </Stack>
         )}
       </div>

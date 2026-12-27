@@ -1,0 +1,10 @@
+.summary {
+  max-width: 46em;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+
+  &[data-lead] {
+    font-size: var(--mantine-font-size-md);
+  }
+}
