@@ -7,11 +7,12 @@ RSpec.describe Article::ReadingAid::RunJob do
     allow(Article::ReadingAid::Runner).to receive(:call)
   end
 
-  it "種類と記事が違っても、同時に1つだけ動かすこと" do
-    keys = [1, 2].map { |id| described_class.new(id).concurrency_key }
+  it "話題の深掘りと合わせて同時に1つだけ、並んでいる深掘りより先に動かすこと" do
+    jobs = [described_class.new(1), described_class.new(2), Article::DeepDive::ComposeJob.new(1)]
 
-    expect(keys.uniq.size).to eq(1)
-    expect(described_class.concurrency_limit).to eq(1)
+    expect(jobs.map(&:concurrency_key).uniq.size).to eq(1)
+    expect(jobs.map(&:concurrency_limit)).to all(eq(1))
+    expect(jobs.first.priority.to_i).to be < jobs.last.priority.to_i
   end
 
   it "朝6時を過ぎて、その日の紙面が決まっていなければ、1分後に積み直すこと" do
