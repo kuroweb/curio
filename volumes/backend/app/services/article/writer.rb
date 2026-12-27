@@ -37,7 +37,9 @@ class Article
     end
 
     def update_article(article, item)
-      article.update!(title: item.title, published_at: item.published_at || article.published_at)
+      # はてなブックマークのように、公開日時ではなく、載せた日時を示す情報源がある。
+      published_at = article.entries.minimum(:published_at) || article.published_at
+      article.update!(title: item.title, published_at:)
       Preview::Writer.call(article, body: item.body, image_url: item.image_url)
       save_content(article, item.body) if item.body
       SearchText::Writer.call(article)

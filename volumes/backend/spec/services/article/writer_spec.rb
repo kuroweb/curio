@@ -29,6 +29,31 @@ RSpec.describe Article::Writer do
     expect(Entry.sole).to have_attributes(title: "新しい題名", first_seen_at: seen_at)
   end
 
+  it "情報源ごとに公開日時が違うとき、取得の順によらず、いちばん早い日時を記事の公開日時にすること" do
+    other = create_source(url: "https://example.org/feed")
+    early = item(published_at: seen_at - 2.days)
+    late = item(published_at: seen_at - 1.day)
+
+    [[source, late], [other, early], [source, late]].each do |from, found|
+      described_class.call(from, [found], seen_at:)
+    end
+
+    expect(Article.sole.published_at).to eq(early.published_at)
+    expect(Entry.pluck(:published_at)).to contain_exactly(early.published_at, late.published_at)
+  end
+
+  it "情報源が公開日時を遅い日時に訂正したら、記事の公開日時も訂正すること" do
+    [2.days, 1.day].each { |age| described_class.call(source, [item(published_at: seen_at - age)], seen_at:) }
+
+    expect(Article.sole.published_at).to eq(seen_at - 1.day)
+  end
+
+  it "情報源が公開日時を示さなくなっても、記事の公開日時を消さないこと" do
+    [seen_at - 1.day, nil].each { |published_at| described_class.call(source, [item(published_at:)], seen_at:) }
+
+    expect(Article.sole.published_at).to eq(seen_at - 1.day)
+  end
+
   it "記事のページの本文を、RSS の本文で書き換えないこと" do
     described_class.call(source, [item], seen_at:)
     ArticleContent.sole.update!(page_body: "ページの本文")
