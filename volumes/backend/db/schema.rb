@@ -82,6 +82,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
     t.index ["saved_at", "id"], name: "index_articles_on_saved_at_and_id", where: "(saved_at IS NOT NULL)"
   end
 
+  create_table "deep_dives", comment: "紙面の話題の深掘り。段落は、文章（text）と、もとになった記事の ID（article_ids）の組", force: :cascade do |t|
+    t.bigint "edition_topic_id", null: false, comment: "深掘りした話題"
+    t.jsonb "what_happened", null: false, comment: "LLM が書いた、何が起きたか。段落の配列"
+    t.jsonb "what_changes", null: false, comment: "LLM が書いた、何が変わるか。段落の配列。空は、記事に書かれていない"
+    t.jsonb "who_is_affected", null: false, comment: "LLM が書いた、誰に関係するか。段落の配列。空は、記事に書かれていない"
+    t.jsonb "differences", null: false, comment: "LLM が書いた、記事ごとの違い。記事の ID（article_id）と文章（text）の組の配列。空は、比べる記事がないか、違いがない"
+    t.datetime "created_at", null: false
+    t.index ["edition_topic_id"], name: "index_deep_dives_on_edition_topic_id", unique: true
+  end
+
   create_table "edition_articles", comment: "紙面の候補にした記事", force: :cascade do |t|
     t.bigint "edition_id", null: false, comment: "候補にした紙面"
     t.bigint "article_id", null: false, comment: "候補の記事"
@@ -165,7 +175,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り"
+    t.bigint "edition_topic_id", comment: "深掘りしようとした話題。NULL は深掘りではない"
     t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
+    t.index ["edition_topic_id"], name: "index_llm_calls_on_edition_topic_id", unique: true
     t.check_constraint "purpose::text <> 'edition'::text OR edition_id IS NOT NULL", name: "llm_calls_edition_id_required_for_edition"
   end
 
@@ -384,6 +396,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
   add_foreign_key "article_previews", "articles", on_delete: :cascade
   add_foreign_key "article_search_texts", "articles", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
+  add_foreign_key "deep_dives", "edition_topics"
   add_foreign_key "edition_articles", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "edition_topics"
   add_foreign_key "edition_articles", "editions"
@@ -392,6 +405,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
   add_foreign_key "entries", "sources"
   add_foreign_key "fetch_histories", "sources"
   add_foreign_key "fetch_results", "sources"
+  add_foreign_key "llm_calls", "edition_topics"
   add_foreign_key "llm_calls", "editions"
   add_foreign_key "reactions", "articles"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

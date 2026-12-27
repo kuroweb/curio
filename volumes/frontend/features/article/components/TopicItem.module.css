@@ -39,6 +39,13 @@
   }
 }
 
+/* 話題の全体に広げたリンクより手前に出す。 */
+.deepDive {
+  position: relative;
+  z-index: 2;
+  justify-self: start;
+}
+
 .front {
   grid-template-areas:
     'eyecatch'

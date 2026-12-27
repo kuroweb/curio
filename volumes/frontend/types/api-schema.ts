@@ -86,6 +86,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 404 は、その日の紙面に話題がないか、深掘りがないとき */
+    get: operations['DeepDiveOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/saved_articles': {
     parameters: {
       query?: never
@@ -290,6 +307,15 @@ export interface components {
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
     }
+    'Article.ArticleDifference': {
+      /**
+       * Format: int64
+       * @description topic の articles にある記事の id
+       */
+      article_id: number
+      /** @description LLM が書いた、ほかの記事との違い */
+      text: string
+    }
     'Article.ArticleDigest': {
       /** @description 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名 */
       title: string | null
@@ -306,6 +332,23 @@ export interface components {
       /** Format: int64 */
       id: number
       name: string
+    }
+    'Article.DeepDive': {
+      topic: components['schemas']['Article.EditionTopic']
+      /** @description 何が起きたか。1段落以上ある */
+      what_happened: components['schemas']['Article.DeepDiveParagraph'][]
+      /** @description 何が変わるか。空は、記事に書かれていない */
+      what_changes: components['schemas']['Article.DeepDiveParagraph'][]
+      /** @description 誰に関係するか。空は、記事に書かれていない */
+      who_is_affected: components['schemas']['Article.DeepDiveParagraph'][]
+      /** @description 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない */
+      differences: components['schemas']['Article.ArticleDifference'][]
+    }
+    'Article.DeepDiveParagraph': {
+      /** @description LLM が書いた文章 */
+      text: string
+      /** @description もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた */
+      article_ids: number[]
     }
     'Article.Edition': {
       /**
@@ -358,6 +401,8 @@ export interface components {
       summary: string | null
       /** @description LLM が書いた、重要と見た理由。null はその他の話題 */
       reason: string | null
+      /** @description 深掘りを読めるか。その他の話題はいつも false */
+      has_deep_dive: boolean
       /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]
     }
@@ -750,6 +795,38 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Article.Edition']
+        }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  DeepDiveOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        issued_on: string
+        topic_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.DeepDive']
         }
       }
       /** @description The server cannot find the requested resource. */

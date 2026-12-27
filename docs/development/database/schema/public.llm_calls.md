@@ -20,6 +20,7 @@ LLM の呼び出しの1回ごとの記録
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 | purpose | varchar | 'edition'::character varying | false |  | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り |
+| edition_topic_id | bigint |  | true | [public.edition_topics](public.edition_topics.md) | 深掘りしようとした話題。NULL は深掘りではない |
 
 ## Constraints
 
@@ -32,6 +33,7 @@ LLM の呼び出しの1回ごとの記録
 | llm_calls_prompt_version_not_null | n | NOT NULL prompt_version |
 | llm_calls_purpose_not_null | n | NOT NULL purpose |
 | llm_calls_updated_at_not_null | n | NOT NULL updated_at |
+| fk_rails_197f887832 | FOREIGN KEY | FOREIGN KEY (edition_topic_id) REFERENCES edition_topics(id) |
 | fk_rails_2564fca1df | FOREIGN KEY | FOREIGN KEY (edition_id) REFERENCES editions(id) |
 | llm_calls_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 
@@ -41,6 +43,7 @@ LLM の呼び出しの1回ごとの記録
 | ---- | ---------- |
 | llm_calls_pkey | CREATE UNIQUE INDEX llm_calls_pkey ON public.llm_calls USING btree (id) |
 | index_llm_calls_on_edition_id | CREATE INDEX index_llm_calls_on_edition_id ON public.llm_calls USING btree (edition_id) |
+| index_llm_calls_on_edition_topic_id | CREATE UNIQUE INDEX index_llm_calls_on_edition_topic_id ON public.llm_calls USING btree (edition_topic_id) |
 
 ## Relations
 
@@ -48,12 +51,18 @@ LLM の呼び出しの1回ごとの記録
 erDiagram
 
 "public.llm_calls" }o--o| "public.editions" : ""
+"public.llm_calls" }o--o| "public.edition_topics" : ""
 
 "public.llm_calls" {
   bigint edition_id FK
+  bigint edition_topic_id FK
 }
 "public.editions" {
   bigint id
+}
+"public.edition_topics" {
+  bigint id
+  bigint edition_id FK
 }
 ```
 

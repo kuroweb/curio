@@ -19,6 +19,7 @@ class Article
           @topics.each { |topic| add_topic(topic, rows) }
           EditionArticle.insert_all!(rows.values) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- 候補をまとめて入れる
           @edition.published!
+          enqueue_deep_dives
         end
       end
 
@@ -44,6 +45,11 @@ class Article
 
       def create_topic(topic)
         @edition.topics.create!(**topic.to_h.except(:article_ids), position: @edition.topics.count + 1)
+      end
+
+      def enqueue_deep_dives
+        ids = @edition.topics.where(section: %w[front main]).ids
+        ids.each { |id| DeepDive::ComposeJob.perform_later(id) }
       end
 
       # 代表の記事は、元のページを開けるものにする。

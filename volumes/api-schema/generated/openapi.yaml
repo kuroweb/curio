@@ -150,6 +150,38 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
+  /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive:
+    get:
+      operationId: DeepDiveOperations_show
+      description: 404 は、その日の紙面に話題がないか、深掘りがないとき
+      parameters:
+        - name: issued_on
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: topic_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.DeepDive'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
   /api/v1/article/saved_articles:
     get:
       operationId: SavedArticleOperations_index
@@ -575,6 +607,20 @@ components:
             $ref: '#/components/schemas/Article.ArticleSource'
           description: この記事を載せた情報源。先に載せた順
       additionalProperties: false
+    Article.ArticleDifference:
+      type: object
+      required:
+        - article_id
+        - text
+      properties:
+        article_id:
+          type: integer
+          format: int64
+          description: topic の articles にある記事の id
+        text:
+          type: string
+          description: LLM が書いた、ほかの記事との違い
+      additionalProperties: false
     Article.ArticleDigest:
       type: object
       required:
@@ -617,6 +663,54 @@ components:
           format: int64
         name:
           type: string
+      additionalProperties: false
+    Article.DeepDive:
+      type: object
+      required:
+        - topic
+        - what_happened
+        - what_changes
+        - who_is_affected
+        - differences
+      properties:
+        topic:
+          $ref: '#/components/schemas/Article.EditionTopic'
+        what_happened:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.DeepDiveParagraph'
+          description: 何が起きたか。1段落以上ある
+        what_changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.DeepDiveParagraph'
+          description: 何が変わるか。空は、記事に書かれていない
+        who_is_affected:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.DeepDiveParagraph'
+          description: 誰に関係するか。空は、記事に書かれていない
+        differences:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleDifference'
+          description: 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない
+      additionalProperties: false
+    Article.DeepDiveParagraph:
+      type: object
+      required:
+        - text
+        - article_ids
+      properties:
+        text:
+          type: string
+          description: LLM が書いた文章
+        article_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた
       additionalProperties: false
     Article.Edition:
       type: object
@@ -700,6 +794,7 @@ components:
         - headline
         - summary
         - reason
+        - has_deep_dive
         - articles
       properties:
         id:
@@ -718,6 +813,9 @@ components:
           type: string
           nullable: true
           description: LLM が書いた、重要と見た理由。null はその他の話題
+        has_deep_dive:
+          type: boolean
+          description: 深掘りを読めるか。その他の話題はいつも false
         articles:
           type: array
           items:
