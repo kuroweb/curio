@@ -26,6 +26,8 @@ function Table({ children }: { children: ReactNode }) {
   )
 }
 
+const HTTP_URL = /^https?:\/\//
+
 // HTML をそのまま画面に入れず、決めたタグと属性だけを React の要素にする。
 export function bodyElements(html: string): ReactNode {
   // 解析しただけの文書では、スクリプトは動かず、画像も読み込まれない。
@@ -55,7 +57,7 @@ export function bodyElements(html: string): ReactNode {
     switch (tag) {
       case 'a': {
         const href = element.getAttribute('href') ?? ''
-        if (!/^https?:\/\//.test(href)) return children(element)
+        if (!HTTP_URL.test(href)) return children(element)
         return (
           <a key={key} href={href} target='_blank' rel='noopener noreferrer'>
             {children(element)}
@@ -65,11 +67,12 @@ export function bodyElements(html: string): ReactNode {
       case 'figure': {
         const image = element.querySelector(':scope > img')
         const caption = element.querySelector('figcaption')
-        if (!image) return <figure key={key}>{children(element)}</figure>
+        const src = image?.getAttribute('src') ?? ''
+        if (!image || !HTTP_URL.test(src)) return <figure key={key}>{children(element)}</figure>
         return (
           <ArticleImage
             key={key}
-            url={image.getAttribute('src') ?? ''}
+            url={src}
             alt={image.getAttribute('alt') ?? ''}
             width={numberOf(image, 'width')}
             height={numberOf(image, 'height')}

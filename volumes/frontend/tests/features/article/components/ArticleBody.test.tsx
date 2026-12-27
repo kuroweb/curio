@@ -48,7 +48,8 @@ describe('ArticleBody', () => {
       <ArticleBody
         html={
           '<p class="x" style="color:red" onclick="alert(1)">文<a href="javascript:alert(1)">行き先</a></p>' +
-          '<script>alert(1)</script><iframe src="https://example.com"></iframe><p>&lt;img src=x onerror=alert(1)&gt;</p>'
+          '<script>alert(1)</script><iframe src="https://example.com"></iframe><p>&lt;img src=x onerror=alert(1)&gt;</p>' +
+          '<figure><img src="/api/v1/article/articles" alt="図"></figure>'
         }
       />,
     )
