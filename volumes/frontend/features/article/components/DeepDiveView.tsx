@@ -2,10 +2,13 @@ import type { ReactNode } from 'react'
 
 import { Title } from '@mantine/core'
 
+import { articleTitle } from '../lib/title'
+
 import { ArticleItem } from './ArticleItem'
 import { ArticleReference } from './ArticleReference'
 import classes from './DeepDiveView.module.css'
 import { ReadingKeys } from './ReadingKeys'
+import { Summary } from './Summary'
 
 import type { Article, DeepDive } from '../api/types'
 import type { ChangeArticle } from '../lib/change'
@@ -67,7 +70,11 @@ export function DeepDiveView({ deepDive, onChange }: Props) {
     <article>
       <ReadingKeys />
       <Title className={classes.headline}>{headline}</Title>
-      {summary !== null && <p className={classes.summary}>{summary}</p>}
+      {summary !== null && (
+        <div className={classes.summary}>
+          <Summary lead>{summary}</Summary>
+        </div>
+      )}
       <Paragraphs
         title='何が起きたか'
         paragraphs={whatHappened}
@@ -94,7 +101,7 @@ export function DeepDiveView({ deepDive, onChange }: Props) {
               .map(({ text }) => (
                 <div key={article.id} className={classes.difference}>
                   <Title order={3} className={classes.differenceTitle}>
-                    {article.title}
+                    {articleTitle(article)}
                   </Title>
                   <div className={classes.paragraph}>
                     {text}

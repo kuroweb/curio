@@ -35,8 +35,6 @@
 
 .date {
   grid-area: date;
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-sm);
   line-height: 1.75rem;
 }
 

@@ -13,7 +13,7 @@ export function EditionSkeleton() {
           <div className={classes.eyecatch}>
             <Skeleton height='auto' style={{ aspectRatio: '16 / 9' }} />
           </div>
-          <Stack gap='sm' className={classes.headline}>
+          <Stack gap='sm' className={classes.heading}>
             <Skeleton height={32} />
             <Skeleton height={32} width='70%' />
           </Stack>

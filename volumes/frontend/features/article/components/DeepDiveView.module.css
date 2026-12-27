@@ -3,6 +3,7 @@
   line-height: 1.4;
   text-wrap: pretty;
   word-break: auto-phrase;
+  overflow-wrap: anywhere;
 
   @media (min-width: $mantine-breakpoint-sm) {
     font-size: 2rem;
@@ -11,10 +12,7 @@
 }
 
 .summary {
-  margin-block: var(--mantine-spacing-md) 0;
-  color: var(--mantine-color-dimmed);
-  line-height: 1.75;
-  overflow-wrap: anywhere;
+  margin-top: var(--mantine-spacing-md);
 }
 
 .section {

@@ -12,7 +12,7 @@ namespace Curio.Source;
 @maxLength(2000)
 scalar FeedUrl extends string;
 
-@doc("前後の空白を除いて保存する")
+@doc("利用者が付ける名前。前後の空白を除いて保存する")
 @minLength(1)
 @maxLength(100)
 scalar SourceName extends string;
@@ -24,7 +24,7 @@ enum FetchMethod {
   hacker_news,
 }
 
-@doc("一覧のページで、記事へのリンク（a 要素）に当てはまる CSS セレクター。前後の空白を除いて保存する")
+@doc("a 要素に当てはまる CSS セレクター。前後の空白を除いて保存する")
 @minLength(1)
 @maxLength(200)
 scalar LinkSelector extends string;
@@ -39,22 +39,27 @@ scalar SearchQuery extends string;
 @maxValue(10000)
 scalar MinPoints extends int32;
 
+@doc("情報源の設定と、いまの取得の状況")
 @extension("additionalProperties", false)
 model Source {
+  @doc("情報源の ID。登録した順に増える")
   id: int64;
+
+  @doc("利用者が付けた名前")
   name: string;
+
   fetch_method: FetchMethod;
 
-  @doc("取得する URL。html では、記事の一覧のページ。hacker_news では、検索語とポイントの下限から作る")
+  @doc("取得する URL。html では記事の一覧のページ。hacker_news では、検索語とポイントの下限から作る")
   url: string;
 
-  @doc("null は html でない")
+  @doc("一覧のページにある、記事へのリンクのセレクター。null は html でない")
   link_selector: LinkSelector | null;
 
-  @doc("null は、hacker_news でないか、検索語で絞らない")
+  @doc("投稿の題名を探す検索語。null は、hacker_news でないか、検索語で絞らない")
   search_query: SearchQuery | null;
 
-  @doc("null は hacker_news でない")
+  @doc("投稿のポイントの下限。null は hacker_news でない")
   min_points: MinPoints | null;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
@@ -66,7 +71,7 @@ model Source {
   @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
   read_article_pages: boolean;
 
-  @doc("登録済みの取得が終わっていないか")
+  @doc("取得を待っているか、取得しているか")
   fetching: boolean;
 
   @doc("次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る")
@@ -78,7 +83,7 @@ model Source {
   @doc("最後に読み取れた件数。null は、いまの URL で読み取れたことがない")
   item_count: int32 | null;
 
-  @doc("最後に読み取れた取得での新着の件数。変更がなければ 0")
+  @doc("最後に読み取れた取得での新着の件数。変更がなければ 0。null は、いまの URL で読み取れたことがない")
   new_item_count: int32 | null;
 
   @doc("最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか")
@@ -91,12 +96,14 @@ model Source {
   last_error: string | null;
 }
 
+@doc("登録したすべての情報源")
 @extension("additionalProperties", false)
 model SourceList {
-  @doc("登録した順")
+  @doc("登録した順。休止中も含む")
   sources: Source[];
 }
 
+@doc("情報源を削除したときに、一緒に消える記事と残る記事の件数")
 @extension("additionalProperties", false)
 model DeletionPreview {
   @doc("一緒に消える記事の件数。この情報源だけから集めた記事")
@@ -110,21 +117,23 @@ model DeletionPreview {
 }
 
 alias FetchTarget = {
+  @doc("取得方法。url、link_selector、search_query、min_points のどれを使うかが決まる")
   fetch_method?: FetchMethod = FetchMethod.rss;
 
-  @doc("rss と html では必須。hacker_news では指定できない")
+  @doc("取得する URL。rss と html では必須。hacker_news では指定できない")
   url?: FeedUrl;
 
-  @doc("html では必須。ほかでは指定できない")
+  @doc("一覧のページにある、記事へのリンクのセレクター。html では必須。ほかでは指定できない")
   link_selector?: LinkSelector;
 
-  @doc("hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("投稿の題名を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null = null;
 
-  @doc("hacker_news では必須。ほかでは指定できない")
+  @doc("投稿のポイントの下限。hacker_news では必須。ほかでは指定できない")
   min_points?: MinPoints;
 };
 
+@doc("登録する情報源の設定")
 @extension("additionalProperties", false)
 model CreateSourceRequest {
   name: SourceName;
@@ -135,27 +144,28 @@ model CreateSourceRequest {
   @maxValue(1440)
   fetch_interval_minutes?: int32 | null = null;
 
+  @doc("false は、休止中のまま登録する")
   enabled?: boolean = true;
 
   @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、hacker_news は false、ほかは true")
   read_article_pages?: boolean;
 }
 
-@doc("省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、min_points を変えると、取得の状況を消してすぐに取得する")
+@doc("省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる")
 @extension("additionalProperties", false)
 model UpdateSourceRequest {
   name?: SourceName;
 
-  @doc("hacker_news では指定できない")
+  @doc("取得する URL。hacker_news では指定できない")
   url?: FeedUrl;
 
-  @doc("html でだけ指定できる")
+  @doc("一覧のページにある、記事へのリンクのセレクター。html でだけ指定できる")
   link_selector?: LinkSelector;
 
-  @doc("hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("投稿の題名を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null;
 
-  @doc("hacker_news でだけ指定できる")
+  @doc("投稿のポイントの下限。hacker_news でだけ指定できる")
   min_points?: MinPoints;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
@@ -163,6 +173,7 @@ model UpdateSourceRequest {
   @maxValue(1440)
   fetch_interval_minutes?: int32 | null;
 
+  @doc("false は休止する。true にすると、休止前の次回の予定に戻る")
   enabled?: boolean;
 
   @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
@@ -172,12 +183,13 @@ model UpdateSourceRequest {
 @doc("登録前の試し取得。情報源と記事は保存しない")
 @extension("additionalProperties", false)
 model TrialFetch {
+  @doc("試し取得の ID。結果を読むときに渡す")
   id: int64;
 
   @doc("取得する URL。hacker_news では、検索語とポイントの下限から作る")
   url: string;
 
-  @doc("null は終わっていない")
+  @doc("取得が終わった日時。失敗したときも入る。null は終わっていない")
   finished_at: offsetDateTime | null;
 
   @doc("読み取れた件数。null は終わっていないか、失敗した")
@@ -190,6 +202,7 @@ model TrialFetch {
   error: string | null;
 }
 
+@doc("試しに取得する対象")
 @extension("additionalProperties", false)
 model CreateTrialFetchRequest {
   ...FetchTarget;
@@ -198,68 +211,105 @@ model CreateTrialFetchRequest {
 @tag("Source")
 @route("/api/v1/source/sources")
 interface SourceOperations {
+  @doc("情報源をすべて返す")
+  @returnsDoc("登録した情報源")
   @get
   index(): SourceList;
 
+  @doc("情報源の設定と、取得の状況を返す")
+  @returnsDoc("指定した情報源")
   @get
-  show(@path id: int64): Source | Common.NotFound;
+  show(
+    @doc("読む情報源の ID")
+    @path
+    id: int64,
+  ): Source | Common.NotFound<"情報源がない">;
 
-  @doc("409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき")
+  @doc("情報源を登録し、有効なら1分以内に取得のジョブを入れる。URL の先が RSS か Atom かは確かめない")
+  @returnsDoc("登録した情報源")
   @post
   create(@body body: CreateSourceRequest):
     | {
         @statusCode _: 201;
         @body body: Source;
       }
-    | Common.BadRequest
-    | Common.Conflict;
+    | Common.BadRequest<"必須の項目がないか、値が正しくないか、取得方法に合わない項目がある">
+    | Common.Conflict<"同じ URL か、同じ検索語とポイントの下限が登録済み">;
 
-  @doc("409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき")
+  @doc("情報源の設定を変える。休止と再開にも使う")
+  @returnsDoc("変えたあとの情報源")
   @patch(#{ implicitOptionality: false })
-  update(@path id: int64, @body body: UpdateSourceRequest):
-    | Source
-    | Common.BadRequest
-    | Common.NotFound
-    | Common.Conflict;
+  update(
+    @doc("変える情報源の ID")
+    @path
+    id: int64,
 
-  @doc("この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む")
+    @body body: UpdateSourceRequest,
+  ):
+    | Source
+    | Common.BadRequest<"値が正しくないか、取得方法を変えようとしたか、取得方法に合わない項目がある">
+    | Common.NotFound<"情報源がない">
+    | Common.Conflict<"同じ URL か、同じ検索語とポイントの下限が登録済み">;
+
+  @doc("情報源を削除する。取り消せない。この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む")
+  @returnsDoc("削除した")
   @delete
-  delete(@path id: int64):
+  delete(
+    @doc("削除する情報源の ID")
+    @path
+    id: int64,
+  ):
     | {
         @statusCode _: 204;
       }
-    | Common.NotFound;
+    | Common.NotFound<"情報源がない">;
 
-  @doc("消したときの影響を調べる。何も消さない")
+  @doc("削除すると一緒に消える記事と、残る記事の件数を返す。何も消さない")
+  @returnsDoc("消える記事と残る記事の件数")
   @route("{id}/deletion_preview")
   @get
-  deletion_preview(@path id: int64): DeletionPreview | Common.NotFound;
+  deletion_preview(
+    @doc("削除の影響を調べる情報源の ID")
+    @path
+    id: int64,
+  ): DeletionPreview | Common.NotFound<"情報源がない">;
 
-  @doc("次の予定を待たずに取得する。取得を待っている間は何もしない。400 は休止中のとき")
+  @doc("次回の予定を待たずに取得を始める。取得を待っているか取得中なら、何もしない")
+  @returnsDoc("取得を受け付けた情報源。取得の結果はまだ入っていない")
   @route("{id}/fetch")
   @post
-  fetch(@path id: int64):
+  fetch(
+    @doc("取得する情報源の ID")
+    @path
+    id: int64,
+  ):
     | {
         @statusCode _: 202;
         @body body: Source;
       }
-    | Common.BadRequest
-    | Common.NotFound;
+    | Common.BadRequest<"情報源が休止中">
+    | Common.NotFound<"情報源がない">;
 }
 
 @tag("Source")
 @route("/api/v1/source/trial_fetches")
 interface TrialFetchOperations {
-  @doc("取得は非同期に行う。結果は返した id で読む")
+  @doc("URL か Hacker News の検索を試しに取得する。取得は非同期に行うので、結果は返した id で読む")
+  @returnsDoc("受け付けた試し取得。まだ終わっていない")
   @post
   create(@body body: CreateTrialFetchRequest):
     | {
         @statusCode _: 202;
         @body body: TrialFetch;
       }
-    | Common.BadRequest;
+    | Common.BadRequest<"必須の項目がないか、値が正しくないか、取得方法に合わない項目がある">;
 
-  @doc("作ってから1日で消える")
+  @doc("試し取得の状況と結果を返す。作ってから1日で消える")
+  @returnsDoc("試し取得の状況と結果")
   @get
-  show(@path id: int64): TrialFetch | Common.NotFound;
+  show(
+    @doc("試し取得を始めたときに返した id")
+    @path
+    id: int64,
+  ): TrialFetch | Common.NotFound<"試し取得がないか、1日を過ぎて消えた">;
 }

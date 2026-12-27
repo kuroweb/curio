@@ -3,6 +3,7 @@
 import { VisuallyHidden } from '@mantine/core'
 
 import { useArticleActions } from '../hooks/useArticleActions'
+import { articleTitle } from '../lib/title'
 
 import { ActionErrors } from './ActionErrors'
 import { ArticleLink } from './ArticleLink'
@@ -19,7 +20,8 @@ interface Props {
 
 export function ArticleReference({ article, number, onChange }: Props) {
   const { errors, open } = useArticleActions(article, onChange)
-  const { title, url } = article
+  const { url } = article
+  const title = articleTitle(article)
 
   return (
     <>

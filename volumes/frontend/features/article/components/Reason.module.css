@@ -1,0 +1,14 @@
+.reason {
+  display: flex;
+  gap: 6px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 1.7em;
+  }
+}
