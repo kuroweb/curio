@@ -677,7 +677,7 @@ opened は元のページを開いた、read は開かずに既読にした、un
 | min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。rss では指定できない | No |
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean, <br>**Default:** true | false は、休止中のまま登録する | No |
-| read_article_pages | boolean, <br>**Default:** true | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
+| read_article_pages | boolean, <br>**Default:** true | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | No |
 
 #### Source.CreateTrialFetchRequest Schema
 
@@ -756,7 +756,7 @@ http か https の URL。ユーザー名とパスワードは含められない�
 | min_points | [Source.MinPoints](#sourceminpoints-schema) or null | 投稿のポイントの下限。null は rss | Yes |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | Yes |
 | enabled | boolean | false は休止中 | Yes |
-| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | Yes |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | Yes |
 | fetching | boolean | 取得を待っているか、取得しているか | Yes |
 | next_fetch_at | dateTime | 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る | Yes |
 | last_succeeded_at | dateTime or null | いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない | Yes |
@@ -808,7 +808,7 @@ http か https の URL。ユーザー名とパスワードは含められない�
 | min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。rss では指定できない | No |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean | false は休止する。true にすると、休止前の次回の予定に戻る | No |
-| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | No |
 
 #### Status.DatabaseState Schema
 

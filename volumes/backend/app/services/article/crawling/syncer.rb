@@ -64,7 +64,7 @@ class Article
       def read_page
         article = @preview.article
         page = fetch_page(article)
-        excerpt = Preview::Excerpt.call(page.text, title: article.title)
+        excerpt = Preview::Excerpt.call(page.lead, title: article.title)
         finish_page(last_error: nil) do
           @preview.excerpt ||= excerpt
           @preview.image_url ||= page.image_url

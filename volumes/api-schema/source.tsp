@@ -68,7 +68,7 @@ model Source {
   @doc("false は休止中")
   enabled: boolean;
 
-  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか")
   read_article_pages: boolean;
 
   @doc("取得を待っているか、取得しているか")
@@ -147,7 +147,7 @@ model CreateSourceRequest {
   @doc("false は、休止中のまま登録する")
   enabled?: boolean = true;
 
-  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか")
   read_article_pages?: boolean = true;
 }
 
@@ -176,7 +176,7 @@ model UpdateSourceRequest {
   @doc("false は休止する。true にすると、休止前の次回の予定に戻る")
   enabled?: boolean;
 
-  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか")
+  @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか")
   read_article_pages?: boolean;
 }
 

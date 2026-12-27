@@ -72,15 +72,33 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(ArticleContent.count).to eq(0)
   end
 
-  it "冒頭の文章と画像の URL が RSS にあれば、記事のページを読まないこと" do
+  it "冒頭の文章と画像の URL と、材料に足りる長さの本文が RSS にあれば、記事のページを読まないこと" do
     preview.update!(excerpt: "冒頭", image_url:)
+    ArticleContent.create!(article:, body: "あ" * 1000)
     stub_request(:get, image_url).to_return(body: png)
 
     described_class.perform_now(preview.id)
 
     expect(ArticleThumbnail.count).to eq(1)
-    expect(ArticleContent.count).to eq(0)
+    expect(ArticleContent.sole.page_body).to be_nil
     expect(a_request(:get, article.url)).not_to have_been_made
+  end
+
+  it "RSS の本文が短ければ、冒頭の文章と画像の URL があっても、記事のページを1回だけ読むこと" do
+    preview.update!(excerpt: "冒頭", image_url:)
+    ArticleContent.create!(article:, body: "あ" * 999)
+    stub_page
+    stub_request(:get, image_url).to_return(body: png)
+
+    2.times do
+      described_class.perform_now(preview.id)
+      open_sites
+    end
+
+    expect(ArticleContent.sole.page_body).to eq("本文" * 30)
+    expect(preview.reload).to have_attributes(excerpt: "冒頭", image_url:, next_fetch_at: nil)
+    expect(ArticleThumbnail.count).to eq(1)
+    expect(a_request(:get, article.url)).to have_been_made.once
   end
 
   it "取れなければ理由だけを残し、情報源の取得の状況を変えないこと" do
@@ -148,7 +166,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
   end
 
   it "使えない画像なら、もう一度取りに行かないこと" do
-    preview.update!(excerpt: "冒頭", image_url:)
+    preview.update!(image_url:, page_read_at: now)
     stub_request(:get, image_url).to_return(body: "<svg/>")
 
     described_class.perform_now(preview.id)
@@ -167,7 +185,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
   end
 
   it "取りに行っている間に情報源ごと消されたら、何も残さずに終えること" do
-    preview.update!(excerpt: "冒頭", image_url:)
+    preview.update!(image_url:, page_read_at: now)
     stub_request(:get, image_url).to_return do
       Source::Remover.call(Source.find(source.id))
       { body: png }
@@ -202,7 +220,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     end
 
     it "画像を取れないか使えなければ、理由を warn で1行だけ出すこと" do
-      preview.update!(excerpt: "冒頭", image_url:)
+      preview.update!(image_url:, page_read_at: now)
       stub_request(:get, image_url).to_return({ status: 500 }, { body: "<svg/>" })
 
       [/HTTP 500/, /対応していない形式の画像です/].each do |reason|
@@ -242,7 +260,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
           proxy.stop unless status
           stub_proxies(proxy.endpoint)
 
-          lines = [{}, { excerpt: "冒頭", image_url: }].flat_map do |attributes|
+          lines = [{}, { image_url:, page_read_at: now }].flat_map do |attributes|
             preview.update!(attributes)
             capture_log.tap { open_sites }
           end

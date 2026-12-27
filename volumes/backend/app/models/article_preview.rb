@@ -1,13 +1,23 @@
 class ArticlePreview < ApplicationRecord
+  # RSS の本文がこれより短ければ、LLM に渡す材料には足りない。
+  MIN_BODY_LENGTH = 1000
+
   belongs_to :article
 
   scope :due, lambda {
     in_enabled_source = Entry.joins(:source).where(sources: { enabled: true })
-    page_unreadable = Entry.joins(:source).where(sources: { read_article_pages: false })
     where(next_fetch_at: ..Time.current)
       .where(article_id: Article.recent.where(id: in_enabled_source.select(:article_id)).select(:id))
-      .and(where.not(image_url: nil).or(where.not(article_id: page_unreadable.select(:article_id)))
-                .or(where(article_id: Article.recent.x_posts.select(:id))))
+      .and(where.not(image_url: nil).or(page_allowed))
+  }
+  scope :page_allowed, lambda {
+    where.not(article_id: Entry.joins(:source).where(sources: { read_article_pages: false }).select(:article_id))
+      .or(where(article_id: Article.recent.x_posts.select(:id)))
+  }
+  scope :insufficient, lambda {
+    left_joins(article: :content)
+      .where("article_previews.excerpt IS NULL OR article_previews.image_url IS NULL OR " \
+             "COALESCE(char_length(article_contents.body), 0) < ?", MIN_BODY_LENGTH)
   }
 
   # 次に取りに行く URL。取りに行くものがなければ nil。
@@ -16,10 +26,14 @@ class ArticlePreview < ApplicationRecord
   end
 
   def page_needed?
-    page_read_at.nil? && (excerpt.nil? || image_url.nil?) && page_readable?
+    page_read_at.nil? && insufficient? && page_readable?
   end
 
   private
+
+  def insufficient?
+    excerpt.nil? || image_url.nil? || article.content&.body.to_s.length < MIN_BODY_LENGTH
+  end
 
   def page_url
     article.x_post? ? Article::Crawling::XPostParser.url_for(article.normalized_url) : article.url

@@ -668,7 +668,7 @@ export interface components {
        */
       enabled: boolean
       /**
-       * @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+       * @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか
        * @default true
        */
       read_article_pages: boolean
@@ -754,7 +754,7 @@ export interface components {
       fetch_interval_minutes: number | null
       /** @description false は休止中 */
       enabled: boolean
-      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか */
       read_article_pages: boolean
       /** @description 取得を待っているか、取得しているか */
       fetching: boolean
@@ -837,7 +837,7 @@ export interface components {
       fetch_interval_minutes?: number | null
       /** @description false は休止する。true にすると、休止前の次回の予定に戻る */
       enabled?: boolean
-      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか */
+      /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか */
       read_article_pages?: boolean
     }
     /**
