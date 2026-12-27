@@ -23,7 +23,9 @@ interface Props {
 
 export function ArticleItem({ article, layout, onChange }: Props) {
   const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
-  const { title, url, read, excerpt } = article
+  const { title: originalTitle, url, read, excerpt, digest } = article
+  const title = digest?.title ?? originalTitle
+  const summary = digest?.summary ?? null
   const detail = layout === 'detail'
 
   return (
@@ -38,7 +40,13 @@ export function ArticleItem({ article, layout, onChange }: Props) {
               {title}
             </ArticleLink>
           </div>
-          {detail && excerpt !== null && (
+          {title !== originalTitle && (
+            <Text size='xs' c='dimmed' lineClamp={2}>
+              {originalTitle}
+            </Text>
+          )}
+          {detail && summary !== null && <Text className={classes.excerpt}>{summary}</Text>}
+          {detail && summary === null && excerpt !== null && (
             <Text lineClamp={3} className={classes.excerpt}>
               {excerpt}
             </Text>

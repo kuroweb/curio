@@ -3,6 +3,7 @@ class Article < ApplicationRecord
 
   has_one :content, class_name: "ArticleContent", dependent: :restrict_with_exception
   has_one :preview, class_name: "ArticlePreview", dependent: :restrict_with_exception
+  has_one :digest, class_name: "ArticleDigest", dependent: :restrict_with_exception
   has_one :thumbnail, -> { select(:id, :article_id) }, class_name: "ArticleThumbnail",
                                                        inverse_of: :article,
                                                        dependent: :restrict_with_exception
@@ -22,6 +23,10 @@ class Article < ApplicationRecord
     others = Entry.where.not(source_id:).where("entries.article_id = articles.id")
     in_source(source_id).where.not(others.arel.exists)
   }
+
+  def longest_text
+    content&.longest_body || preview&.excerpt
+  end
 
   def url
     entries.sort_by(&:id).filter_map(&:url).first

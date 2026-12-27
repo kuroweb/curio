@@ -31,7 +31,7 @@ paths:
         - name: query
           in: query
           required: false
-          description: 空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない
+          description: 空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない
           schema:
             type: string
             maxLength: 100
@@ -555,6 +555,7 @@ components:
         - title
         - url
         - excerpt
+        - digest
         - thumbnail_url
         - published_at
         - posted_at
@@ -567,6 +568,7 @@ components:
           format: int64
         title:
           type: string
+          description: 元の題名
         url:
           type: string
           nullable: true
@@ -575,6 +577,12 @@ components:
           type: string
           nullable: true
           description: 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない
+        digest:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Article.ArticleDigest'
+          nullable: true
+          description: LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない
         thumbnail_url:
           type: string
           nullable: true
@@ -612,6 +620,21 @@ components:
         text:
           type: string
           description: LLM が書いた、ほかの記事との違い
+      additionalProperties: false
+    Article.ArticleDigest:
+      type: object
+      required:
+        - title
+        - summary
+      properties:
+        title:
+          type: string
+          nullable: true
+          description: 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名
+        summary:
+          type: string
+          nullable: true
+          description: 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない
       additionalProperties: false
     Article.ArticleList:
       type: object

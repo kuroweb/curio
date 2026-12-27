@@ -1,0 +1,60 @@
+class Article
+  module DigestBatch
+    # LLM の出力を検査する。使えない要点だけを除き、ほかの記事の要点は使う。
+    class Output
+      class InvalidError < StandardError; end
+
+      Item = Data.define(:article_id, :title, :summary)
+
+      # 指示した文字数を少し超えただけで捨てないよう、指示より長くする。
+      MAX_LENGTHS = { title: 150, summary: 160 }.freeze
+      BROKEN_TEXT = Edition::Layout::BROKEN_TEXT
+      KANA = /[\p{Hiragana}\p{Katakana}]/
+
+      attr_reader :items, :rejected_ids
+
+      def initialize(output, articles:)
+        @articles = articles.index_by(&:id)
+        digests = digests_of(output).map { |digest| drop_guess(digest) }
+        valid, invalid = digests.partition { |digest| valid?(digest) }
+        @items = valid.map { |digest| build_item(digest) }
+        @rejected_ids = invalid.pluck(:id) + (@articles.keys - digests.pluck(:id))
+      end
+
+      private
+
+      # 番号がおかしい出力は、ほかの記事の要点と取り違えているおそれがあるので、全部捨てる。
+      def digests_of(output)
+        digests = output[:digests] if output.is_a?(Hash)
+        raise InvalidError, "出力の形が違います" unless digests.is_a?(Array) && digests.all?(Hash)
+
+        ids = digests.pluck(:id)
+        raise InvalidError, "渡していない記事があります" if (ids - @articles.keys).any?
+        raise InvalidError, "同じ記事が2回あります" if ids.uniq.size != ids.size
+
+        digests
+      end
+
+      # 題名しか渡していない記事の要点は、推測で書かれている。
+      def drop_guess(digest)
+        @articles.fetch(digest[:id]).longest_text ? digest : digest.merge(summary: nil)
+      end
+
+      def valid?(digest)
+        title, summary = digest.values_at(:title, :summary)
+        (title.nil? || valid_text?(:title, title)) &&
+          (summary.nil? || (valid_text?(:summary, summary) && KANA.match?(summary)))
+      end
+
+      def valid_text?(name, text)
+        text.is_a?(String) && text.present? && text.length <= MAX_LENGTHS.fetch(name) && !BROKEN_TEXT.match?(text)
+      end
+
+      def build_item(digest)
+        title = digest[:title]&.strip
+        title = nil if title == @articles.fetch(digest[:id]).title
+        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip)
+      end
+    end
+  end
+end

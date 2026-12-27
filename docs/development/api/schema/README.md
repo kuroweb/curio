@@ -11,7 +11,7 @@
 | ---- | ---------- | ----------- | -------- | ------ | ------- |
 | source_id | query | この情報源に載った記事に絞る | No | long | No |
 | unread | query | true は未読に絞る | No | boolean, <br>**Default:** false | No |
-| query | query | 空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
+| query | query | 空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
 | cursor | query | 前の応答の next_cursor。省略すると先頭から返す | No | string | No |
 
 #### Responses
@@ -324,9 +324,10 @@
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | id | long |  | Yes |
-| title | string |  | Yes |
+| title | string | 元の題名 | Yes |
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
+| digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
@@ -340,6 +341,13 @@
 | ---- | ---- | ----------- | -------- |
 | article_id | long | topic の articles にある記事の id | Yes |
 | text | string | LLM が書いた、ほかの記事との違い | Yes |
+
+#### Article.ArticleDigest Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| title | string or null | 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名 | Yes |
+| summary | string or null | 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない | Yes |
 
 #### Article.ArticleList Schema
 

@@ -31,6 +31,17 @@ RSpec.describe "/api/v1/article/editions/:issued_on/topics/:topic_id/deep_dive",
     )
   end
 
+  it "GET は、話題の記事に要点を付けて返すこと" do
+    add_deep_dive(*articles)
+    articles[0].create_digest!(title: "訳した題名", summary: "記事の要点")
+
+    get path
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["topic"]["articles"].pluck("digest"))
+      .to eq([{ "title" => "訳した題名", "summary" => "記事の要点" }, nil])
+  end
+
   it "GET は、情報源と一緒に消えた記事を指さないこと" do
     other = create_source(url: "https://example.org/feed")
     articles[0] = create_article(other)

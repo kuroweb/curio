@@ -1,7 +1,7 @@
 # curio
 
 自分が興味のある情報を集めて選別する、開発者本人だけが使うキュレーションサービス。
-いまは、画面で登録した情報源の RSS と Atom、Hacker News の投稿を定期的に取得し、貯まった記事を、冒頭の文章とサムネイル付きの「すべての記事」の画面で読める。「今日」には、LLM が重要度で組んだ、新聞のような紙面を出す。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
+いまは、画面で登録した情報源の RSS と Atom、Hacker News の投稿を定期的に取得し、貯まった記事を、LLM が日本語でまとめた要点とサムネイル付きの「すべての記事」の画面で読める。「今日」には、LLM が重要度で組んだ、新聞のような紙面を出す。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
 
 ## 起動する
 
@@ -54,7 +54,7 @@ docker compose up -d
 
 ## LLM を設定する
 
-「今日」の[紙面](docs/features/article/edition.md)は、LLM が組む。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても「すべての記事」は読めるが、紙面は組まない。
+「今日」の[紙面](docs/features/article/edition.md)と、記事ごとの[要点](docs/features/article/digest.md)は、LLM が書く。worker が、イメージに入っている [Claude Code](https://code.claude.com/docs/en/overview) を、Claude のサブスクリプションのトークンで起動する。設定しなくても「すべての記事」は読めるが、紙面は組まず、要点の代わりに記事の冒頭の文章を出す。
 
 1. Claude Code を入れた手元の端末で `claude setup-token` を実行し、ブラウザで許可して、表示されたトークンを控える。有効期間は1年なので、切れる前に発行し直す
 2. `.env` に次の変数を書く
@@ -66,7 +66,7 @@ docker compose up -d
 
 3. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
 
-- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは、紙面に1日3回まで、[話題の深掘り](docs/features/article/deep-dive.md)に1日5回までである
+- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日に、紙面が3回まで、[話題の深掘り](docs/features/article/deep-dive.md)が5回まで、[要点](docs/features/article/digest.md)が6回までである
 - トークンは秘密情報なので、人に見せない
 
 ## 使う

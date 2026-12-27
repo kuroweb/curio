@@ -14,8 +14,19 @@ model ArticleSource {
 }
 
 @extension("additionalProperties", false)
+model ArticleDigest {
+  @doc("日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名")
+  title: string | null;
+
+  @doc("何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない")
+  summary: string | null;
+}
+
+@extension("additionalProperties", false)
 model Article {
   id: int64;
+
+  @doc("元の題名")
   title: string;
 
   @doc("元のページの URL。null は URL のない記事")
@@ -23,6 +34,9 @@ model Article {
 
   @doc("冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない")
   excerpt: string | null;
+
+  @doc("LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない")
+  digest: ArticleDigest | null;
 
   @doc("サムネイルのパス。null は画像がない")
   thumbnail_url: string | null;
@@ -187,7 +201,7 @@ interface ArticleOperations {
     @query
     unread?: boolean = false,
 
-    @doc("空白で区切った言葉を、題名、冒頭の文章、本文のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない")
+    @doc("空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない")
     @maxLength(100)
     @query
     query?: string,

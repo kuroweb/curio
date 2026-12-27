@@ -18,7 +18,8 @@ interface ItemProps {
 
 function RelatedArticle({ article, onChange }: ItemProps) {
   const { errors, open } = useArticleActions(article, onChange)
-  const { title, url, read } = article
+  const { title: originalTitle, url, read, digest } = article
+  const title = digest?.title ?? originalTitle
 
   return (
     <li className={classes.item} data-read={read || undefined}>
@@ -26,6 +27,11 @@ function RelatedArticle({ article, onChange }: ItemProps) {
         {title}
         {read && <VisuallyHidden>（既読）</VisuallyHidden>}
       </ArticleLink>
+      {title !== originalTitle && (
+        <Text size='xs' c='dimmed' lineClamp={2}>
+          {originalTitle}
+        </Text>
+      )}
       <ActionErrors errors={errors} />
     </li>
   )
