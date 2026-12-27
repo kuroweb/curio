@@ -29,6 +29,15 @@ RSpec.describe Article::Writer do
     expect(Entry.sole).to have_attributes(title: "新しい題名", first_seen_at: seen_at)
   end
 
+  it "記事のページの本文を、RSS の本文で書き換えないこと" do
+    described_class.call(source, [item], seen_at:)
+    ArticleContent.sole.update!(page_body: "ページの本文")
+
+    described_class.call(source, [item(body: "新しい本文")], seen_at:)
+
+    expect(ArticleContent.sole).to have_attributes(body: "新しい本文", page_body: "ページの本文")
+  end
+
   it "同じ GUID の記事の URL が変わっても、新しい記事を作らないこと" do
     described_class.call(source, [item], seen_at:)
     described_class.call(source, [item(url: "https://example.com/new", normalized_url: "https://example.com/new")],
