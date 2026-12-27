@@ -1,7 +1,7 @@
 # curio
 
 自分が興味のある情報を集めて選別する、開発者本人だけが使うキュレーションサービス。
-いまは、画面で登録した情報源の RSS と Atom、Hacker News の投稿を定期的に取得し、貯まった記事を、LLM が日本語でまとめた要点とサムネイル付きの「すべての記事」の画面で読める。「今日」には、LLM が重要度で組んだ、新聞のような紙面を出す。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
+いまは、画面で登録した情報源の RSS と Atom、Hacker News の投稿を定期的に取得し、貯まった記事を、LLM が日本語でまとめた要点、種類と分野のラベル、サムネイル付きの「すべての記事」の画面で読める。「今日」には、LLM が重要度で組んだ、新聞のような紙面を出す。画面の動きは[情報源](docs/features/source/overview.md)と[記事](docs/features/article/overview.md)、構想と設計の決めごとは [docs/concept.md](docs/concept.md) にある。
 
 ## 起動する
 
