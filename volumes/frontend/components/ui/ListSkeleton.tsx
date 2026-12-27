@@ -1,17 +1,19 @@
-const ROWS = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
+import { Skeleton, Stack, VisuallyHidden } from '@mantine/core'
+
+const WIDTHS = ['80%', '60%', '92%', '66%', '75%']
 
 export function ListSkeleton() {
   return (
     <div role='status'>
-      <span className='sr-only'>読み込み中</span>
-      <div className='divide-y divide-base-300 border-y border-base-300' aria-hidden='true'>
-        {ROWS.map((width) => (
-          <div key={width} className='space-y-3 py-4'>
-            <div className={`skeleton h-4 ${width}`} />
-            <div className='skeleton h-3 w-32' />
-          </div>
+      <VisuallyHidden>読み込み中</VisuallyHidden>
+      <Stack gap='xl' aria-hidden='true'>
+        {WIDTHS.map((width) => (
+          <Stack key={width} gap='sm'>
+            <Skeleton height={16} width={width} />
+            <Skeleton height={12} width={128} />
+          </Stack>
         ))}
-      </div>
+      </Stack>
     </div>
   )
 }

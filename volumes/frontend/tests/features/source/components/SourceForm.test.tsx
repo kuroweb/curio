@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HTTPAccessFallbackBoundary } from 'next/dist/client/components/http-access-fallback/error-boundary'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SourceEditor } from '@/features/source/components/SourceEditor'
 import { SourceForm } from '@/features/source/components/SourceForm'
+import { render } from '@/tests/render'
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', async (importOriginal) => ({

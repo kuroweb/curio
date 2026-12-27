@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { Group, Title } from '@mantine/core'
+
 interface Props {
   title: string
   children?: ReactNode
@@ -7,9 +9,9 @@ interface Props {
 
 export function PageHeader({ title, children }: Props) {
   return (
-    <div className='mb-6 flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2'>
-      <h1 className='text-2xl font-bold'>{title}</h1>
+    <Group justify='space-between' gap='sm' mih={40} mb='lg'>
+      <Title>{title}</Title>
       {children}
-    </div>
+    </Group>
   )
 }

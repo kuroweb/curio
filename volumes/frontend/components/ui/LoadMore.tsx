@@ -1,3 +1,5 @@
+import { Button, Loader, Stack, Text } from '@mantine/core'
+
 import { ErrorAlert } from './ErrorAlert'
 
 interface Props {
@@ -9,15 +11,23 @@ interface Props {
 
 export function LoadMore({ hasMore, loading, error, onLoad }: Props) {
   return (
-    <div className='mt-6 flex flex-col items-center gap-4'>
+    <Stack align='center' mt='lg'>
       {error !== null && <ErrorAlert message={`続きを読み込めません: ${error}`} />}
       {hasMore ? (
-        <button type='button' className='btn' aria-disabled={loading} onClick={onLoad}>
+        // disabled にすると、読み込みに失敗したときキーボードの位置が失われる。
+        <Button
+          variant='default'
+          aria-disabled={loading}
+          leftSection={loading && <Loader size='xs' />}
+          onClick={onLoad}
+        >
           {loading ? '読み込み中' : '続きを読み込む'}
-        </button>
+        </Button>
       ) : (
-        <p className='text-sm text-base-content/75'>すべて表示しました</p>
+        <Text size='sm' c='dimmed'>
+          すべて表示しました
+        </Text>
       )}
-    </div>
+    </Stack>
   )
 }

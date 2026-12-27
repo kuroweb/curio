@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
 import { StatusPanel } from '@/features/status/components/StatusPanel'
 import { formatDateTime, formatDay } from '@/lib/format'
+import { render } from '@/tests/render'
 import type { components } from '@/types/api-schema'
 
 type Status = components['schemas']['Status.Status']

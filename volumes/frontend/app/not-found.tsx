@@ -1,5 +1,4 @@
-import Link from 'next/link'
-
+import { LinkButton } from '@/components/ui/LinkButton'
 import { Notice } from '@/components/ui/Notice'
 
 import type { Metadata } from 'next'
@@ -9,13 +8,11 @@ export const metadata: Metadata = { title: 'ページが見つかりません' }
 export default function NotFound() {
   return (
     <Notice
-      headingLevel='h1'
+      headingLevel={1}
       title='ページが見つかりません'
       description='URL が間違っているか、ページがなくなっています。'
     >
-      <Link href='/' className='btn btn-primary'>
-        「今日」へ戻る
-      </Link>
+      <LinkButton href='/'>「今日」へ戻る</LinkButton>
     </Notice>
   )
 }

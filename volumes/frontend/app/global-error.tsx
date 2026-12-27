@@ -1,17 +1,27 @@
 'use client'
 
 import './globals.css'
+import '@mantine/core/styles.layer.css'
+
+import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core'
+
+import { ThemeProvider } from '@/components/layouts/ThemeProvider'
 
 import ErrorPage from './error'
 
 export default function GlobalError({ retry }: { retry: () => void }) {
   return (
-    <html lang='ja'>
-      <body className='min-h-svh'>
+    <html lang='ja' {...mantineHtmlProps}>
+      <head>
+        <ColorSchemeScript defaultColorScheme='auto' />
+      </head>
+      <body>
         <title>エラー | curio</title>
-        <main>
-          <ErrorPage retry={retry} />
-        </main>
+        <ThemeProvider>
+          <main>
+            <ErrorPage retry={retry} />
+          </main>
+        </ThemeProvider>
       </body>
     </html>
   )

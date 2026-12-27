@@ -1,0 +1,4 @@
+/* 既定の枠線は薄く、入力欄の範囲が見分けにくい。 */
+.inputWrapper:not([data-error]) {
+  --input-bd: light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3));
+}

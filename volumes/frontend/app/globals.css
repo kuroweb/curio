@@ -1,3 +1,4 @@
+@layer theme, base, mantine, components, utilities;
 @import 'tailwindcss';
 @plugin 'daisyui' {
   themes: false;
@@ -97,18 +98,13 @@
   --noise: 0;
 }
 
-@theme {
-  --font-sans:
-    system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, sans-serif;
-}
-
 @layer base {
   body {
     line-break: strict;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--mantine-primary-color-filled);
     outline-offset: 2px;
   }
 }

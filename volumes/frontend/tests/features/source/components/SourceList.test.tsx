@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { SourceList } from '@/features/source/components/SourceList'
 import { formatDateTime } from '@/lib/format'
+import { render } from '@/tests/render'
 import type { components } from '@/types/api-schema'
 
 type Source = components['schemas']['Source.Source']

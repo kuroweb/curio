@@ -4,7 +4,8 @@ function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox='0 0 24 24'
-      className='size-5 shrink-0'
+      width='20'
+      height='20'
       fill='none'
       stroke='currentColor'
       strokeWidth='1.75'
@@ -22,6 +23,14 @@ export function TodayIcon() {
     <Icon>
       <rect x='4' y='5' width='16' height='15' rx='2' />
       <path d='M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4' />
+    </Icon>
+  )
+}
+
+export function EditionIcon() {
+  return (
+    <Icon>
+      <path d='M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-4 0M7 9h6M7 13h6M7 16h4' />
     </Icon>
   )
 }
@@ -46,6 +55,14 @@ export function StatusIcon() {
   return (
     <Icon>
       <path d='M3 12h4l3-7 4 14 3-7h4' />
+    </Icon>
+  )
+}
+
+export function MoreIcon() {
+  return (
+    <Icon>
+      <path d='M5 12h.01M12 12h.01M19 12h.01' strokeWidth='2.5' />
     </Icon>
   )
 }
