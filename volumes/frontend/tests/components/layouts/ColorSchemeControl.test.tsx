@@ -42,15 +42,17 @@ describe('ColorSchemeControl', () => {
     expect(screen.getByRole('radio', { name: 'ダーク' })).toBeChecked()
   })
 
-  it('キーボードの矢印で選べること', async () => {
+  it('キーボードの矢印で選べて、フォーカスした項目の名前が見えること', async () => {
     localStorage.setItem(STORAGE_KEY, 'light')
     render(<ColorSchemeControl />, { wrapper: ThemeProvider })
 
     await userEvent.tab()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('ライト')
     await userEvent.keyboard('{ArrowRight}')
 
     expect(screen.getByRole('radio', { name: 'ダーク' })).toBeChecked()
     expect(localStorage.getItem(STORAGE_KEY)).toBe('dark')
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('ダーク')
   })
 
   it('hydration の前の HTML では、どれも選んだ状態にしないこと', () => {
