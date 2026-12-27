@@ -4,6 +4,7 @@ class Source
       TIME_LIMIT = 20
       MAX_REDIRECTS = 5
       REDIRECT_STATUSES = [301, 302, 303, 307, 308].freeze
+      UNREADABLE_STATUSES = [401, 403, 404].freeze
       RETRY_LATER_STATUSES = [429, 503].freeze
       DEFAULT_RETRY_AFTER = 60.minutes
 
@@ -89,7 +90,8 @@ class Source
         return response.body if response.status.between?(200, 299)
         return if response.status == 304 && @validators.any?
 
-        raise Error, "相手サイトがエラーを返しました（HTTP #{response.status}）"
+        error_class = UNREADABLE_STATUSES.include?(response.status) ? UnreadableError : Error
+        raise error_class, "相手サイトがエラーを返しました（HTTP #{response.status}）"
       end
 
       def monotonic_time

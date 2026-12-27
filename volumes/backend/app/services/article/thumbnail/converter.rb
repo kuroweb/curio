@@ -23,6 +23,9 @@ class Article
       class Error < StandardError
       end
 
+      class TimeoutError < Error
+      end
+
       def self.call(...)
         new(...).call
       end
@@ -40,7 +43,7 @@ class Article
           end
         end
       rescue Timeout::Error
-        raise Error, "画像を時間内に処理できませんでした"
+        raise TimeoutError, "画像を時間内に処理できませんでした"
       end
 
       private
