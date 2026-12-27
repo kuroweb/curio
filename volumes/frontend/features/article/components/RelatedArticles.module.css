@@ -1,5 +1,6 @@
 .related {
   position: relative;
+  margin-top: 4px;
   z-index: 2;
   width: fit-content;
   max-width: 100%;
@@ -12,10 +13,22 @@
 }
 
 .item {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
   padding-block: 5px;
   font-size: var(--mantine-font-size-sm);
 
   &[data-read] {
     color: var(--mantine-color-dimmed);
+  }
+
+  > a {
+    text-decoration: underline;
+    text-decoration-color: var(--mantine-color-dimmed);
+
+    @media (pointer: coarse) {
+      padding-block: 11px;
+    }
   }
 }

@@ -16,7 +16,9 @@ export function ArticleLabels({ article }: Props) {
     <span className={classes.labels}>
       {kind !== null && <span className={classes.kind}>{KIND_LABELS[kind]}</span>}
       {fields.map((field) => (
-        <span key={field.id}>{field.name}</span>
+        <span key={field.id} className={classes.field}>
+          {field.name}
+        </span>
       ))}
     </span>
   )

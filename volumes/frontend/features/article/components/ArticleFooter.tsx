@@ -1,10 +1,10 @@
 import { ActionIcon } from '@mantine/core'
 
 import { SavedIcon } from '@/components/ui/icons'
-import { formatDate, formatDateTime } from '@/lib/format'
 
 import classes from './ArticleFooter.module.css'
 import { ArticleLabels } from './ArticleLabels'
+import { ArticleOrigin } from './ArticleOrigin'
 import { ReadIcon } from './ReadIcon'
 
 import type { Article } from '../api/types'
@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function ArticleFooter({ title, article, labeled, onToggleRead, onToggleSaved }: Props) {
-  const { postedAt, publishedAt, read, saved, sources } = article
+  const { read, saved } = article
   const readLabel = read ? '未読に戻す' : '既読にする'
   const saveLabel = saved ? '「あとで読む」から外す' : 'あとで読む'
 
@@ -26,10 +26,7 @@ export function ArticleFooter({ title, article, labeled, onToggleRead, onToggleS
     <div className={classes.footer}>
       <div className={classes.meta}>
         {labeled && <ArticleLabels article={article} />}
-        <span>{sources.map((source) => source.name).join('、')}</span>
-        <time dateTime={postedAt} title={formatDateTime(postedAt)}>
-          {publishedAt === postedAt ? formatDate(postedAt) : `${formatDate(postedAt)}に取得`}
-        </time>
+        <ArticleOrigin article={article} />
       </div>
       <div className={classes.actions}>
         <ActionIcon
