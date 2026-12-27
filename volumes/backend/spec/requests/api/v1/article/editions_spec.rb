@@ -79,14 +79,60 @@ RSpec.describe "/api/v1/article/editions", type: :request do
     end
   end
 
-  it "GET 一覧は、紙面の日付と先頭の見出しを返すこと" do
-    Edition.create!(issued_on: date, status: :published)
+  describe "GET 一覧" do
+    def create_edition(issued_on)
+      edition = Edition.create!(issued_on:, status: :published)
+      topics = %w[front brief].map.with_index(1) do |section, position|
+        edition.topics.create!(section:, position:, headline: section).tap do |edition_topic|
+          article = create_article(create_source(url: "https://example.com/#{SecureRandom.hex}"))
+          ArticlePreview.create!(article:, excerpt: "冒頭")
+          edition.edition_articles.create!(article:, edition_topic:, position: 1)
+        end
+      end
+      [topics, topics.first.articles.sole]
+    end
 
-    get "/api/v1/article/editions"
+    def count_queries(&)
+      count = 0
+      counter = ->(event) { count += 1 unless event.payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &)
+      count
+    end
 
-    assert_schema_conform(200)
-    expect(response.parsed_body)
-      .to eq("editions" => [{ "issued_on" => "2026-01-02", "headline" => nil }], "next_cursor" => nil)
+    it "紙面の日付、先頭の見出し、話題、代表の記事を返すこと" do
+      topics, lead_article = create_edition(date)
+
+      get "/api/v1/article/editions"
+
+      assert_schema_conform(200)
+      expect(response.parsed_body["editions"].sole).to match(
+        "issued_on" => "2026-01-02", "headline" => "front",
+        "topics" => topics.map { |topic| topic.slice(:id, :section, :headline) },
+        "lead_article" => include("id" => lead_article.id, "excerpt" => "冒頭", "url" => lead_article.url)
+      )
+    end
+
+    it "話題がない紙面では、見出しと代表の記事を null、話題を空で返すこと" do
+      Edition.create!(issued_on: date, status: :published)
+
+      get "/api/v1/article/editions"
+
+      assert_schema_conform(200)
+      expect(response.parsed_body)
+        .to eq("editions" => [{ "issued_on" => "2026-01-02", "headline" => nil, "topics" => [],
+                                "lead_article" => nil }], "next_cursor" => nil)
+    end
+
+    it "紙面が増えても、クエリの数が増えないこと" do
+      create_edition(date)
+      count = count_queries { get "/api/v1/article/editions" }
+
+      3.times { |days| create_edition(date - days - 1) }
+
+      expect(count).to be_positive
+      expect(count_queries { get "/api/v1/article/editions" }).to eq(count)
+      expect(response.parsed_body["editions"].pluck("lead_article")).to all(be_present)
+    end
   end
 
   it "GET 一覧は、続きの位置が正しくなければ 400 を返すこと" do
