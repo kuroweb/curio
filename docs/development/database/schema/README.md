@@ -8,7 +8,7 @@
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
-| [public.articles](public.articles.md) | 9 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
+| [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
 | [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
 | [public.editions](public.editions.md) | 5 | 「今日」の1日分の紙面 | BASE TABLE |

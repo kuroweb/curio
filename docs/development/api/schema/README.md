@@ -74,6 +74,52 @@
 | 200 | The request has succeeded. | **application/json**: [Article.Edition](#articleedition-schema)<br> |
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/saved_articles
+#### Parameters
+
+| Name | Located in | Description | Required | Schema | Explode |
+| ---- | ---------- | ----------- | -------- | ------ | ------- |
+| cursor | query | 前の応答の next_cursor。省略すると先頭から返す | No | string | No |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | The request has succeeded. | **application/json**: [Article.SavedArticleList](#articlesavedarticlelist-schema)<br> |
+| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [PUT] /api/v1/article/saved_articles/{article_id}
+取っておく。取っておいた記事なら何も変えず、並びも変わらない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| article_id | path |  | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 204 | There is no content to send for this request, but the headers may be useful.  |  |
+| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [DELETE] /api/v1/article/saved_articles/{article_id}
+外す。取っておいていない記事なら何も変えない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| article_id | path |  | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 204 | There is no content to send for this request, but the headers may be useful.  |  |
+| 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ---
 ## Feedback
 
@@ -160,7 +206,7 @@
 | 409 | The request conflicts with the current state of the server. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [DELETE] /api/v1/source/sources/{id}
-この情報源だけから集めた記事と、その反応も消す
+この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む
 
 #### Parameters
 
@@ -268,6 +314,7 @@
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
 | read | boolean |  | Yes |
+| saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
 
 #### Article.ArticleList Schema
@@ -331,6 +378,13 @@ front は一面、main は主な話題、brief は短信
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | edition | [Article.Edition](#articleedition-schema) or null | 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない | Yes |
+
+#### Article.SavedArticleList Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| articles | [ [Article.Article](#articlearticle-schema) ] | 取っておいた日時の新しい順。50件まで | Yes |
+| next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
 
 #### Common.Error Schema
 
@@ -397,6 +451,7 @@ opened は元のページを開いた、read は開かずに既読にした、un
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | deleted_article_count | integer | 一緒に消える記事の件数。この情報源だけから集めた記事 | Yes |
+| deleted_saved_article_count | integer | 一緒に消える記事のうち、「あとで読む」に取っておいた記事の件数 | Yes |
 | kept_article_count | integer | 残る記事の件数。ほかの情報源にも載った記事 | Yes |
 
 #### Source.FeedUrl Schema

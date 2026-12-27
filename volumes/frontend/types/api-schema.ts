@@ -86,6 +86,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/saved_articles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['SavedArticleOperations_index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/saved_articles/{article_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** @description 取っておく。取っておいた記事なら何も変えず、並びも変わらない */
+    put: operations['SavedArticleOperations_update']
+    post?: never
+    /** @description 外す。取っておいていない記事なら何も変えない */
+    delete: operations['SavedArticleOperations_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/feedback/reactions': {
     parameters: {
       query?: never
@@ -130,7 +164,7 @@ export interface paths {
     get: operations['SourceOperations_show']
     put?: never
     post?: never
-    /** @description この情報源だけから集めた記事と、その反応も消す */
+    /** @description この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む */
     delete: operations['SourceOperations_delete']
     options?: never
     head?: never
@@ -248,6 +282,8 @@ export interface components {
        */
       posted_at: string
       read: boolean
+      /** @description 「あとで読む」に取っておいているか。既読とは関係しない */
+      saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
     }
@@ -317,6 +353,12 @@ export interface components {
     'Article.LatestEdition': {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
       edition: components['schemas']['Article.Edition'] | null
+    }
+    'Article.SavedArticleList': {
+      /** @description 取っておいた日時の新しい順。50件まで */
+      articles: components['schemas']['Article.Article'][]
+      /** @description 続きを読むときに cursor に渡す値。null は続きがない */
+      next_cursor: string | null
     }
     'Common.Error': {
       error: components['schemas']['Common.ErrorDetail']
@@ -392,6 +434,11 @@ export interface components {
        * @description 一緒に消える記事の件数。この情報源だけから集めた記事
        */
       deleted_article_count: number
+      /**
+       * Format: int32
+       * @description 一緒に消える記事のうち、「あとで読む」に取っておいた記事の件数
+       */
+      deleted_saved_article_count: number
       /**
        * Format: int32
        * @description 残る記事の件数。ほかの情報源にも載った記事
@@ -686,6 +733,96 @@ export interface operations {
         content: {
           'application/json': components['schemas']['Article.Edition']
         }
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SavedArticleOperations_index: {
+    parameters: {
+      query?: {
+        /** @description 前の応答の next_cursor。省略すると先頭から返す */
+        cursor?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.SavedArticleList']
+        }
+      }
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SavedArticleOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description There is no content to send for this request, but the headers may be useful. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  SavedArticleOperations_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description There is no content to send for this request, but the headers may be useful. */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description The server cannot find the requested resource. */
       404: {

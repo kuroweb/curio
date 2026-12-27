@@ -79,6 +79,7 @@ flowchart LR
 
 - 削除の前に、一緒に消える記事と残る記事の件数を示して確認する。取り消せない。
 - その情報源だけから集めた記事を、本文、冒頭の文章、サムネイル、[検索用のテキスト](../article/overview.md#言葉で探す)、反応、紙面の候補にした記録と一緒に消す。ほかの情報源にも載った記事は残す。
+- 消える記事には、[「あとで読む」](../article/overview.md#あとで読む)に取っておいた記事も含む。元のページの URL と情報源の名前は、記事が載った情報源の記録から出すので、情報源なしでは残せない。API は、消える記事のうち取っておいた記事の件数も返す。残したいときは[休止](#休止と再開)を使う。
 - 取得した応答と取得の履歴も消す。
 - 記事の識別子も残さないので、同じ情報源を登録し直すと、相手サイトがまだ配っている記事が未読で戻る。
 - 削除の間は、記事の表全体への書き込みを止める。記事の保存や別の情報源の削除と重なっても、デッドロックや消し残しを起こさないためである。
@@ -120,7 +121,7 @@ flowchart LR
 | [`GET /api/v1/source/sources/{id}`](../../development/api/schema/README.md#get-apiv1sourcesourcesid) | 情報源の変更の画面で、いまの設定を読む |
 | [`PATCH /api/v1/source/sources/{id}`](../../development/api/schema/README.md#patch-apiv1sourcesourcesid) | 情報源の設定を変える。休止と再開にも使う |
 | [`DELETE /api/v1/source/sources/{id}`](../../development/api/schema/README.md#delete-apiv1sourcesourcesid) | 情報源を削除する |
-| [`GET /api/v1/source/sources/{id}/deletion_preview`](../../development/api/schema/README.md#get-apiv1sourcesourcesiddeletion_preview) | 削除の確認で、消える記事と残る記事の件数を読む |
+| [`GET /api/v1/source/sources/{id}/deletion_preview`](../../development/api/schema/README.md#get-apiv1sourcesourcesiddeletion_preview) | 削除の確認で、消える記事、そのうち「あとで読む」に取っておいた記事、残る記事の件数を読む |
 | [`POST /api/v1/source/sources/{id}/fetch`](../../development/api/schema/README.md#post-apiv1sourcesourcesidfetch) | 「今すぐ取得」で、取得のジョブを入れる |
 | [`POST /api/v1/source/trial_fetches`](../../development/api/schema/README.md#post-apiv1sourcetrial_fetches) | 試し取得のジョブを入れる |
 | [`GET /api/v1/source/trial_fetches/{id}`](../../development/api/schema/README.md#get-apiv1sourcetrial_fetchesid) | 試し取得の結果を読む |

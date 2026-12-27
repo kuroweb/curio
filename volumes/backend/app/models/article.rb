@@ -15,6 +15,7 @@ class Article < ApplicationRecord
 
   scope :newest_first, -> { order(posted_at: :desc, id: :desc) }
   scope :unread, -> { where(read_at: nil) }
+  scope :saved, -> { where.not(saved_at: nil) }
   scope :recent, -> { where(posted_at: RECENT_PERIOD.ago..) }
   scope :in_source, ->(source_id) { where(id: Entry.where(source_id:).select(:article_id)) }
   scope :only_in_source, lambda { |source_id|
