@@ -5,9 +5,8 @@ class Article
       MIN_PARAGRAPH_LENGTH = 40
       IMAGES = 'meta[property="og:image"], meta[name="og:image"], meta[name="twitter:image"]'.freeze
       BODIES = ["article", "main, [role=main]", "body"].freeze
-      # article の中の article は、関連記事かコメント。
-      NOT_BODY = "nav, header, footer, aside, form, button, script, style, template, noscript, article article, " \
-                 "#comments, section[class*=comments], figcaption, figure:not(:has(pre)):not(:has(table))".freeze
+      NOT_BODY = "nav, header, footer, aside, form, button, script, style, template, noscript, #comments, " \
+                 "section[class*=comments], figcaption, figure:not(:has(pre)):not(:has(table))".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
       Page = Data.define(:text, :lead, :image_url)
@@ -48,7 +47,15 @@ class Article
 
       def prepare(html)
         html.css(NOT_BODY).remove
+        outermost(html.css("article")).each { |article| remove_nested_articles(article) }
         html.css("br, div, p").each { |node| node.add_next_sibling(Nokogiri::XML::Text.new("\n", html)) }
+      end
+
+      # 本文のある article の中の article は、関連記事かコメント。外側が枠だけのページでは、中が本文になる。
+      def remove_nested_articles(article)
+        nested = article.css("article")
+        own = article.css("p").reject { |node| nested.any? { |inner| node.ancestors.include?(inner) } }
+        nested.remove if own.any? { |node| self.class.paragraph(node) }
       end
 
       def lead(html)

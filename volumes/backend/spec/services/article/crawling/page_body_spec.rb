@@ -54,11 +54,21 @@ RSpec.describe Article::Crawling::PageBody do
 
   it "本文の大半が入った要素の、前は残し、後ろは除くこと" do
     text = extract(<<~HTML)
-      <main><div><p>書き出し。#{sentence}</p></div><div>#{"<p>#{sentence}</p>" * 12}</div>
+      <main><div><p>書き出し。#{sentence}</p></div><div><div>#{"<p>#{sentence}</p>" * 12}</div></div>
       <div><h3>Community</h3><p>コメント。#{sentence}</p></div></main>
     HTML
 
     expect(text).to eq(["書き出し。#{sentence}", *[sentence] * 12].join("\n"))
+  end
+
+  it "節ごとに包んだページでは、大きな節の後ろの節も残すこと" do
+    long = "<p>#{sentence}</p>" * 12
+    summary = "<h2>まとめ</h2><p>結論。#{sentence}</p>"
+
+    ["<section><h2>詳細</h2><div>#{long}</div></section><section>#{summary}</section>",
+     "<div><h2>詳細</h2>#{long}</div><div>#{summary}</div>"].each do |sections|
+      expect(extract("<article>#{sections}</article>")).to end_with("## まとめ\n結論。#{sentence}")
+    end
   end
 
   it "長いコードの枠を本文の大半とみなして、後ろの段落を除かないこと" do

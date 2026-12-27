@@ -25,6 +25,12 @@ RSpec.describe Article::Crawling::PageParser do
     expect(parse("<nav><p>外#{sentence}</p></nav><p>#{sentence}</p>").text).to eq(sentence)
   end
 
+  it "外側の article が枠だけなら、中の article から読み取ること" do
+    page = parse("<article><h1>題名</h1><article><p>#{sentence}</p></article></article>")
+
+    expect(page).to have_attributes(text: "# 題名\n#{sentence}", lead: sentence)
+  end
+
   it "本文の段落も画像もなければ、どちらも nil にすること" do
     expect(parse("<p>短い</p>")).to have_attributes(text: nil, lead: nil, image_url: nil)
   end

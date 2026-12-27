@@ -11,6 +11,9 @@ class Article
       CONTAINERS = %w[div section article main].freeze
       # th がない表と、段落などが入った表は、レイアウトに使われている。
       DATA_TABLE = "self::table[.//th and not(.//p or .//li or .//pre or .//table)]".freeze
+      # 節ごとに包んだページで、後ろにほかの節が続く要素。
+      SECTION = "ancestor-or-self::section/following-sibling::section | " \
+                "self::div/following-sibling::div[1][*[1][contains('#{HEADINGS.join(' ')}', name())]]".freeze
       MAX_LINK_RATIO = 0.7
       MIN_MAIN_RATIO = 0.75
 
@@ -102,17 +105,14 @@ class Article
       # 本文の大半が入った要素より後ろには、コメントや関連記事が並ぶ。前には、書き出しだけを分けたページがあるので残す。
       def until_main_end(blocks)
         main = main_node(blocks)
-        return blocks unless main
-
-        last = blocks.rindex { |block| block.node.ancestors.include?(main) }
-        blocks.first(last + 1)
+        main ? blocks[..(blocks.rindex { |block| block.node.ancestors.include?(main) })] : blocks
       end
 
       # ブロックを1つだけ包む要素は、長いコードや表の枠のことがあるので選ばない。
       def main_node(blocks)
         minimum = blocks.sum(&:length) * MIN_MAIN_RATIO
-        mains = blocks_by_container(blocks).select { |_, inside| inside.many? && inside.sum(&:length) >= minimum }
-        mains.keys.max_by { |node| node.ancestors.size }
+        large = blocks_by_container(blocks).select { |_, inside| inside.many? && inside.sum(&:length) >= minimum }
+        large.keys.reject { |node| node.at_xpath(SECTION) }.max_by { |node| node.ancestors.size }
       end
 
       def blocks_by_container(blocks)
