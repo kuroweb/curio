@@ -36,12 +36,12 @@
 | 200 | The request has succeeded. | **image/webp**: binary<br> |
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
-### [GET] /api/v1/article/daily_pick
+### [GET] /api/v1/article/edition
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.DailyPick](#articledailypick-schema)<br> |
+| 200 | The request has succeeded. | **application/json**: [Article.LatestEdition](#articlelatestedition-schema)<br> |
 
 ---
 ## Feedback
@@ -253,23 +253,12 @@
 | id | long |  | Yes |
 | name | string |  | Yes |
 
-#### Article.DailyPick Schema
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| date | date | 日本時間の今日の日付 | Yes |
-| articles | [ [Article.Article](#articlearticle-schema) ] | 今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す | Yes |
-| edition_status | [Article.EditionStatus](#articleeditionstatus-schema) |  | Yes |
-| edition | [Article.Edition](#articleedition-schema) or null | 今日の紙面。null は、edition_status が published でない | Yes |
-
 #### Article.Edition Schema
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| candidate_count | integer | LLM に渡した候補の件数 | Yes |
-| omitted_count | integer | 候補が多すぎて、LLM に渡さなかった記事の件数 | Yes |
+| issued_on | date | 紙面の日付。日本時間 | Yes |
 | topics | [ [Article.EditionTopic](#articleeditiontopic-schema) ] | 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 | Yes |
-| dropped_articles | [ [Article.Article](#articlearticle-schema) ] | 候補のうち、載せなかった記事 | Yes |
 
 #### Article.EditionSection Schema
 
@@ -278,14 +267,6 @@ front は一面、main は主な話題、brief は短信
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | Article.EditionSection | string, <br>**Available values:** "front", "main", "brief" | front は一面、main は主な話題、brief は短信 |  |
-
-#### Article.EditionStatus Schema
-
-waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| Article.EditionStatus | string, <br>**Available values:** "waiting", "composing", "published", "not_configured", "failed" | waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
 
 #### Article.EditionTopic Schema
 
@@ -297,6 +278,12 @@ waiting はまだ組んでいない、composing は組んでいる途中、publi
 | summary | string or null | LLM が書いた要約。null は短信 | Yes |
 | reason | string or null | LLM が書いた、重要と見た理由。null は短信 | Yes |
 | articles | [ [Article.Article](#articlearticle-schema) ] | 話題にまとめた記事。先頭が代表の記事で、1件以上ある | Yes |
+
+#### Article.LatestEdition Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| edition | [Article.Edition](#articleedition-schema) or null | 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない | Yes |
 
 #### Common.Error Schema
 
@@ -433,9 +420,25 @@ DB に接続できるか
 | ---- | ---- | ----------- | -------- |
 | Status.DatabaseState | string, <br>**Available values:** "ok", "unavailable" | DB に接続できるか |  |
 
+#### Status.EditionState Schema
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| issued_on | date | 紙面の日付。日本時間 | Yes |
+| status | [Status.EditionStatus](#statuseditionstatus-schema) |  | Yes |
+
+#### Status.EditionStatus Schema
+
+composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Status.EditionStatus | string, <br>**Available values:** "composing", "published", "not_configured", "failed" | composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
+
 #### Status.Status Schema
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | database | [Status.DatabaseState](#statusdatabasestate-schema) |  | Yes |
 | worker_last_processed_at | dateTime or null | worker が最後に定期タスクを処理した時刻。まだ処理していないときと、DB に接続できないときは null | Yes |
+| latest_edition | [Status.EditionState](#statuseditionstate-schema) or null | 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null | Yes |

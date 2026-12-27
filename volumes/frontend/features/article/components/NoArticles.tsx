@@ -14,11 +14,10 @@ const REFRESH_INTERVAL_MS = 60_000
 
 interface Props {
   title: string
-  description: string
   children?: ReactNode
 }
 
-export function NoArticles({ title, description, children }: Props) {
+export function NoArticles({ title, children }: Props) {
   const { data: sources, error, refresh } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
 
   if (sources === null) {
@@ -29,10 +28,7 @@ export function NoArticles({ title, description, children }: Props) {
   }
   if (sources.length === 0) {
     return (
-      <Notice
-        title='まず情報源を登録してください'
-        description='RSS か Atom の URL を登録すると、記事を定期的に集めて、毎日読む分をここに出します。'
-      >
+      <Notice title='まず情報源を登録してください'>
         <Link href='/source/new' className='btn btn-primary'>
           情報源を登録する
         </Link>
@@ -40,7 +36,7 @@ export function NoArticles({ title, description, children }: Props) {
     )
   }
   return (
-    <Notice title={title} description={description}>
+    <Notice title={title}>
       {children}
       <Link href='/source' className='btn'>
         情報源の取得の状況を見る

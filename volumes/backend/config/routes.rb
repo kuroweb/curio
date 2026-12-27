@@ -9,7 +9,7 @@ Rails.application.routes.draw do
         resources :articles, only: :index do
           resource :thumbnail, only: :show
         end
-        resource :daily_pick, only: :show, controller: "daily_pick"
+        resource :edition, only: :show, controller: "edition"
       end
 
       namespace :feedback do

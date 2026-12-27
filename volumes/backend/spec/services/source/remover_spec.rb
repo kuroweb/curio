@@ -2,20 +2,21 @@ RSpec.describe Source::Remover do
   let(:source) { create_source }
   let(:other) { create_source(url: "https://example.org/feed") }
 
-  it "その情報源だけから集めた記事を、反応や選んだ記録と一緒に消すこと" do
+  it "その情報源だけから集めた記事を、反応や紙面の候補の記録と一緒に消すこと" do
     article = create_article(source)
     ArticleContent.create!(article:, body: "本文")
     ArticlePreview.create!(article:)
     ArticleThumbnail.create!(article:, image: "a")
     Feedback::Reaction::Writer.call(article_id: article.id, kind: "opened")
-    DailyPick.create!(article:, picked_on: DailyPick.today, position: 1)
+    edition = Edition.create!(issued_on: Edition.today, status: :published)
+    edition.edition_articles.create!(article:)
     source.fetch_results.create!(url: source.url, body: "a", content_digest: "a", fetched_at: Time.current)
     source.fetch_histories.create!(result: "changed", duration_ms: 1)
 
     described_class.call(source)
 
-    expect([Source, Entry, Article, ArticleContent, ArticlePreview, ArticleThumbnail, Reaction, DailyPick, FetchResult,
-            FetchHistory].map(&:count))
+    expect([Source, Entry, Article, ArticleContent, ArticlePreview, ArticleThumbnail, Reaction,
+            EditionArticle, FetchResult, FetchHistory].map(&:count))
       .to all(eq(0))
   end
 

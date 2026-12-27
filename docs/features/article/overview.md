@@ -3,7 +3,7 @@
 ## 概要
 
 - [情報源](../source/overview.md)から集めた記事を読む機能。
-- 「今日」に、LLM が重要度を判断して組んだ[紙面](edition.md)を出す。紙面がないときは、1日に読む分を新着順から最大20件に絞って出す。残りは「すべての記事」で読む。
+- 「今日」に、LLM が重要度を判断して組んだ[紙面](edition.md)を出す。集めた記事は、すべて「すべての記事」で読める。
 - 一覧には、中身の見当がつくように、[冒頭の文章とサムネイル](preview.md)も出す。本文の全体は画面に出さず、記事を押して元のページを開いて読む。
 
 ## システム構成
@@ -22,7 +22,7 @@ flowchart LR
     browser -->|"API を呼ぶ"| api
     browser -->|"記事を押して開く"| page
     api -->|"記事を読み、既読を記録する"| db
-    worker -->|"今日の記事を選び、紙面、冒頭の文章、サムネイルを保存する"| db
+    worker -->|"紙面、冒頭の文章、サムネイルを保存する"| db
     worker -->|"Claude Code で候補の記事を渡し、紙面を受け取る"| llm
     worker -->|"記事のページと画像を取る"| proxy
     proxy --> page
@@ -36,7 +36,7 @@ flowchart LR
 - [候補](edition.md#候補)
 - [LLM の呼び出し](edition.md#llm-の呼び出し)
 - [回数の上限](edition.md#回数の上限)
-- [紙面を出せないとき](edition.md#紙面を出せないとき)
+- [組めないとき](edition.md#組めないとき)
 - [すべての記事](#すべての記事)
 - [既読](#既読)
 - [冒頭の文章](preview.md#冒頭の文章)
@@ -49,19 +49,11 @@ flowchart LR
 
 ### 今日
 
-- その日の[紙面](edition.md)があれば紙面を、なければ[新着順の「今日」](#新着順の今日)を表示する。どちらの表示かと、紙面がない理由も出す。
+- 組み終えた最新の[紙面](edition.md)を1つ、その紙面の日付とともに表示する。次の紙面ができるまでは、前の日の紙面が残る。
+- 紙面がまだ1つもなければ、ないことを表示する。
 - 残りの件数と、既読の件数も表示する。
-- 日付は日本時間で区切る。前の日の分は表示しない。
 - 全部読むと、ほかの未読の記事へ案内する。
 - 画面を開いている間は、1分ごとに読み直す。
-
-#### 新着順の「今日」
-
-- その日に読む分の記事を、選んだ順に表示する。紙面を出せる日も、いつでも切り替えられるよう選んでおく。
-- worker が毎分、その日の分が20件に満たなければ、足りない分を選んで足す。条件に合う記事が少ない日は、20件にならない。
-- 選ぶのは、公開から7日以内の未読の記事だけである。日時の決め方は[公開日時と並び](#公開日時と並び)のとおり。
-- 1つの情報源で埋まらないよう、情報源ごとに順番に取る。同じ番なら、新しい記事を先にする。
-- 一度選んだ記事は、読んでも、新しい記事が来ても入れ替えない。読み終わりが分かるようにするためである。情報源の削除で記事が消えたときは、空いた分を足す。
 
 ### すべての記事
 
@@ -89,7 +81,7 @@ flowchart LR
 
 | 画面 | パス | 役割 |
 | --- | --- | --- |
-| 今日 | `/` | 今日の紙面か、今日読む分の記事を読む |
+| 今日 | `/` | 最新の紙面を読む |
 | すべての記事 | `/article` | 集めた記事を新着順に読む。情報源と未読で絞り込む |
 
 ## 画面遷移図
@@ -104,10 +96,10 @@ flowchart LR
     new(["情報源の登録"])
     header -->|"「今日」"| today
     header -->|"「すべての記事」"| all
-    today -->|"読み終わったとき「ほかの未読の記事」、記事がないとき「すべての記事を見る」"| all
+    today -->|"読み終わったとき「ほかの未読の記事」、話題がないとき「すべての記事を見る」"| all
     today -->|"記事"| page
     all -->|"記事"| page
-    today -->|"記事がないとき「情報源の取得の状況を見る」"| source
+    today -->|"話題がないとき「情報源の取得の状況を見る」"| source
     all -->|"記事がないとき「情報源の取得の状況を見る」"| source
     today -->|"情報源がないとき「情報源を登録する」"| new
     all -->|"情報源がないとき「情報源を登録する」"| new
@@ -126,7 +118,7 @@ flowchart LR
 
 | API | 役割 |
 | --- | --- |
-| [`GET /api/v1/article/daily_pick`](../../development/api/schema/README.md#get-apiv1articledaily_pick) | 「今日」で、今日の紙面と、今日読む分の記事を読む |
+| [`GET /api/v1/article/edition`](../../development/api/schema/README.md#get-apiv1articleedition) | 「今日」で、最新の紙面を読む |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | 「今日」と「すべての記事」で、サムネイルを読む |
 | [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
@@ -139,13 +131,12 @@ flowchart LR
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
-| [`daily_picks`](../../development/database/schema/public.daily_picks.md) | 日ごとに選んだ記事と順番を持つ |
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
 | [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
-| [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、今日の記事の選び方が読む |
+| [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、紙面の候補の選び方が読む |
 
 ```mermaid
 erDiagram
@@ -161,10 +152,6 @@ erDiagram
     bigint article_id FK
   }
   article_thumbnails {
-    bigint id PK
-    bigint article_id FK
-  }
-  daily_picks {
     bigint id PK
     bigint article_id FK
   }
@@ -200,7 +187,6 @@ erDiagram
   articles ||--o| article_contents : "has one"
   articles ||--o| article_previews : "has one"
   articles ||--o| article_thumbnails : "has one"
-  articles ||--o{ daily_picks : "has many"
   articles ||--o{ edition_articles : "has many"
   editions ||--o{ edition_topics : "has many"
   editions ||--o{ edition_articles : "has many"

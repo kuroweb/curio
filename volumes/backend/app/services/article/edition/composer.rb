@@ -13,11 +13,11 @@ class Article
 
       def call
         # 日付が変わる前に積まれたジョブが遅れて動くと、次の日の紙面を夜中に組んでしまう。
-        return if Time.current.in_time_zone(::DailyPick::TIME_ZONE).hour < OPENING_HOUR
+        return if Time.current.in_time_zone(::Edition::TIME_ZONE).hour < OPENING_HOUR
 
-        @edition = ::Edition.create_with(status: :composing).find_or_create_by!(issued_on: ::DailyPick.today)
+        @edition = ::Edition.create_with(status: :composing).find_or_create_by!(issued_on: ::Edition.today)
         return if @edition.settled?
-        return change_status(:not_configured) unless Llm::Client.configured?
+        return @edition.not_configured! unless Llm::Client.configured?
 
         compose(CandidateSelector.call)
       end
@@ -39,7 +39,7 @@ class Article
       def start_call(prompt_version)
         @edition.with_lock do
           next if @edition.settled? || calling?
-          next change_status(:failed) if exhausted?
+          next give_up if exhausted?
 
           @edition.composing!
           @edition.llm_calls.create!(model: Llm::Client::MODEL, prompt_version:)
@@ -54,8 +54,9 @@ class Article
         @edition.llm_calls.count >= MAX_ATTEMPTS
       end
 
-      def change_status(status)
-        @edition.update!(status:)
+      def give_up
+        Rails.logger.error("#{@edition.issued_on} の紙面をあきらめました: #{MAX_ATTEMPTS}回とも失敗しました")
+        @edition.failed!
         nil
       end
 
@@ -77,7 +78,7 @@ class Article
       def fail_call(llm_call, error)
         Rails.logger.warn("紙面を組めませんでした: #{error}")
         llm_call.update!(error:, finished_at: Time.current)
-        @edition.with_lock { change_status(:failed) if exhausted? && !@edition.settled? && !calling? }
+        @edition.with_lock { give_up if exhausted? && !@edition.settled? && !calling? }
         nil
       end
     end

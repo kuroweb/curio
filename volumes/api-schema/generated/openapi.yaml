@@ -77,9 +77,9 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
-  /api/v1/article/daily_pick:
+  /api/v1/article/edition:
     get:
-      operationId: DailyPickOperations_show
+      operationId: EditionOperations_show
       parameters: []
       responses:
         '200':
@@ -87,7 +87,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Article.DailyPick'
+                $ref: '#/components/schemas/Article.LatestEdition'
       tags:
         - Article
   /api/v1/feedback/reactions:
@@ -462,58 +462,21 @@ components:
         name:
           type: string
       additionalProperties: false
-    Article.DailyPick:
-      type: object
-      required:
-        - date
-        - articles
-        - edition_status
-        - edition
-      properties:
-        date:
-          type: string
-          format: date
-          description: 日本時間の今日の日付
-        articles:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.Article'
-          description: 今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す
-        edition_status:
-          $ref: '#/components/schemas/Article.EditionStatus'
-        edition:
-          type: object
-          allOf:
-            - $ref: '#/components/schemas/Article.Edition'
-          nullable: true
-          description: 今日の紙面。null は、edition_status が published でない
-      additionalProperties: false
     Article.Edition:
       type: object
       required:
-        - candidate_count
-        - omitted_count
+        - issued_on
         - topics
-        - dropped_articles
       properties:
-        candidate_count:
-          type: integer
-          format: int32
-          description: LLM に渡した候補の件数
-        omitted_count:
-          type: integer
-          format: int32
-          description: 候補が多すぎて、LLM に渡さなかった記事の件数
+        issued_on:
+          type: string
+          format: date
+          description: 紙面の日付。日本時間
         topics:
           type: array
           items:
             $ref: '#/components/schemas/Article.EditionTopic'
           description: 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順
-        dropped_articles:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.Article'
-          description: 候補のうち、載せなかった記事
       additionalProperties: false
     Article.EditionSection:
       type: string
@@ -522,15 +485,6 @@ components:
         - main
         - brief
       description: front は一面、main は主な話題、brief は短信
-    Article.EditionStatus:
-      type: string
-      enum:
-        - waiting
-        - composing
-        - published
-        - not_configured
-        - failed
-      description: waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
     Article.EditionTopic:
       type: object
       required:
@@ -562,6 +516,18 @@ components:
           items:
             $ref: '#/components/schemas/Article.Article'
           description: 話題にまとめた記事。先頭が代表の記事で、1件以上ある
+      additionalProperties: false
+    Article.LatestEdition:
+      type: object
+      required:
+        - edition
+      properties:
+        edition:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Article.Edition'
+          nullable: true
+          description: 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない
       additionalProperties: false
     Common.Error:
       type: object
@@ -830,11 +796,33 @@ components:
         - ok
         - unavailable
       description: DB に接続できるか
+    Status.EditionState:
+      type: object
+      required:
+        - issued_on
+        - status
+      properties:
+        issued_on:
+          type: string
+          format: date
+          description: 紙面の日付。日本時間
+        status:
+          $ref: '#/components/schemas/Status.EditionStatus'
+      additionalProperties: false
+    Status.EditionStatus:
+      type: string
+      enum:
+        - composing
+        - published
+        - not_configured
+        - failed
+      description: composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
     Status.Status:
       type: object
       required:
         - database
         - worker_last_processed_at
+        - latest_edition
       properties:
         database:
           $ref: '#/components/schemas/Status.DatabaseState'
@@ -843,4 +831,10 @@ components:
           format: date-time
           nullable: true
           description: worker が最後に定期タスクを処理した時刻。まだ処理していないときと、DB に接続できないときは null
+        latest_edition:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Status.EditionState'
+          nullable: true
+          description: 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null
       additionalProperties: false

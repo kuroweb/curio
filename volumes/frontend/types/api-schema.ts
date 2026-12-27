@@ -37,14 +37,14 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/article/daily_pick': {
+  '/api/v1/article/edition': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    get: operations['DailyPickOperations_show']
+    get: operations['EditionOperations_show']
     put?: never
     post?: never
     delete?: never
@@ -229,44 +229,20 @@ export interface components {
       id: number
       name: string
     }
-    'Article.DailyPick': {
-      /**
-       * Format: date
-       * @description 日本時間の今日の日付
-       */
-      date: string
-      /** @description 今日読む分として、新着順をもとに選んだ順。20件まで。読んだ記事も含む。紙面がある日も返す */
-      articles: components['schemas']['Article.Article'][]
-      edition_status: components['schemas']['Article.EditionStatus']
-      /** @description 今日の紙面。null は、edition_status が published でない */
-      edition: components['schemas']['Article.Edition'] | null
-    }
     'Article.Edition': {
       /**
-       * Format: int32
-       * @description LLM に渡した候補の件数
+       * Format: date
+       * @description 紙面の日付。日本時間
        */
-      candidate_count: number
-      /**
-       * Format: int32
-       * @description 候補が多すぎて、LLM に渡さなかった記事の件数
-       */
-      omitted_count: number
+      issued_on: string
       /** @description 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 */
       topics: components['schemas']['Article.EditionTopic'][]
-      /** @description 候補のうち、載せなかった記事 */
-      dropped_articles: components['schemas']['Article.Article'][]
     }
     /**
      * @description front は一面、main は主な話題、brief は短信
      * @enum {string}
      */
     'Article.EditionSection': 'front' | 'main' | 'brief'
-    /**
-     * @description waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
-     * @enum {string}
-     */
-    'Article.EditionStatus': 'waiting' | 'composing' | 'published' | 'not_configured' | 'failed'
     'Article.EditionTopic': {
       /** Format: int64 */
       id: number
@@ -279,6 +255,10 @@ export interface components {
       reason: string | null
       /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]
+    }
+    'Article.LatestEdition': {
+      /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
+      edition: components['schemas']['Article.Edition'] | null
     }
     'Common.Error': {
       error: components['schemas']['Common.ErrorDetail']
@@ -435,6 +415,19 @@ export interface components {
      * @enum {string}
      */
     'Status.DatabaseState': 'ok' | 'unavailable'
+    'Status.EditionState': {
+      /**
+       * Format: date
+       * @description 紙面の日付。日本時間
+       */
+      issued_on: string
+      status: components['schemas']['Status.EditionStatus']
+    }
+    /**
+     * @description composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+     * @enum {string}
+     */
+    'Status.EditionStatus': 'composing' | 'published' | 'not_configured' | 'failed'
     'Status.Status': {
       database: components['schemas']['Status.DatabaseState']
       /**
@@ -442,6 +435,8 @@ export interface components {
        * @description worker が最後に定期タスクを処理した時刻。まだ処理していないときと、DB に接続できないときは null
        */
       worker_last_processed_at: string | null
+      /** @description 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null */
+      latest_edition: components['schemas']['Status.EditionState'] | null
     }
   }
   responses: never
@@ -519,7 +514,7 @@ export interface operations {
       }
     }
   }
-  DailyPickOperations_show: {
+  EditionOperations_show: {
     parameters: {
       query?: never
       header?: never
@@ -534,7 +529,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Article.DailyPick']
+          'application/json': components['schemas']['Article.LatestEdition']
         }
       }
     }

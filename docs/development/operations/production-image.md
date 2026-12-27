@@ -21,7 +21,7 @@ just build-production-image frontend
 | `DATABASE_URL` | PostgreSQL の接続先 |
 | `SECRET_KEY_BASE` | Rails の秘密鍵。`openssl rand -hex 64` で作る |
 | `DYNAMIC_PROXY_LIST_URL` | プロキシの一覧の URL（[形式](../../../README.md#プロキシを設定する)）。接続情報を含むので、worker にだけ渡し、秘密情報として扱う。ないと取得がすべて失敗する |
-| `CLAUDE_CODE_OAUTH_TOKEN` | 紙面を組む LLM のトークン（[発行の手順](../../../README.md#llm-を設定する)）。worker にだけ渡し、秘密情報として扱う。ないと「今日」は新着順になる。有効期間は1年 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | 紙面を組む LLM のトークン（[発行の手順](../../../README.md#llm-を設定する)）。worker にだけ渡し、秘密情報として扱う。ないと紙面を組まない。有効期間は1年 |
 | `EDITION_FIELDS` | 任意。紙面の重要度を判断する分野（[書き方](../../../README.md#llm-を設定する)）。worker にだけ渡す |
 
 backend のイメージは、役割ごとに次のコマンドで動かす。
@@ -68,7 +68,7 @@ backend は、標準出力に1行1件の JSON を出す。Puma の通信のエ�
 - 許可していない Host の要求は、要求の行の代わりに `Blocked hosts` の文言を `error` で出す
 - 失敗したジョブは、ジョブの行のほかに、Solid Queue の `Error in thread` の行にも同じ例外が出る
 - 相手サイトとプロキシの失敗は、ジョブとしては `succeeded` になる。理由は、情報源の取得なら情報源の画面で、記事のページと画像なら `article_previews` の `last_error` で確かめる
-- 紙面作りの失敗も、ジョブとしては `succeeded` になる。理由は、`紙面を組めませんでした` で始まる `warn` の行か、`llm_calls` の `error` で確かめる
+- 紙面作りの失敗も、ジョブとしては `succeeded` になる。理由は、`紙面を組めませんでした` で始まる `warn` の行か、`llm_calls` の `error` で確かめる。その日をあきらめたときは、`紙面をあきらめました` を含む `error` の行を1回出す
 - query、本文、Cookie、認証のヘッダー、ジョブの引数は出さない。文言の中の URL は、認証情報と、query から後ろを `[FILTERED]` に置き換える。400番台の例外は、文言に本文の一部が入ることがあるので、クラスと呼び出し元の行だけを出す
 - 本文と SQL の値が出る `debug` には変えられないよう、レベルは `info` に固定している
 - マイグレーションの進み具合と、起動に失敗したときの例外は、JSON にならない

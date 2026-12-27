@@ -15,7 +15,7 @@ export function ReadingProgress({ articles }: Props) {
     <div className='mb-6'>
       <div className='mb-2 flex items-baseline justify-between gap-4'>
         <p role='status' className='font-semibold'>
-          {remaining === 0 ? '今日の分を読み終わりました' : `残り ${remaining}件`}
+          {remaining === 0 ? 'すべて読み終わりました' : `残り ${remaining}件`}
         </p>
         <p className='text-sm text-base-content/75 tabular-nums'>
           {total}件中 {readCount}件が既読
@@ -25,7 +25,7 @@ export function ReadingProgress({ articles }: Props) {
         className='progress block h-1.5 progress-primary'
         value={readCount}
         max={total}
-        aria-label='今日の分の進み具合'
+        aria-label='紙面を読んだ割合'
       />
       {remaining === 0 && (
         <p className='mt-3 text-sm text-base-content/75'>

@@ -23,7 +23,7 @@
 | daily_picks_id_not_null | n | NOT NULL id |
 | daily_picks_picked_on_not_null | n | NOT NULL picked_on |
 | daily_picks_position_not_null | n | NOT NULL "position" |
-| fk_rails_68845437d3 | FOREIGN KEY | FOREIGN KEY (article_id) REFERENCES articles(id) |
+| fk_rails_68845437d3 | FOREIGN KEY | FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE |
 | daily_picks_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 
 ## Indexes

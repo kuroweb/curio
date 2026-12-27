@@ -71,12 +71,7 @@ export function ArticleResults({ sourceId, unread, onClear }: Props) {
 
   if (articles.length === 0) {
     if (sourceId === null && !unread) {
-      return (
-        <NoArticles
-          title='記事はまだありません'
-          description='登録した情報源から取得できると、ここに出ます。'
-        />
-      )
+      return <NoArticles title='記事はまだありません' />
     }
     return (
       <Notice title={unread ? '未読の記事はありません' : 'この情報源の記事はありません'}>

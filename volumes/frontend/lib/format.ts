@@ -12,6 +12,15 @@ export function formatDate(value: string): string {
   })
 }
 
+export function formatDay(date: string): string {
+  return new Date(date).toLocaleDateString('ja-JP', {
+    timeZone: 'UTC',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'short',
+  })
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : '通信に失敗しました'
 }

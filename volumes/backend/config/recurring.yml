@@ -6,10 +6,6 @@ enqueue_source_sync:
   class: Source::Crawling::EnqueueSyncJob
   schedule: every minute
 
-fill_daily_picks:
-  class: Article::DailyPick::FillJob
-  schedule: every minute
-
 # 6時に worker が止まっていた日と、失敗した日のために、組み終えるまで5分ごとに試す。
 compose_edition:
   class: Article::Edition::ComposeJob

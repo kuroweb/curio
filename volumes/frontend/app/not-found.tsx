@@ -14,7 +14,7 @@ export default function NotFound() {
       description='URL が間違っているか、ページがなくなっています。'
     >
       <Link href='/' className='btn btn-primary'>
-        今日の記事へ戻る
+        「今日」へ戻る
       </Link>
     </Notice>
   )

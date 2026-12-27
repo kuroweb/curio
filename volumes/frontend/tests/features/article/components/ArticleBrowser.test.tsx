@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
+import { formatDate } from '@/lib/format'
 
 import { apiError, article } from '../articles'
 
@@ -13,6 +14,9 @@ const SOURCES = [
   { id: 1, name: 'Ruby' },
   { id: 2, name: 'Rails' },
 ]
+
+const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
+const TILE = { selector: '[aria-hidden=true] *' }
 
 function stubApi(...pages: (object | Response)[]) {
   const articleUrls: string[] = []
@@ -27,6 +31,10 @@ function stubApi(...pages: (object | Response)[]) {
     }),
   )
   return articleUrls
+}
+
+function stubArticle(attributes: Parameters<typeof article>[1]) {
+  stubApi({ articles: [article(1, attributes)], next_cursor: null })
 }
 
 function renderBrowser(searchParams = '', onUrlUpdate?: OnUrlUpdateFunction) {
@@ -64,6 +72,77 @@ describe('ArticleBrowser', () => {
     expect(screen.queryByRole('link', { name: /記事1/ })).not.toBeInTheDocument()
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?source=2')
     expect(urls.at(-1)).toBe('/api/v1/article/articles?source_id=2&unread=false')
+  })
+
+  it('題名、情報源、公開日を表示すること', async () => {
+    stubArticle({})
+
+    renderBrowser()
+
+    const item = within(await screen.findByRole('listitem'))
+    expect(item.getByRole('link', { name: /記事1/ })).toHaveAttribute('target', '_blank')
+    expect(item.getByText('Ruby', { ignore: TILE.selector })).toBeInTheDocument()
+    expect(item.getByText(formatDate('2026-01-02T00:00:00.000Z'))).toHaveAttribute(
+      'datetime',
+      '2026-01-02T00:00:00.000Z',
+    )
+  })
+
+  it('冒頭の文章と画像を表示すること', async () => {
+    stubArticle({ excerpt: '冒頭の文章', thumbnail_url: THUMBNAIL_URL })
+
+    renderBrowser()
+
+    expect(await screen.findByText('冒頭の文章')).toBeInTheDocument()
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', THUMBNAIL_URL)
+    expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
+  })
+
+  it('画像のない記事では、最初の情報源の名前を枠に出し、読み上げないこと', async () => {
+    stubArticle({
+      sources: [
+        { id: 2, name: 'Rails' },
+        { id: 1, name: 'Ruby' },
+      ],
+    })
+
+    renderBrowser()
+
+    expect(await screen.findByText('Rails', TILE)).toBeInTheDocument()
+    expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+  })
+
+  it('画像を読み込めなければ、情報源の名前の枠に替えること', async () => {
+    stubArticle({ thumbnail_url: THUMBNAIL_URL })
+    renderBrowser()
+
+    fireEvent.error(await screen.findByRole('presentation'))
+
+    expect(screen.getByText('Ruby', TILE)).toBeInTheDocument()
+    expect(screen.queryByRole('presentation')).not.toBeInTheDocument()
+  })
+
+  it.each(['javascript:alert(1)', 'data:text/html,a', null])(
+    'URL が %j なら、リンクにしないこと',
+    async (url) => {
+      stubArticle({ url })
+
+      renderBrowser()
+
+      expect(await screen.findByText('記事1')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /記事1/ })).not.toBeInTheDocument()
+    },
+  )
+
+  it('公開日を並びに使えない記事は、取得した日として表示すること', async () => {
+    stubArticle({ published_at: null })
+
+    renderBrowser()
+
+    expect(
+      await screen.findByText(`${formatDate('2026-01-02T00:00:00.000Z')}に取得`),
+    ).toBeInTheDocument()
   })
 
   it('続きを読み込み、足した記事の先頭へ移り、最後まで来たら知らせること', async () => {
