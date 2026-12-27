@@ -151,7 +151,7 @@
 | 200 | The request has succeeded. | **application/json**: [Source.SourceList](#sourcesourcelist-schema)<br> |
 
 ### [POST] /api/v1/source/sources
-409 は同じ URL が登録済みのとき
+409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
 
 #### Request Body
 
@@ -182,7 +182,7 @@
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/source/sources/{id}
-409 は同じ URL が登録済みのとき
+409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
 
 #### Parameters
 
@@ -429,16 +429,22 @@ opened は元のページを開いた、read は開かずに既読にした、un
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | name | [Source.SourceName](#sourcesourcename-schema) |  | Yes |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) |  | Yes |
+| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) |  | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | rss では必須。hacker_news では指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | hacker_news では必須。rss では指定できない | No |
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean, <br>**Default:** true |  | No |
-| read_article_pages | boolean, <br>**Default:** true | RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false | No |
 
 #### Source.CreateTrialFetchRequest Schema
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) |  | Yes |
+| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) |  | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | rss では必須。hacker_news では指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | hacker_news では必須。rss では指定できない | No |
 
 #### Source.DeletionPreview Schema
 
@@ -456,16 +462,43 @@ http か https の URL。ユーザー名とパスワードは含められない�
 | ---- | ---- | ----------- | -------- |
 | Source.FeedUrl | string | http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する |  |
 
+#### Source.FetchMethod Schema
+
+取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Source.FetchMethod | string, <br>**Available values:** "rss", "hacker_news" | 取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索 |  |
+
+#### Source.MinPoints Schema
+
+投稿のポイントの下限
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Source.MinPoints | integer | 投稿のポイントの下限 |  |
+
+#### Source.SearchQuery Schema
+
+投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Source.SearchQuery | string | 投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外 |  |
+
 #### Source.Source Schema
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | id | long |  | Yes |
 | name | string |  | Yes |
-| url | string |  | Yes |
+| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) |  | Yes |
+| url | string | 取得する URL。hacker_news では、検索語とポイントの下限から作る | Yes |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | null は、rss か、検索語で絞らない hacker_news | Yes |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) or null | null は rss | Yes |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | Yes |
 | enabled | boolean | false は休止中 | Yes |
-| read_article_pages | boolean | RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | Yes |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | Yes |
 | fetching | boolean | 登録済みの取得が終わっていないか | Yes |
 | next_fetch_at | dateTime | 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る | Yes |
 | last_succeeded_at | dateTime or null | いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない | Yes |
@@ -496,7 +529,7 @@ http か https の URL。ユーザー名とパスワードは含められない�
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | id | long |  | Yes |
-| url | string |  | Yes |
+| url | string | 取得する URL。hacker_news では、検索語とポイントの下限から作る | Yes |
 | finished_at | dateTime or null | null は終わっていない | Yes |
 | item_count | integer or null | 読み取れた件数。null は終わっていないか、失敗した | Yes |
 | titles | [ string ] | 読み取れた記事の題名。先頭の20件まで | Yes |
@@ -504,15 +537,17 @@ http か https の URL。ユーザー名とパスワードは含められない�
 
 #### Source.UpdateSourceRequest Schema
 
-省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する
+省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | name | [Source.SourceName](#sourcesourcename-schema) |  | No |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) |  | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | hacker_news では指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | rss では指定できない | No |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean |  | No |
-| read_article_pages | boolean | RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
+| read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか | No |
 
 #### Status.DatabaseState Schema
 

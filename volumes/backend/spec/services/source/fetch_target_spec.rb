@@ -1,0 +1,34 @@
+RSpec.describe Source::FetchTarget do
+  def query_of(target)
+    Rack::Utils.parse_query(URI(target[:url]).query)
+  end
+
+  it "Hacker News の条件から、検索の URL を作ること" do
+    target = described_class.call("hacker_news", search_query: "  ruby  C++ ", min_points: 50)
+
+    expect(target).to include(search_query: "ruby C++", min_points: 50)
+    expect(target[:url]).to start_with("https://hn.algolia.com/api/v1/search_by_date?")
+    expect(query_of(target)).to include("query" => "ruby C++", "tags" => "story", "numericFilters" => "points>=50")
+  end
+
+  it "検索語がなければ、ポイントの下限だけで絞ること" do
+    target = described_class.call("hacker_news", min_points: 300)
+
+    expect(target[:search_query]).to be_nil
+    expect(query_of(target)).to include("query" => "", "numericFilters" => "points>=300")
+  end
+
+  [
+    [{}, /ポイントの下限/],
+    [{ min_points: 0 }, /ポイントの下限/],
+    [{ min_points: 10_001 }, /ポイントの下限/],
+    [{ min_points: "10" }, /ポイントの下限/],
+    [{ min_points: 10, search_query: " " }, /検索語を入力/],
+    [{ min_points: 10, search_query: "a" * 201 }, /200文字以内/],
+    [{ min_points: 10, url: "https://example.com" }, /URL を指定できません/]
+  ].each do |attributes, message|
+    it "#{attributes.inspect.truncate(60)} は受け付けないこと" do
+      expect { described_class.call("hacker_news", **attributes) }.to raise_error(ArgumentError, message)
+    end
+  end
+end

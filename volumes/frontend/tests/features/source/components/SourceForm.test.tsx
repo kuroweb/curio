@@ -153,6 +153,35 @@ describe('SourceEditor', () => {
     expect(push).toHaveBeenCalledWith('/source')
   })
 
+  it('Hacker News の情報源では、URL の欄を出さず、URL を送らないこと', async () => {
+    const source = {
+      id: 7,
+      name: 'HN',
+      fetch_method: 'hacker_news',
+      url: 'https://hn.algolia.com/api/v1/search_by_date',
+      search_query: null,
+      min_points: 300,
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: false,
+    }
+    const fetchMock = stubFetch(Response.json(source), Response.json(source))
+    render(<SourceEditor id={7} />)
+
+    await userEvent.type(await screen.findByLabelText('名前'), '2')
+    expect(screen.queryByLabelText(/^URL/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '試しに取得する' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '変更する' }))
+
+    expect(requestBody(fetchMock, 1)).toEqual({
+      name: 'HN2',
+      fetch_interval_minutes: null,
+      enabled: true,
+      read_article_pages: false,
+    })
+    expect(push).toHaveBeenCalledWith('/source')
+  })
+
   it('読み込めなければ、そのことを表示すること', async () => {
     stubFetch(Response.json({ error: { code: 503, message: '失敗' } }, { status: 503 }))
 

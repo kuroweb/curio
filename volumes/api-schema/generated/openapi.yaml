@@ -266,7 +266,7 @@ paths:
         - Source
     post:
       operationId: SourceOperations_create
-      description: 409 は同じ URL が登録済みのとき
+      description: 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
       parameters: []
       responses:
         '201':
@@ -322,7 +322,7 @@ paths:
         - Source
     patch:
       operationId: SourceOperations_update
-      description: 409 は同じ URL が登録済みのとき
+      description: 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
       parameters:
         - name: id
           in: path
@@ -789,12 +789,28 @@ components:
       type: object
       required:
         - name
-        - url
       properties:
         name:
           $ref: '#/components/schemas/Source.SourceName'
+        fetch_method:
+          allOf:
+            - $ref: '#/components/schemas/Source.FetchMethod'
+          default: rss
         url:
-          $ref: '#/components/schemas/Source.FeedUrl'
+          allOf:
+            - $ref: '#/components/schemas/Source.FeedUrl'
+          description: rss では必須。hacker_news では指定できない
+        search_query:
+          type: string
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchQuery'
+          nullable: true
+          description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          default: null
+        min_points:
+          allOf:
+            - $ref: '#/components/schemas/Source.MinPoints'
+          description: hacker_news では必須。rss では指定できない
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -808,16 +824,30 @@ components:
           default: true
         read_article_pages:
           type: boolean
-          description: RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
-          default: true
+          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false
       additionalProperties: false
     Source.CreateTrialFetchRequest:
       type: object
-      required:
-        - url
       properties:
+        fetch_method:
+          allOf:
+            - $ref: '#/components/schemas/Source.FetchMethod'
+          default: rss
         url:
-          $ref: '#/components/schemas/Source.FeedUrl'
+          allOf:
+            - $ref: '#/components/schemas/Source.FeedUrl'
+          description: rss では必須。hacker_news では指定できない
+        search_query:
+          type: string
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchQuery'
+          nullable: true
+          description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          default: null
+        min_points:
+          allOf:
+            - $ref: '#/components/schemas/Source.MinPoints'
+          description: hacker_news では必須。rss では指定できない
       additionalProperties: false
     Source.DeletionPreview:
       type: object
@@ -844,12 +874,32 @@ components:
       minLength: 1
       maxLength: 2000
       description: http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する
+    Source.FetchMethod:
+      type: string
+      enum:
+        - rss
+        - hacker_news
+      description: 取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索
+    Source.MinPoints:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 10000
+      description: 投稿のポイントの下限
+    Source.SearchQuery:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: 投稿の題名を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外
     Source.Source:
       type: object
       required:
         - id
         - name
+        - fetch_method
         - url
+        - search_query
+        - min_points
         - fetch_interval_minutes
         - enabled
         - read_article_pages
@@ -867,8 +917,23 @@ components:
           format: int64
         name:
           type: string
+        fetch_method:
+          $ref: '#/components/schemas/Source.FetchMethod'
         url:
           type: string
+          description: 取得する URL。hacker_news では、検索語とポイントの下限から作る
+        search_query:
+          type: string
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchQuery'
+          nullable: true
+          description: null は、rss か、検索語で絞らない hacker_news
+        min_points:
+          type: integer
+          allOf:
+            - $ref: '#/components/schemas/Source.MinPoints'
+          nullable: true
+          description: null は rss
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -879,7 +944,7 @@ components:
           description: false は休止中
         read_article_pages:
           type: boolean
-          description: RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
         fetching:
           type: boolean
           description: 登録済みの取得が終わっていないか
@@ -945,6 +1010,7 @@ components:
           format: int64
         url:
           type: string
+          description: 取得する URL。hacker_news では、検索語とポイントの下限から作る
         finished_at:
           type: string
           format: date-time
@@ -972,7 +1038,19 @@ components:
         name:
           $ref: '#/components/schemas/Source.SourceName'
         url:
-          $ref: '#/components/schemas/Source.FeedUrl'
+          allOf:
+            - $ref: '#/components/schemas/Source.FeedUrl'
+          description: hacker_news では指定できない
+        search_query:
+          type: string
+          allOf:
+            - $ref: '#/components/schemas/Source.SearchQuery'
+          nullable: true
+          description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+        min_points:
+          allOf:
+            - $ref: '#/components/schemas/Source.MinPoints'
+          description: rss では指定できない
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -984,8 +1062,8 @@ components:
           type: boolean
         read_article_pages:
           type: boolean
-          description: RSS で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
-      description: 省略した項目は変えない。url を変えると、取得の状況を消してすぐに取得する
+          description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
+      description: 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する
       additionalProperties: false
     Status.DatabaseState:
       type: string

@@ -58,6 +58,16 @@ RSpec.describe Article::Crawling::Enqueuer do
     expect(image.reload.target_url).to eq("https://example.org/a.png")
   end
 
+  it "Hacker News の投稿のページは、読みに行かないこと" do
+    preview = create_preview
+    preview.article.entries.sole.update!(url: "https://news.ycombinator.com/item?id=1")
+
+    described_class.call
+
+    expect(enqueued_ids).to be_empty
+    expect(preview.reload.next_fetch_at).to be_nil
+  end
+
   it "取りに行ける URL がなければ、予定を消すこと" do
     preview = create_preview
     preview.article.entries.update_all(url: nil) # rubocop:disable Rails/SkipsModelValidations

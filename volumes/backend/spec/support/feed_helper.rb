@@ -46,6 +46,15 @@ module FeedHelper
     { guid: "id-#{number}", title: "記事#{number}", link: "https://example.com/#{number}",
       pubDate: "Mon, 01 Jun 2026 00:00:00 +0000", description: "<p>本文#{number}</p>" }.merge(attributes)
   end
+
+  def hacker_news(*hits)
+    { hits: }.to_json
+  end
+
+  def hacker_news_hit(number, attributes = {})
+    { objectID: number.to_s, title: "投稿#{number}", url: "https://example.com/#{number}",
+      created_at_i: Time.utc(2026, 6, 1).to_i - number }.merge(attributes)
+  end
 end
 
 RSpec.configure { |config| config.include FeedHelper }

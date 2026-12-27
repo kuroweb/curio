@@ -44,12 +44,12 @@ RSpec.describe Source::Crawling::Syncer do
   it "304 なら解析せず、成功として記録すること" do
     stub_request(:get, url).to_return({ body: rss(rss_item(1)), headers: { "ETag" => '"v1"' } }, { status: 304 })
     sync
-    allow(Source::Crawling::Parser).to receive(:call)
+    allow(Source::Crawling::RssParser).to receive(:call)
 
     travel_to(now + 1.hour)
     sync
 
-    expect(Source::Crawling::Parser).not_to have_received(:call)
+    expect(Source::Crawling::RssParser).not_to have_received(:call)
     expect(source).to have_attributes(last_succeeded_at: now + 1.hour, item_count: 1, new_item_count: 0, etag: '"v1"')
     expect(source.fetch_histories.last.result).to eq("unchanged")
   end
@@ -57,12 +57,28 @@ RSpec.describe Source::Crawling::Syncer do
   it "ETag のない相手でも、本文のハッシュが同じなら解析しないこと" do
     stub_request(:get, url).to_return(body: rss(rss_item(1)))
     sync
-    allow(Source::Crawling::Parser).to receive(:call)
+    allow(Source::Crawling::RssParser).to receive(:call)
 
     sync
 
-    expect(Source::Crawling::Parser).not_to have_received(:call)
+    expect(Source::Crawling::RssParser).not_to have_received(:call)
     expect(source.fetch_histories.last.result).to eq("unchanged")
+  end
+
+  it "Hacker News の投稿を、同じ URL の RSS の記事と束ねること" do
+    stub_request(:get, url).to_return(body: rss(rss_item(1)))
+    sync
+    hacker_news_source = create_source(fetch_method: "hacker_news", url: "https://example.org/search", min_points: 1)
+    stub_request(:get, hacker_news_source.url)
+      .to_return(body: hacker_news(hacker_news_hit(1, story_text: "紹介"), hacker_news_hit(2)))
+
+    open_sites
+    described_class.call(hacker_news_source)
+
+    expect(hacker_news_source.reload).to have_attributes(item_count: 2, new_item_count: 2, last_error: nil)
+    expect(Article.count).to eq(2)
+    expect(source.entries.sole.article).to have_attributes(entries: have_attributes(size: 2),
+                                                           content: have_attributes(body: "本文1"))
   end
 
   it "2回目からの取得が全件新着なら、取りこぼしの疑いを記録すること" do
