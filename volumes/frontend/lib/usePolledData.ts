@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { errorMessage } from './format'
+import { readSnapshot, useSnapshot } from './returnPosition'
 
-export function usePolledData<T>(load: (signal: AbortSignal) => Promise<T>, intervalMs: number) {
-  const [data, setData] = useState<T | null>(null)
+// name を渡すと、ブラウザの履歴で戻ったときに、前に見ていた内容から始める。
+export function usePolledData<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  intervalMs: number,
+  name?: string,
+) {
+  const [data, setData] = useState<T | null>(() =>
+    name === undefined ? null : readSnapshot<T>(name),
+  )
+  useSnapshot(name, data)
   const [error, setError] = useState<string | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
 

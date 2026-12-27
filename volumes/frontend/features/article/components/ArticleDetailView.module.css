@@ -1,0 +1,36 @@
+.header {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--mantine-spacing-lg);
+  padding-bottom: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.title {
+  font-size: 1.5rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    font-size: 1.875rem;
+    line-height: 1.35;
+  }
+}
+
+.summary {
+  margin-bottom: var(--mantine-spacing-xl);
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-default);
+  background: var(--mantine-color-default-hover);
+}
+
+.footer {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+  justify-items: start;
+  margin-top: var(--mantine-spacing-xl);
+  padding-top: var(--mantine-spacing-lg);
+  border-top: 1px solid var(--mantine-color-default-border);
+}

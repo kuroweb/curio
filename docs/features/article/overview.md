@@ -4,7 +4,7 @@
 
 - [情報源](../source/overview.md)から集めた記事を読む機能。
 - 「今日」に、LLM が重要度を判断して組んだ[紙面](edition.md)を出す。集めた記事は、すべて「すべての記事」で読める。取っておいた記事は「あとで読む」に並ぶ。
-- 一覧には、中身の見当がつくように、LLM が日本語でまとめた[要点](digest.md)か[冒頭の文章](preview.md)、種類と分野の[ラベル](label.md)、サムネイルを出す。本文の全体は画面に出さず、記事を押して元のページを開いて読む。
+- 一覧には、中身の見当がつくように、LLM が日本語でまとめた[要点](digest.md)か[冒頭の文章](preview.md)、種類と分野の[ラベル](label.md)、サムネイルを出す。記事を押すと、[記事の画面](reader.md)で本文を読める。
 
 ## システム構成
 
@@ -20,7 +20,7 @@ flowchart LR
     llm(["Anthropic の API"])
     browser -->|"画面を開く"| frontend
     browser -->|"API を呼ぶ"| api
-    browser -->|"記事を押して開く"| page
+    browser -->|"元の記事を開く"| page
     api -->|"記事を読み、既読と「あとで読む」を記録する"| db
     worker -->|"紙面、深掘り、要点、ラベル、冒頭の文章、本文、サムネイルを保存する"| db
     worker -->|"Claude Code で記事を渡し、紙面、深掘り、要点、ラベルを受け取る"| llm
@@ -46,6 +46,9 @@ flowchart LR
 - [すべての記事](#すべての記事)
 - [言葉で探す](#言葉で探す)
 - [あとで読む](#あとで読む)
+- [記事の画面](reader.md#記事の画面)
+- [画面に出す本文](reader.md#画面に出す本文)
+- [元の位置に戻る](reader.md#元の位置に戻る)
 - [既読](#既読)
 - [キーボードの操作](#キーボードの操作)
 - [要点の見せ方](digest.md#一覧での見せ方)
@@ -83,7 +86,7 @@ flowchart LR
 
 - しおりの印を押すと、記事を取っておく。もう一度押すと外す。「すべての記事」と、紙面の話題で押せる。話題では、代表の記事を取っておく。
 - 取っておいた記事は、公開日時によらず、取っておいた日時の新しい順に「あとで読む」に並ぶ。50件ずつ、「続きを読み込む」で足す。続きは、最後の記事の位置から読む。
-- 既読とは別に持つ。元のページを開いても一覧から消えないので、途中で閉じた記事を見失わない。
+- 既読とは別に持つ。記事を開いても一覧から消えないので、途中で閉じた記事を見失わない。
 - 反応には記録しない。反応は好みの学習に使う記録で、「あとで読む」は学習に使わないためである。
 - 取っておいた記事も、[情報源の削除](../source/overview.md#情報源の削除)では残さない。
 - 「あとで読む」で外した記事は、読み直すまで一覧に残る。押し間違えても、その場で入れ直せる。
@@ -104,27 +107,27 @@ flowchart LR
 
 | 操作 | 動き |
 | --- | --- |
-| 記事を押す（マウスの中央のボタンを含む） | 元のページを新しいタブで開き、既読にする |
+| 記事を押す（マウスの中央のボタンを含む） | [記事の画面](reader.md)を開き、既読にする |
 | 丸いチェックの印（「既読にする」「未読に戻す」）を押す | 開かずに既読にする、未読に戻す |
 
-- 題名、要点、冒頭の文章、サムネイル、情報源、日付と、その間の余白のどこを押しても、元のページを開く。既読と「あとで読む」の印と、保存に失敗した理由は除く。
-- 元のページの URL がない記事と、URL が `http`・`https` でない記事は、どこを押しても開かない。
+- 題名、要点、冒頭の文章、サムネイル、情報源、日付と、その間の余白のどこを押しても、記事の画面を開く。既読と「あとで読む」の印と、保存に失敗した理由は除く。
 - 既読の記事は、題名、ラベル、要点、冒頭の文章、情報源、日付、サムネイルをまとめて薄くし、丸いチェックの印を塗りつぶす。サムネイルは白黒にする。サムネイルの代わりの[情報源の名前の枠](preview.md#情報源の名前の枠)も、サムネイルと同じにする。もう一度読めるよう、枠の中を除く文字は背景とのコントラスト比4.5:1以上に保つ。
 - 印の位置は、押しても動かない。
-- ブラウザの右クリックや長押しのメニューから開いたときは、既読にならない。
+- 既読の記録は、記事の画面が記事を読み込んだときに行う。新しいタブで開いても、URL を直接開いても、既読になる。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
 - 操作のたびに反応を1件足し、上書きしない。記事には、いま既読かどうかも持つ。2つが食い違わないよう、記事の行をロックし、同じトランザクションで書く。
 
 ### キーボードの操作
 
-「今日」、日付ごとの紙面、話題のページ、紙面一覧、「すべての記事」、「あとで読む」で使える。
+「今日」、日付ごとの紙面、話題のページ、紙面一覧、「すべての記事」、「あとで読む」と、[記事の画面](reader.md)で使える。
 
 | キー | 動き |
 | --- | --- |
 | `j`、`k` | 次、前の記事、話題、紙面へ移る。何も選んでいなければ、画面に見えている先頭へ移る |
 | `Enter` | 選んでいるものを開く |
-| `m` | 選んでいる記事を既読にする、未読に戻す |
-| `s` | 選んでいる記事を「あとで読む」に入れる、外す |
+| `m` | 選んでいる記事か、記事の画面で読んでいる記事を、既読にする、未読に戻す |
+| `s` | 選んでいる記事か、記事の画面で読んでいる記事を、「あとで読む」に入れる、外す |
+| `v` | 記事の画面で、元の記事を新しいタブで開く |
 | `/` | 「すべての記事」で、検索の欄へ移る |
 | `?` | キーの一覧を開く |
 
@@ -140,6 +143,7 @@ flowchart LR
 | 話題のページ | `/article/edition/<日付>/topic/<話題の ID>` | 話題の[深掘り](deep-dive.md)を読む |
 | すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、種類、分野、未読で絞り込む |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
+| 記事の画面 | `/article/<記事の ID>` | 記事1件の[本文](reader.md)を読む |
 
 ## 画面遷移図
 
@@ -152,7 +156,8 @@ flowchart LR
     saved["あとで読む"]
     past["日付ごとの紙面"]
     topic["話題のページ"]
-    page(["元のページ"])
+    detail["記事の画面"]
+    page(["元の記事"])
     source(["情報源"])
     new(["情報源の登録"])
     header -->|"「今日」"| today
@@ -160,18 +165,20 @@ flowchart LR
     header -->|"「すべての記事」"| all
     header -->|"「あとで読む」"| saved
     today -->|"話題がないとき「すべての記事を見る」"| all
-    today -->|"記事"| page
+    today -->|"記事"| detail
     today -->|"前の紙面の日付"| past
     archive -->|"紙面"| past
     past -->|"前後の紙面の日付"| past
-    past -->|"記事"| page
+    past -->|"記事"| detail
     today -->|"深掘りを読む"| topic
     past -->|"深掘りを読む"| topic
     topic -->|"その日の紙面"| past
-    topic -->|"記事"| page
-    all -->|"記事"| page
-    saved -->|"記事"| page
+    topic -->|"記事"| detail
+    all -->|"記事"| detail
+    saved -->|"記事"| detail
     saved -->|"記事がないとき「すべての記事を見る」"| all
+    detail -->|"「戻る」（直接開いたとき）"| all
+    detail -->|"元の記事を開く"| page
     today -->|"話題がないとき「情報源の取得の状況を見る」"| source
     all -->|"記事がないとき「情報源の取得の状況を見る」"| source
     today -->|"情報源がないとき「情報源を登録する」"| new
@@ -200,19 +207,20 @@ flowchart LR
 | [`GET /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#get-apiv1articleedition_recompositions) | 「稼働状況」で、組み直しの状況と、今日の残りの回数を読む |
 | [`POST /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#post-apiv1articleedition_recompositions) | 紙面の組み直しを始める |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
+| [`GET /api/v1/article/articles/{id}`](../../development/api/schema/README.md#get-apiv1articlearticlesid) | 記事の画面で、記事1件を本文つきで読む |
 | [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」で、絞り込みに使う分野を読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/saved_articles`](../../development/api/schema/README.md#get-apiv1articlesaved_articles) | 「あとで読む」で、取っておいた記事を50件ずつ読む |
 | [`PUT /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#put-apiv1articlesaved_articlesarticle_id) | 記事を取っておく |
 | [`DELETE /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#delete-apiv1articlesaved_articlesarticle_id) | 取っておいた記事を外す |
-| [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 元のページを開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
+| [`POST /api/v1/feedback/reactions`](../../development/api/schema/README.md#post-apiv1feedbackreactions) | 記事の画面を開いたとき、既読にしたとき、未読に戻したときに、反応を記録する |
 
 ## テーブル一覧
 
 | テーブル | 役割 |
 | --- | --- |
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
-| [`article_contents`](../../development/database/schema/public.article_contents.md) | 取得した応答にあった本文と、記事のページの本文を別の列に持つ。情報源の取得と記事のページの取得が書く。画面には、冒頭の文章だけを出す |
+| [`article_contents`](../../development/database/schema/public.article_contents.md) | 取得した応答にあった本文と、記事のページの本文を別の列に持つ。情報源の取得と記事のページの取得が書く。画面に出す本文は、LLM に渡す本文とは別の列に持つ |
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
 | [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、種類、LLM に渡した回数を持つ |
 | [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存が足す |

@@ -13,6 +13,13 @@ RSpec.describe Source::Crawling::RssParser do
     )
   end
 
+  it "本文が長い記事だけ、形を残した本文も読み取ること" do
+    long = "<h2>見出し</h2><p>#{'あ' * 1000}</p>"
+    items = parse(rss(rss_item(1, description: long), rss_item(2)))
+
+    expect(items.map(&:readable_body)).to contain_exactly("## 見出し\n#{'あ' * 1000}", nil)
+  end
+
   it "Atom の記事では、rel=self より rel=alternate のリンクを選ぶこと" do
     item = parse(<<~XML).first
       <feed xmlns="http://www.w3.org/2005/Atom"><title>f</title><entry>

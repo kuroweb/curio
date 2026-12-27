@@ -4,7 +4,7 @@
 
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
-| [public.article_contents](public.article_contents.md) | 6 | 記事の本文 | BASE TABLE |
+| [public.article_contents](public.article_contents.md) | 8 | 記事の本文 | BASE TABLE |
 | [public.article_digests](public.article_digests.md) | 10 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
 | [public.article_fields](public.article_fields.md) | 5 | 記事に付けた分野 | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 10 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |

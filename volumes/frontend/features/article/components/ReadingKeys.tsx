@@ -3,6 +3,8 @@
 import { Kbd, Modal, Table } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 
+import { useReturnPosition } from '@/lib/returnPosition'
+
 import { useReadingKeys } from '../hooks/useReadingKeys'
 
 const KEYS = [
@@ -11,6 +13,7 @@ const KEYS = [
   ['Enter', '選んでいるものを開く'],
   ['m', '既読にする、未読に戻す'],
   ['s', '「あとで読む」に入れる、外す'],
+  ['v', '読んでいる記事の、元の記事を開く'],
   ['/', '「すべての記事」で検索の欄へ移る'],
   ['?', 'この一覧を開く'],
 ]
@@ -18,6 +21,7 @@ const KEYS = [
 export function ReadingKeys() {
   const [opened, { open, close }] = useDisclosure(false)
   useReadingKeys(open)
+  useReturnPosition()
 
   return (
     <Modal

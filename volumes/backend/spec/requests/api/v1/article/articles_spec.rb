@@ -75,4 +75,31 @@ RSpec.describe "/api/v1/article/articles", type: :request do
       .to include("id" => article.id, "kind" => "guide", "digest" => nil,
                   "fields" => [{ "id" => first.id, "name" => "園芸" }, { "id" => later.id, "name" => "料理" }])
   end
+
+  describe "GET /api/v1/article/articles/:id" do
+    it "一覧と同じ項目に本文を付けて返し、既読にしないこと" do
+      article = create_article(source, title: "題名")
+      ArticleContent.create!(article:, body: "1行の本文", readable_body: "## 見出し\n#{'あ' * 20_000}".first(20_000))
+
+      get "/api/v1/article/articles/#{article.id}"
+
+      assert_schema_conform(200)
+      expect(response.parsed_body).to include("id" => article.id, "title" => "題名", "read" => false,
+                                              "body" => start_with("## 見出し\nあ"), "body_truncated" => true)
+      expect(article.reload.read_at).to be_nil
+    end
+
+    it "本文を取れていなければ、本文に null を返すこと" do
+      get "/api/v1/article/articles/#{create_article(source).id}"
+
+      assert_schema_conform(200)
+      expect(response.parsed_body).to include("body" => nil, "body_truncated" => false)
+    end
+
+    it "記事がなければ 404 を返すこと" do
+      get "/api/v1/article/articles/1"
+
+      assert_schema_conform(404)
+    end
+  end
 end

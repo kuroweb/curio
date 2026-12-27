@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@mantine/core'
 
+import { readSnapshot, useSnapshot } from '@/lib/returnPosition'
+
 import classes from './EditionView.module.css'
 import { TopicItem } from './TopicItem'
 
@@ -19,7 +21,9 @@ interface Props {
 }
 
 export function BriefList({ topics, issuedOn, onChange }: Props) {
-  const [expanded, setExpanded] = useState(false)
+  const name = `briefs-${issuedOn}`
+  const [expanded, setExpanded] = useState(() => readSnapshot<boolean>(name) ?? false)
+  useSnapshot(name, expanded)
   const firstAddedRef = useRef<HTMLLIElement>(null)
   const shown = expanded ? topics : topics.slice(0, INITIAL_COUNT)
   const rest = topics.length - shown.length

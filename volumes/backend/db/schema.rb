@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_500005) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_500006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -21,6 +21,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500005) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "page_body", comment: "記事のページから抜き出した本文。長いページでは途中まで。NULL は、読んでいないか、本文が見つかっていない"
+    t.text "readable_body", comment: "取得した応答にあった本文を、見出し、箇条書き、コード、表の形を残し、Markdown の印を付けて1行に1つずつ書いたもの。20,000文字まで。NULL は、応答になかったか、要約とみなした"
+    t.text "page_readable_body", comment: "記事のページの本文を、readable_body と同じ書式で書いたもの。20,000文字まで。NULL は、読んでいないか、本文が見つかっていないか、形を残さずに取り出した"
     t.index ["article_id"], name: "index_article_contents_on_article_id", unique: true
   end
 

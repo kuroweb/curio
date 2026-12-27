@@ -25,8 +25,8 @@ interface Props {
 }
 
 export function ArticleItem({ article, layout, onChange }: Props) {
-  const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
-  const { url, read, excerpt } = article
+  const { errors, toggleRead, toggleSaved } = useArticleActions(article, onChange)
+  const { read, excerpt } = article
   const title = articleTitle(article)
   const summary = article.digest?.summary ?? null
   const detail = layout === 'detail'
@@ -40,7 +40,7 @@ export function ArticleItem({ article, layout, onChange }: Props) {
         <div className={classes.heading}>
           {detail && <ArticleLabels article={article} />}
           <div className={classes.title}>
-            <ArticleLink url={url} stretched onOpen={open}>
+            <ArticleLink article={article} stretched onChange={onChange}>
               {title}
             </ArticleLink>
           </div>
