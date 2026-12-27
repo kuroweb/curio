@@ -3,7 +3,7 @@ module Api
     module Article
       module TopicJson
         TOPIC_ASSOCIATIONS = [
-          :deep_dive, { edition_articles: { article: [:preview, :digest, :thumbnail, { entries: :source }] } }
+          :deep_dive, { edition_articles: { article: ::Article::LISTED_ASSOCIATIONS } }
         ].freeze
 
         private

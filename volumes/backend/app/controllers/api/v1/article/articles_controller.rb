@@ -14,7 +14,7 @@ module Api
         private
 
         def search_params
-          filters = params.permit(:source_id, :unread, :query, :cursor)
+          filters = params.permit(:source_id, :kind, :field_id, :unread, :query, :cursor)
           { **filters.to_h.symbolize_keys, unread: filters[:unread] == "true" }
         end
       end

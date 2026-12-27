@@ -117,4 +117,15 @@ RSpec.describe Article::Search::Timeline do
       expect(second.next_cursor).to be_nil
     end
   end
+
+  it "種類と分野で絞り込むこと" do
+    field = Field.create!(name: "料理", normalized_name: "料理")
+    both = create_article(source, title: "両方")
+    ArticleDigest.create!(article: both, kind: "guide")
+    both.article_fields.create!(field:, position: 1)
+    ArticleDigest.create!(article: create_article(source, title: "種類だけ"), kind: "guide")
+
+    expect(titles(kind: "guide")).to contain_exactly("両方", "種類だけ")
+    expect(titles(kind: "guide", field_id: field.id.to_s)).to eq(["両方"])
+  end
 end

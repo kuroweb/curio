@@ -18,7 +18,7 @@ RSpec.describe Article::DigestBatch::Composer do
 
   def digests(*articles, **attributes)
     llm_result({ digests: articles.map do |article|
-      { id: article.id, title: nil, summary: "記事の要点" }.merge(attributes)
+      { id: article.id, title: nil, summary: "記事の要点", kind: nil, fields: [] }.merge(attributes)
     end })
   end
 
@@ -152,5 +152,33 @@ RSpec.describe Article::DigestBatch::Composer do
 
     expect(lines).to include("401 authentication_error").and(include("要点を使えなかった記事"))
                                                         .and(exclude("秘密の本文")).and(exclude("test-token"))
+  end
+
+  it "要点と同じ呼び出しで、種類と分野を残すこと" do
+    settle_edition
+    articles = Array.new(2) { add_article }
+    stub_llm(digests(*articles, kind: "guide", fields: %w[料理 園芸]))
+
+    described_class.call
+
+    expect(claude_call_count).to eq(1)
+    articles.each do |article|
+      expect(article.digest).to have_attributes(kind: "guide", labeled_at: Time.current)
+      expect(article.fields.map(&:name)).to eq(%w[料理 園芸])
+    end
+  end
+
+  it "要点を書き終えた記事には、要点を変えずにラベルだけを付けること" do
+    settle_edition
+    article = add_article
+    Field.create!(name: "料理", normalized_name: "料理")
+    ArticleDigest.create!(article:, summary: "前の要点", finished_at: 1.day.ago)
+    stub_llm(digests(article, kind: "news", fields: ["料理"]))
+
+    2.times { described_class.call }
+
+    expect(claude_call_count).to eq(1)
+    expect(article.digest).to have_attributes(summary: "前の要点", finished_at: 1.day.ago, kind: "news")
+    expect(article.fields.map(&:name)).to eq(["料理"])
   end
 end

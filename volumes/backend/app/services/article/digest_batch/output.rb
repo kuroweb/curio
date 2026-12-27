@@ -4,10 +4,12 @@ class Article
     class Output
       class InvalidError < StandardError; end
 
-      Item = Data.define(:article_id, :title, :summary)
+      Item = Data.define(:article_id, :title, :summary, :kind, :fields)
 
       # 指示した文字数を少し超えただけで捨てないよう、指示より長くする。
       MAX_LENGTHS = { title: 150, summary: 160 }.freeze
+      MAX_FIELDS = 2
+      MAX_FIELD_LENGTH = 20
       BROKEN_TEXT = Edition::Layout::BROKEN_TEXT
       KANA = /[\p{Hiragana}\p{Katakana}]/
 
@@ -53,7 +55,18 @@ class Article
       def build_item(digest)
         title = digest[:title]&.strip
         title = nil if title == @articles.fetch(digest[:id]).title
-        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip)
+        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip, **labels_of(digest))
+      end
+
+      # ラベルが使えなくても、要点は使う。
+      def labels_of(digest)
+        kind = digest[:kind] if ArticleDigest.kinds.key?(digest[:kind])
+        names = Array(digest[:fields]).select { |name| valid_field?(name) }.map(&:squish)
+        { kind:, fields: names.uniq { |name| Field.normalize(name) }.first(MAX_FIELDS) }
+      end
+
+      def valid_field?(name)
+        name.is_a?(String) && name.present? && name.length <= MAX_FIELD_LENGTH && !BROKEN_TEXT.match?(name)
       end
     end
   end

@@ -14,7 +14,7 @@ class Article
       end
 
       def call
-        articles = scope.order(saved_at: :desc, id: :desc).preload(:preview, :digest, :thumbnail, entries: :source)
+        articles = scope.order(saved_at: :desc, id: :desc).preload(*LISTED_ASSOCIATIONS)
                         .limit(PAGE_SIZE + 1).to_a
         shown = articles.first(PAGE_SIZE)
         next_cursor = Cursor.build(shown.last.saved_at, shown.last.id) if articles.size > PAGE_SIZE
