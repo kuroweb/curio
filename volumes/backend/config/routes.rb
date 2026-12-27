@@ -9,6 +9,7 @@ Rails.application.routes.draw do
         resources :articles, only: :index do
           resource :thumbnail, only: :show
         end
+        resources :saved_articles, only: %i[index update destroy], param: :article_id
         resources :editions, only: %i[index show], param: :issued_on do
           get :latest, on: :collection
         end
