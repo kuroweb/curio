@@ -141,26 +141,20 @@ describe('TodayPanel', () => {
     expect(screen.queryByRole('region', { name: '一面' })).not.toBeInTheDocument()
   })
 
-  it('話題を押すと代表の記事を開いて既読にし、ほかの記事は未読のまま残すこと', async () => {
+  it('話題を押すと代表の記事を既読の見た目にし、ほかの記事は未読のまま残すこと。記録は開いた先に任せること', async () => {
     const fetchMock = stubApi({ topics: [topic(1, [article(1), article(2)])] })
     render(<TodayPanel />)
 
     const link = await screen.findByRole('link', { name: /見出し1/ })
-    expect(link).toHaveAttribute('href', 'https://example.com/1')
-    expect(screen.getByRole('link', { name: /記事2/ })).toHaveAttribute(
-      'href',
-      'https://example.com/2',
-    )
+    expect(link).toHaveAttribute('href', '/article/1')
+    expect(screen.getByRole('link', { name: /記事2/ })).toHaveAttribute('href', '/article/2')
     await userEvent.click(link)
 
     expect(screen.getByRole('button', { name: '未読に戻す: 見出し1' })).toBeInTheDocument()
     expect(screen.queryByText('（既読）')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: /記事2/ }))
     expect(screen.getByText('（既読）')).toBeInTheDocument()
-    expect(reactions(fetchMock)).toEqual([
-      ['/api/v1/feedback/reactions', { article_id: 1, kind: 'opened' }],
-      ['/api/v1/feedback/reactions', { article_id: 2, kind: 'opened' }],
-    ])
+    expect(reactions(fetchMock)).toEqual([])
   })
 
   it('開かずに既読にし、未読に戻せること', async () => {

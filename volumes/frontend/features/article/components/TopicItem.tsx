@@ -28,7 +28,7 @@ interface Props {
 
 export function TopicItem({ topic, issuedOn, onChange }: Props) {
   const [article, ...others] = topic.articles
-  const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
+  const { errors, toggleRead, toggleSaved } = useArticleActions(article, onChange)
   const { section, headline, summary, reason, hasDeepDive } = topic
   const { read } = article
   const brief = section === 'brief'
@@ -39,7 +39,7 @@ export function TopicItem({ topic, issuedOn, onChange }: Props) {
         <div className={classes.heading}>
           {!brief && <ArticleLabels article={article} />}
           <Title order={3} className={classes.headline}>
-            <ArticleLink url={article.url} stretched onOpen={open}>
+            <ArticleLink article={article} stretched onChange={onChange}>
               {headline}
             </ArticleLink>
           </Title>

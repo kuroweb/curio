@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+
+import { parseBody } from '@/features/article/lib/body'
+
+describe('parseBody', () => {
+  it('見出し、段落、箇条書き、コード、表に分けること', () => {
+    const text = [
+      '## 見出し',
+      '段落 # 印のない文',
+      '- 一',
+      '  2. 中',
+      '````',
+      '# コード',
+      '```',
+      '````',
+      '| 版 | a\\|b |',
+      '| --- | --- |',
+      '|  | 2 |',
+    ].join('\n')
+
+    expect(parseBody(text)).toEqual([
+      { type: 'heading', level: 2, text: '見出し' },
+      { type: 'paragraph', text: '段落 # 印のない文' },
+      {
+        type: 'list',
+        items: [
+          { depth: 0, number: null, text: '一' },
+          { depth: 1, number: 2, text: '中' },
+        ],
+      },
+      { type: 'code', text: '# コード\n```' },
+      { type: 'table', head: ['版', 'a|b'], rows: [['', '2']] },
+    ])
+  })
+
+  it('見出しの行がない表と、途中で切れたコードを読むこと', () => {
+    expect(parseBody('| a | b |\n```\n1\n2')).toEqual([
+      { type: 'table', head: null, rows: [['a', 'b']] },
+      { type: 'code', text: '1\n2' },
+    ])
+  })
+})

@@ -74,7 +74,7 @@ export function EditionArchive() {
     error,
     reload,
     loadMore,
-  } = useCursorPages(fetchPage, editionElementId)
+  } = useCursorPages('editions', fetchPage, editionElementId)
 
   if (editions === null) {
     if (error === null) return <ArticleListSkeleton />

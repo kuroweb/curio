@@ -25,7 +25,7 @@ function NoTopics({ title }: { title: string }) {
 }
 
 export function TodayPanel() {
-  const { data, error, refresh, changeArticle } = useEdition(fetchLatestEdition)
+  const { data, error, refresh, changeArticle } = useEdition('today', fetchLatestEdition)
   const edition = data?.edition
 
   return (

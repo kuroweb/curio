@@ -27,6 +27,7 @@ export function SavedArticles() {
         <ArticleLayoutControl value={layout} onChange={setLayout} />
       </Group>
       <ArticlePages
+        name='saved'
         label='あとで読む記事'
         layout={layout}
         fetchPage={fetchPage}

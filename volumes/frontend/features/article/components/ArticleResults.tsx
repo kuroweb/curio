@@ -52,6 +52,7 @@ export function ArticleResults({ query, sourceId, kind, fieldId, unread, layout,
 
   return (
     <ArticlePages
+      name={`articles-${sourceId}-${kind}-${fieldId}-${unread}-${query}`}
       label='記事'
       layout={layout}
       fetchPage={fetchPage}

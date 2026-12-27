@@ -1,37 +1,39 @@
+'use client'
+
 import type { ReactNode } from 'react'
 
-import { VisuallyHidden } from '@mantine/core'
+import Link from 'next/link'
+
+import { articlePath } from '../lib/path'
 
 import classes from './ArticleLink.module.css'
 
+import type { Article } from '../api/types'
+import type { ChangeArticle } from '../lib/change'
+
 interface Props {
-  url: string | null
+  article: Article
   stretched?: boolean
-  onOpen: () => void
+  onChange: ChangeArticle
   children: ReactNode
 }
 
-function isWebUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url)
-}
-
-export function ArticleLink({ url, stretched = false, onOpen, children }: Props) {
-  if (url === null || !isWebUrl(url)) return <span className={classes.link}>{children}</span>
+export function ArticleLink({ article, stretched = false, onChange, children }: Props) {
+  // 既読の記録は、開いた先の画面がする。
+  const showAsRead = () => onChange(article.id, { read: true })
 
   return (
-    <a
-      href={url}
-      target='_blank'
-      rel='noopener noreferrer'
+    <Link
+      href={articlePath(article.id)}
+      prefetch={false}
       data-reading-link={stretched || undefined}
       className={`${classes.link} ${stretched ? classes.stretched : ''}`}
-      onClick={onOpen}
+      onClick={showAsRead}
       onAuxClick={(event) => {
-        if (event.button === 1) onOpen()
+        if (event.button === 1) showAsRead()
       }}
     >
       {children}
-      <VisuallyHidden>（新しいタブで開く）</VisuallyHidden>
-    </a>
+    </Link>
   )
 }

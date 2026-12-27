@@ -66,6 +66,28 @@ describe('useReadingKeys', () => {
     expect(onSave).toHaveBeenCalledTimes(1)
   })
 
+  it('記事を読む画面では、記事を選ばなくても m と s が効き、v で元の記事を開くこと', async () => {
+    const user = userEvent.setup()
+    const onRead = vi.fn()
+    const onSave = vi.fn()
+    const onOriginal = vi.fn()
+    function Reader() {
+      useReadingKeys(noop)
+      return (
+        <article data-reading-page>
+          <button type='button' data-reading-read onClick={onRead} />
+          <button type='button' data-reading-save onClick={onSave} />
+          <button type='button' data-reading-original onClick={onOriginal} />
+        </article>
+      )
+    }
+    render(<Reader />)
+
+    await user.keyboard('jmsv')
+
+    for (const handler of [onRead, onSave, onOriginal]) expect(handler).toHaveBeenCalledTimes(1)
+  })
+
   it('/ で検索の欄へ移り、? でキーの一覧を開くこと', async () => {
     const user = userEvent.setup()
     const onHelp = vi.fn()
