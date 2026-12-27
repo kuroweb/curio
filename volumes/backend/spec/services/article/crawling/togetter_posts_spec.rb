@@ -4,6 +4,7 @@ RSpec.describe Article::Crawling::TogetterPosts do
       <link rel="next" href="https://togetter.com/li/1?page=2">
       <script>var usedImages = ["p1.jpg","mAbc-1.jpg:medium"];</script>
       <section class="tweet_box">
+        <div class="type_markdown"><nav><ul><li>目次</li></ul></nav><h2>見出し<button>目次</button></h2><p>補足</p></div>
         <div class="list_box type_tweet"><span class="name"><a class="user_link" href="https://x.com/a"><img data-s="0">
           <strong>名前</strong><span class="status_name">@a_1</span></a></span>
           <p class="tweet"><span>1行目
@@ -22,11 +23,11 @@ RSpec.describe Article::Crawling::TogetterPosts do
     described_class.next_url(Nokogiri::HTML5.parse(html), base:)
   end
 
-  it "投稿だけを、発言者、日時、改行、写真を残して取り出すこと" do
+  it "投稿と、まとめた人の見出しと文を、発言者、日時、改行、写真を残して取り出すこと" do
     root = described_class.call(Nokogiri::HTML5.parse(html))
 
     expect(Article::Crawling::BodyHtml.call(root, base: "https://togetter.com/li/1"))
-      .to eq('<article><header><strong>名前</strong> <a href="https://x.com/a_1">@a_1</a> ' \
+      .to eq('<h2>見出し</h2><p>補足</p><article><header><strong>名前</strong> <a href="https://x.com/a_1">@a_1</a> ' \
              '<a href="https://x.com/a_1/status/1">2026-12-25 01:30:52</a></header>' \
              '<p>1行目<br>see <a href="https://t.co/a">a</a> now<br><a href="https://t.co/b">b</a> &lt;b&gt;</p>' \
              '<figure><img src="https://pbs.twimg.com/media/Abc-1.jpg:medium" alt=""></figure></article>')

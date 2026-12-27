@@ -3,6 +3,8 @@ class Article
     # Togetter のまとめの投稿を、X の公式の埋め込みの形に揃える。
     class TogetterPosts
       POSTS = ".tweet_box .list_box:has(.tweet)".freeze
+      # まとめた人が、投稿の間に書いた見出しと文。目次は除く。
+      NOTES = ".tweet_box .type_markdown > *:not(nav)".freeze
 
       NEXT = 'link[rel="next"]'.freeze
       MAX_PAGES = 5
@@ -37,16 +39,20 @@ class Article
 
       # まとめのページでなければ nil。
       def call
-        posts = @html.css(POSTS)
-        return if posts.empty?
+        return if @html.css(POSTS).empty?
 
         TogetterImages.call(@html)
         root = Nokogiri::HTML5.fragment("")
-        posts.each { |post| root.add_child(quote(post)) }
+        @html.css("#{POSTS}, #{NOTES}").each { |node| root.add_child(node.at_css(".tweet") ? quote(node) : note(node)) }
         root
       end
 
       private
+
+      def note(node)
+        node.css("button").remove
+        node
+      end
 
       def quote(post)
         text = post.at_css(".tweet")
