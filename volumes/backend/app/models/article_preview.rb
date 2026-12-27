@@ -12,7 +12,7 @@ class ArticlePreview < ApplicationRecord
   }
   scope :page_allowed, lambda {
     where.not(article_id: Entry.joins(:source).where(sources: { read_article_pages: false }).select(:article_id))
-      .or(where(article_id: Article.recent.x_posts.select(:id)))
+         .or(where(article_id: Article.recent.x_posts.select(:id)))
   }
   scope :insufficient, lambda {
     left_joins(article: :content)
