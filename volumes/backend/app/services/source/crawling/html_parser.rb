@@ -40,8 +40,12 @@ class Source
 
       # ほかの記事へのリンクを含まない範囲で、リンクにいちばん近い日付を使う。
       def published_at(link)
-        ancestors = link.ancestors.take_while { |node| @urls[node.pointer_id]&.one? && %w[main body].exclude?(node.name) }
+        ancestors = link.ancestors.take_while { |node| only_link_in?(node) }
         [link, *ancestors].lazy.filter_map { |node| date_in(node) }.first
+      end
+
+      def only_link_in?(node)
+        %w[main body].exclude?(node.name) && @urls[node.pointer_id].one?
       end
 
       def date_in(node)
