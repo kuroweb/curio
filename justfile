@@ -49,12 +49,14 @@ setup:
         printf '\nCOMPOSE_PROJECT_NAME=curio-%s\n' "${name:-$$}" >> .env
     fi
 
-    if ! grep -qs '^DYNAMIC_PROXY_LIST_URL=.' .env; then
-        main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
-        # 接続情報なので、値を画面に出さない。
-        line=$(grep -hs '^DYNAMIC_PROXY_LIST_URL=.' "$main/.env" | tail -n 1)
-        [ -z "$line" ] || printf '\n%s\n' "$line" >> .env
-    fi
+    main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+    for key in DYNAMIC_PROXY_LIST_URL CLAUDE_CODE_OAUTH_TOKEN; do
+        if ! grep -qs "^$key=." .env; then
+            # 秘密情報なので、値を画面に出さない。
+            line=$(grep -hs "^$key=." "$main/.env" | tail -n 1)
+            [ -z "$line" ] || printf '\n%s\n' "$line" >> .env
+        fi
+    done
 
 _worktree-project:
     #!/bin/sh
