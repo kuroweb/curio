@@ -74,7 +74,7 @@ model SavedArticleList {
   next_cursor: string | null;
 }
 
-@doc("front は一面、main は主な話題、brief は短信")
+@doc("front は一面、main は主な話題、brief はその他の話題")
 enum EditionSection {
   front,
   main,
@@ -89,10 +89,10 @@ model EditionTopic {
   @doc("LLM が書いた見出し")
   headline: string;
 
-  @doc("LLM が書いた要約。null は短信")
+  @doc("LLM が書いた要約。null はその他の話題")
   summary: string | null;
 
-  @doc("LLM が書いた、重要と見た理由。null は短信")
+  @doc("LLM が書いた、重要と見た理由。null はその他の話題")
   reason: string | null;
 
   @doc("話題にまとめた記事。先頭が代表の記事で、1件以上ある")
@@ -110,7 +110,7 @@ model Edition {
   @doc("1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない")
   next_issued_on: plainDate | null;
 
-  @doc("載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順")
+  @doc("載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順")
   topics: EditionTopic[];
 }
 

@@ -39,7 +39,7 @@ function reactions(fetchMock: ReturnType<typeof stubApi>) {
 }
 
 describe('TodayPanel', () => {
-  it('紙面の日付、一面、主な話題、短信を表示すること', async () => {
+  it('紙面の日付、一面、主な話題、その他の話題を表示すること', async () => {
     stubApi({
       topics: [
         topic(1, [article(1)], { section: 'front' }),
@@ -58,7 +58,7 @@ describe('TodayPanel', () => {
       within(screen.getByRole('region', { name: '主な話題' })).getByText('見出し2'),
     ).toBeInTheDocument()
     expect(
-      within(screen.getByRole('region', { name: '短信' })).getByText('見出し3'),
+      within(screen.getByRole('region', { name: 'その他の話題' })).getByText('見出し3'),
     ).toBeInTheDocument()
     expect(screen.getByText(formatDay('2026-01-02'))).toHaveAttribute('datetime', '2026-01-02')
   })
@@ -76,16 +76,16 @@ describe('TodayPanel', () => {
     expect(screen.queryByRole('link', { name: /次の紙面/ })).not.toBeInTheDocument()
   })
 
-  it('短信は10件まで出し、残りを開くと、足した先頭へ移り、そこからキーで続けられること', async () => {
+  it('その他の話題は10件まで出し、残りを開くと、足した先頭へ移り、そこからキーで続けられること', async () => {
     const briefs = Array.from({ length: 12 }, (_, index) =>
       topic(index + 1, [article(index + 1)], { section: 'brief', summary: null, reason: null }),
     )
     stubApi({ topics: briefs })
     render(<TodayPanel />)
 
-    const section = within(await screen.findByRole('region', { name: '短信' }))
+    const section = within(await screen.findByRole('region', { name: 'その他の話題' }))
     expect(section.getAllByRole('article')).toHaveLength(10)
-    await userEvent.click(section.getByRole('button', { name: '残り2件の短信を見る' }))
+    await userEvent.click(section.getByRole('button', { name: 'その他の話題をあと2件見る' }))
 
     expect(section.getAllByRole('article')).toHaveLength(12)
     expect(section.getAllByRole('article')[10]).toHaveFocus()
@@ -93,7 +93,7 @@ describe('TodayPanel', () => {
     expect(section.getByRole('button', { name: '未読に戻す: 見出し11' })).toBeInTheDocument()
     await userEvent.keyboard('j')
     expect(section.getByRole('link', { name: /見出し12/ })).toHaveFocus()
-    expect(section.queryByRole('button', { name: /短信を見る/ })).not.toBeInTheDocument()
+    expect(section.queryByRole('button', { name: /その他の話題をあと/ })).not.toBeInTheDocument()
   })
 
   it('「あとで読む」に入れ、外せること。既読は変えないこと', async () => {

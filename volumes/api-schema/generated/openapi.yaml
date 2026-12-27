@@ -644,7 +644,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.EditionTopic'
-          description: 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順
+          description: 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順
       additionalProperties: false
     Article.EditionList:
       type: object
@@ -668,7 +668,7 @@ components:
         - front
         - main
         - brief
-      description: front は一面、main は主な話題、brief は短信
+      description: front は一面、main は主な話題、brief はその他の話題
     Article.EditionSummary:
       type: object
       required:
@@ -713,11 +713,11 @@ components:
         summary:
           type: string
           nullable: true
-          description: LLM が書いた要約。null は短信
+          description: LLM が書いた要約。null はその他の話題
         reason:
           type: string
           nullable: true
-          description: LLM が書いた、重要と見た理由。null は短信
+          description: LLM が書いた、重要と見た理由。null はその他の話題
         articles:
           type: array
           items:

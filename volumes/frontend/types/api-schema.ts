@@ -323,7 +323,7 @@ export interface components {
        * @description 1つ後の紙面の日付。紙面のない日は飛ばす。null は後の紙面がない
        */
       next_issued_on: string | null
-      /** @description 載せた話題。一面（ない日もある）、主な話題、短信の順で、その中では重要な順 */
+      /** @description 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 */
       topics: components['schemas']['Article.EditionTopic'][]
     }
     'Article.EditionList': {
@@ -333,7 +333,7 @@ export interface components {
       next_cursor: string | null
     }
     /**
-     * @description front は一面、main は主な話題、brief は短信
+     * @description front は一面、main は主な話題、brief はその他の話題
      * @enum {string}
      */
     'Article.EditionSection': 'front' | 'main' | 'brief'
@@ -354,9 +354,9 @@ export interface components {
       section: components['schemas']['Article.EditionSection']
       /** @description LLM が書いた見出し */
       headline: string
-      /** @description LLM が書いた要約。null は短信 */
+      /** @description LLM が書いた要約。null はその他の話題 */
       summary: string | null
-      /** @description LLM が書いた、重要と見た理由。null は短信 */
+      /** @description LLM が書いた、重要と見た理由。null はその他の話題 */
       reason: string | null
       /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]

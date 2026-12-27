@@ -23,7 +23,7 @@ export function BriefList({ topics, onChange }: Props) {
   const shown = expanded ? topics : topics.slice(0, INITIAL_COUNT)
   const rest = topics.length - shown.length
 
-  // 押したボタンは消えるので、キーボードの位置を足した短信の先頭に合わせる。
+  // 押したボタンは消えるので、キーボードの位置を足した話題の先頭に合わせる。
   useEffect(() => {
     if (!expanded) return
     firstAddedRef.current
@@ -42,7 +42,7 @@ export function BriefList({ topics, onChange }: Props) {
       </ul>
       {rest > 0 && (
         <Button variant='default' fullWidth mt='md' onClick={() => setExpanded(true)}>
-          残り{rest}件の短信を見る
+          その他の話題をあと{rest}件見る
         </Button>
       )}
     </>
