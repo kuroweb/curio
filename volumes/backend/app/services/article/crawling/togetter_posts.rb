@@ -15,7 +15,11 @@ class Article
         return if url.nil? || URI(url).host != URI(base).host
 
         # 前のページを指していると、読み終わらなくなる。
-        url if page_number(url).between?(page_number(base) + 1, MAX_PAGES)
+        url if later?(url, than: base) && page_number(url) <= MAX_PAGES
+      end
+
+      def self.later?(url, than:)
+        url.present? && page_number(url) > page_number(than)
       end
 
       def self.page_number(url)

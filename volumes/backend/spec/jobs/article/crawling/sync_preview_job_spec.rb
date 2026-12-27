@@ -123,6 +123,17 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
       expect(ArticleThumbnail.count).to eq(1)
     end
 
+    it "続きのページが最初のページへリダイレクトされたら、そこで読み終えること" do
+      preview.update!(page_read_at: now, image_url:, next_page_url:)
+      ArticleContent.create!(article:, page_body: "一", page_body_html: "<p>一</p>")
+      stub_request(:get, next_page_url).to_return(status: 302, headers: { "Location" => "https://togetter.com/li/1" })
+      stub_page(matome_page("一" * 40, next_page: 2))
+
+      described_class.perform_now(preview.id)
+
+      expect(preview.reload).to have_attributes(next_page_url: nil, next_fetch_at: now)
+    end
+
     it "最後の回でも続きを取れなければ、読めた分を残し、画像を取ること" do
       preview.update!(page_read_at: now, image_url:, next_page_url:, attempt_count: 2, next_fetch_at: nil)
       ArticleContent.create!(article:, page_body: "一", page_body_html: "<p>一</p>")
