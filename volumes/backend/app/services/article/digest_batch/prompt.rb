@@ -34,7 +34,7 @@ class Article
 
       def material(article)
         { id: article.id, title: article.title.first(TITLE_LENGTH),
-          body: (article.content&.longest_body || article.preview.excerpt).squish.first(BODY_LENGTH) }
+          body: article.longest_text&.squish&.first(BODY_LENGTH) }
       end
     end
   end

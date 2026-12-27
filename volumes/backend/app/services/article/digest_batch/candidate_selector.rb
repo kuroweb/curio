@@ -3,6 +3,7 @@ class Article
     class CandidateSelector
       SIZE = 30
       MAX_ATTEMPTS = 5
+      KANA = "[ぁ-ゖァ-ヺ]".freeze
 
       def self.call(...)
         new(...).call
@@ -13,7 +14,8 @@ class Article
         Article.recent.left_joins(:digest, :preview, :content)
                .where(article_digests: { finished_at: nil })
                .where("COALESCE(article_digests.attempt_count, 0) < ?", MAX_ATTEMPTS)
-               .where("article_contents.id IS NOT NULL OR article_previews.excerpt IS NOT NULL")
+               .where("article_contents.id IS NOT NULL OR article_previews.excerpt IS NOT NULL OR articles.title !~ ?",
+                      KANA)
                .where.not(id: waiting_for_page)
                .order(Arel.sql("COALESCE(article_digests.attempt_count, 0)"), posted_at: :desc, id: :desc)
                .limit(SIZE).preload(:content, :preview).to_a

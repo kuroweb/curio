@@ -10,7 +10,7 @@
 | ---- | ---- | ------- | -------- | ------- | ------- |
 | id | bigint | nextval('article_digests_id_seq'::regclass) | false |  |  |
 | article_id | bigint |  | false | [public.articles](public.articles.md) | まとめた記事 |
-| title | text |  | true |  | 日本語に訳した題名。NULL は、元の題名が日本語か、要点がない |
+| title | text |  | true |  | 日本語に訳した題名。NULL は、書き終えていないか、元の題名が日本語か、訳さずに残す題名 |
 | summary | text |  | true |  | 要点。NULL は、書き終えていないか、材料が足りずに書けない |
 | attempt_count | integer | 0 | false |  | LLM に渡した回数 |
 | finished_at | timestamp(6) with time zone |  | true |  | 書けるかどうかが決まった日時。NULL は決まっていない |

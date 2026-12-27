@@ -25,6 +25,7 @@ export function ArticleItem({ article, layout, onChange }: Props) {
   const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
   const { title: originalTitle, url, read, excerpt, digest } = article
   const title = digest?.title ?? originalTitle
+  const summary = digest?.summary ?? null
   const detail = layout === 'detail'
 
   return (
@@ -44,8 +45,8 @@ export function ArticleItem({ article, layout, onChange }: Props) {
               {originalTitle}
             </Text>
           )}
-          {detail && digest !== null && <Text className={classes.excerpt}>{digest.summary}</Text>}
-          {detail && digest === null && excerpt !== null && (
+          {detail && summary !== null && <Text className={classes.excerpt}>{summary}</Text>}
+          {detail && summary === null && excerpt !== null && (
             <Text lineClamp={3} className={classes.excerpt}>
               {excerpt}
             </Text>

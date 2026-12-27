@@ -1,5 +1,9 @@
 RSpec.describe Article::DigestBatch::Output do
-  let(:articles) { [create_article(title: "Ruby Released"), create_article(title: "記事")] }
+  let(:articles) do
+    [create_article(title: "Ruby Released"), create_article(title: "記事")].each do |article|
+      ArticleContent.create!(article:, body: "本文")
+    end
+  end
   let(:ids) { articles.map(&:id) }
 
   def digest(id, title: nil, summary: "記事の要点")
@@ -18,6 +22,14 @@ RSpec.describe Article::DigestBatch::Output do
     expect(result.rejected_ids).to eq([])
   end
 
+  it "要点がなくても、訳した題名は残すこと。題名だけを渡した記事では、要点を捨てること" do
+    title_only = create_article(title: "Title Only")
+    digests = [digest(ids[0], title: "訳した題名", summary: nil), digest(title_only.id, title: "題名だけ")]
+    result = described_class.new({ digests: }, articles: [articles[0], title_only])
+
+    expect(result.items.map { |item| [item.title, item.summary] }).to eq([["訳した題名", nil], ["題名だけ", nil]])
+  end
+
   it "元の題名と同じ題名は、訳していないものとすること" do
     expect(output(digest(ids[1], title: "記事")).items.sole.title).to be_nil
   end
@@ -25,7 +37,7 @@ RSpec.describe Article::DigestBatch::Output do
   it "使えない要点と、抜けた記事だけを除くこと" do
     [digest(ids[0], summary: " "), digest(ids[0], summary: "あ" * 161), digest(ids[0], summary: "In English"),
      digest(ids[0], summary: "文字\u{FFFD}け"), digest(ids[0], summary: 1), digest(ids[0], title: " "),
-     digest(ids[0], title: "あ" * 151), digest(ids[0], title: "訳した題名", summary: nil), nil].each do |invalid|
+     digest(ids[0], title: "あ" * 151), nil].each do |invalid|
       result = output(*[invalid, digest(ids[1])].compact)
 
       expect(result.items.map(&:article_id)).to eq([ids[1]])

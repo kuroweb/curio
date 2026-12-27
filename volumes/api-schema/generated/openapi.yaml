@@ -550,7 +550,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/Article.ArticleDigest'
           nullable: true
-          description: LLM が書いた要点。null は、まだ書いていないか、材料が足りずに書けない
+          description: LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない
         thumbnail_url:
           type: string
           nullable: true
@@ -584,10 +584,11 @@ components:
         title:
           type: string
           nullable: true
-          description: 日本語に訳した題名。null は、元の題名が日本語
+          description: 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名
         summary:
           type: string
-          description: 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの
+          nullable: true
+          description: 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない
       additionalProperties: false
     Article.ArticleList:
       type: object

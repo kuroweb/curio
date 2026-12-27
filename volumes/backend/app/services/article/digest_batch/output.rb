@@ -14,11 +14,11 @@ class Article
       attr_reader :items, :rejected_ids
 
       def initialize(output, articles:)
-        @titles = articles.to_h { |article| [article.id, article.title] }
+        @articles = articles.index_by(&:id)
         digests = digests_of(output)
         valid, invalid = digests.partition { |digest| valid?(digest) }
         @items = valid.map { |digest| build_item(digest) }
-        @rejected_ids = invalid.pluck(:id) + (@titles.keys - digests.pluck(:id))
+        @rejected_ids = invalid.pluck(:id) + (@articles.keys - digests.pluck(:id))
       end
 
       private
@@ -29,7 +29,7 @@ class Article
         raise InvalidError, "出力の形が違います" unless digests.is_a?(Array) && digests.all?(Hash)
 
         ids = digests.pluck(:id)
-        raise InvalidError, "渡していない記事があります" if (ids - @titles.keys).any?
+        raise InvalidError, "渡していない記事があります" if (ids - @articles.keys).any?
         raise InvalidError, "同じ記事が2回あります" if ids.uniq.size != ids.size
 
         digests
@@ -37,9 +37,8 @@ class Article
 
       def valid?(digest)
         title, summary = digest.values_at(:title, :summary)
-        return title.nil? if summary.nil?
-
-        valid_text?(:summary, summary) && KANA.match?(summary) && (title.nil? || valid_text?(:title, title))
+        (title.nil? || valid_text?(:title, title)) &&
+          (summary.nil? || (valid_text?(:summary, summary) && KANA.match?(summary)))
       end
 
       def valid_text?(name, text)
@@ -47,9 +46,12 @@ class Article
       end
 
       def build_item(digest)
+        article = @articles.fetch(digest[:id])
         title = digest[:title]&.strip
-        title = nil if title == @titles.fetch(digest[:id])
-        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip)
+        title = nil if title == article.title
+        # 題名しか渡していない記事の要点は、推測で書かれている。
+        summary = digest[:summary]&.strip if article.longest_text
+        Item.new(article_id: digest[:id], title:, summary:)
       end
     end
   end

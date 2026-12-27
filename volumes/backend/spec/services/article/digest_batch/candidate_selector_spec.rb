@@ -13,13 +13,20 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
     expect(described_class.call).to eq([new, old, retried])
   end
 
-  it "書き終えた記事、5回渡した記事、公開から7日を過ぎた記事、本文も冒頭の文章もない記事を除くこと" do
+  it "書き終えた記事、5回渡した記事、公開から7日を過ぎた記事、題名しかない日本語の記事を除くこと" do
     ArticleDigest.create!(article: add_article, finished_at: Time.current)
     ArticleDigest.create!(article: add_article, attempt_count: 5)
     add_article(published_at: 8.days.ago)
-    ArticlePreview.create!(article: add_article(body: nil))
+    %w[最新の記事 ニュース].each { |title| ArticlePreview.create!(article: add_article(body: nil, title:)) }
 
     expect(described_class.call).to eq([])
+  end
+
+  it "本文も冒頭の文章もない記事は、題名が日本語でなければ選ぶこと" do
+    article = add_article(body: nil, title: "Ruby Released")
+    ArticlePreview.create!(article:)
+
+    expect(described_class.call).to eq([article])
   end
 
   it "記事のページを読む予定の記事を待ち、読まない設定の記事は冒頭の文章だけで選ぶこと" do

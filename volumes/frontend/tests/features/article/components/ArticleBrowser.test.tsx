@@ -127,6 +127,19 @@ describe('ArticleBrowser', () => {
     expect(screen.queryByText('記事の要点')).not.toBeInTheDocument()
   })
 
+  it('題名だけを訳した記事では、冒頭の文章を出すこと', async () => {
+    stubArticle({
+      title: 'Ruby Released',
+      excerpt: '冒頭の文章',
+      digest: { title: 'Ruby リリース', summary: null },
+    })
+
+    renderBrowser()
+
+    expect(await screen.findByRole('link', { name: /Ruby リリース/ })).toBeInTheDocument()
+    expect(screen.getByText('冒頭の文章')).toBeInTheDocument()
+  })
+
   it('画像のない記事では、最初の情報源の名前を枠に出し、読み上げないこと', async () => {
     stubArticle({
       sources: [

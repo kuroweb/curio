@@ -26,7 +26,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_300001) do
 
   create_table "article_digests", comment: "記事に何が書いてあるかを、LLM が日本語でまとめた要点", force: :cascade do |t|
     t.bigint "article_id", null: false, comment: "まとめた記事"
-    t.text "title", comment: "日本語に訳した題名。NULL は、元の題名が日本語か、要点がない"
+    t.text "title", comment: "日本語に訳した題名。NULL は、書き終えていないか、元の題名が日本語か、訳さずに残す題名"
     t.text "summary", comment: "要点。NULL は、書き終えていないか、材料が足りずに書けない"
     t.integer "attempt_count", default: 0, null: false, comment: "LLM に渡した回数"
     t.datetime "finished_at", comment: "書けるかどうかが決まった日時。NULL は決まっていない"

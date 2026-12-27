@@ -15,11 +15,11 @@ model ArticleSource {
 
 @extension("additionalProperties", false)
 model ArticleDigest {
-  @doc("日本語に訳した題名。null は、元の題名が日本語")
+  @doc("日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名")
   title: string | null;
 
-  @doc("何が書いてあるかを、LLM が日本語の短い文章にまとめたもの")
-  summary: string;
+  @doc("何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない")
+  summary: string | null;
 }
 
 @extension("additionalProperties", false)
@@ -35,7 +35,7 @@ model Article {
   @doc("冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない")
   excerpt: string | null;
 
-  @doc("LLM が書いた要点。null は、まだ書いていないか、材料が足りずに書けない")
+  @doc("LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない")
   digest: ArticleDigest | null;
 
   @doc("サムネイルのパス。null は画像がない")

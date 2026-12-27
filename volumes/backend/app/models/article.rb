@@ -24,6 +24,10 @@ class Article < ApplicationRecord
     in_source(source_id).where.not(others.arel.exists)
   }
 
+  def longest_text
+    content&.longest_body || preview&.excerpt
+  end
+
   def url
     entries.sort_by(&:id).filter_map(&:url).first
   end

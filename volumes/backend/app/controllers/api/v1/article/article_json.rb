@@ -21,7 +21,7 @@ module Api
         end
 
         def digest_json(digest)
-          digest.as_json(only: %w[title summary]) if digest&.summary
+          digest.as_json(only: %w[title summary]) if digest&.summary || digest&.title
         end
       end
     end

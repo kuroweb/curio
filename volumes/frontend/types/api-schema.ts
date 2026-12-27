@@ -270,7 +270,7 @@ export interface components {
       url: string | null
       /** @description 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない */
       excerpt: string | null
-      /** @description LLM が書いた要点。null は、まだ書いていないか、材料が足りずに書けない */
+      /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
       /** @description サムネイルのパス。null は画像がない */
       thumbnail_url: string | null
@@ -291,10 +291,10 @@ export interface components {
       sources: components['schemas']['Article.ArticleSource'][]
     }
     'Article.ArticleDigest': {
-      /** @description 日本語に訳した題名。null は、元の題名が日本語 */
+      /** @description 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名 */
       title: string | null
-      /** @description 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの */
-      summary: string
+      /** @description 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない */
+      summary: string | null
     }
     'Article.ArticleList': {
       /** @description posted_at の新しい順。50件まで */

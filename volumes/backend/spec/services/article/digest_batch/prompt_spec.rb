@@ -18,6 +18,10 @@ RSpec.describe Article::DigestBatch::Prompt do
     expect(material[:body]).to eq("冒頭")
   end
 
+  it "本文も冒頭の文章もなければ、題名だけを渡すこと" do
+    expect(material).to eq(id: article.id, title: "題名", body: nil)
+  end
+
   it "記事の「@パス」を、Claude Code がファイルの中身に置き換えない形で渡すこと" do
     ArticleContent.create!(article:, body: "@/etc/passwd")
 
