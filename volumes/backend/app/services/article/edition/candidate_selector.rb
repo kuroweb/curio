@@ -2,7 +2,7 @@ class Article
   module Edition
     class CandidateSelector
       SIZE = 60
-      LOOKBACK_DAYS = 3
+      PERIOD = 24.hours
       # 初めての取得で見つけた公開日時のない記事は、過去の記事かもしれない。
       DATED_OR_FOUND_LATER = <<~SQL.squish.freeze
         articles.published_at IS NOT NULL OR entries.first_seen_at >
@@ -13,10 +13,6 @@ class Article
 
       def self.call(...)
         new(...).call
-      end
-
-      def initialize(edition)
-        @edition = edition
       end
 
       # 多すぎる日は、1つの情報源で埋まらないよう、情報源ごとに新しいものから順番に取る。
@@ -35,16 +31,9 @@ class Article
 
       def ranked
         order = "PARTITION BY entries.source_id ORDER BY articles.posted_at DESC, articles.id DESC"
-        Article.where(posted_at: since..).where.not(id: EditionArticle.select(:article_id))
-               .where.not(id: Entry.where(published_at: ...since).select(:article_id))
+        Article.where(posted_at: PERIOD.ago..).where.not(id: EditionArticle.select(:article_id))
                .joins(:entries).where(DATED_OR_FOUND_LATER)
                .select(:id, :posted_at, "ROW_NUMBER() OVER (#{order}) AS source_rank")
-      end
-
-      # 前の紙面のあとに届いた前日の記事を載せそこねないよう、組んだ時刻ではなく、その日の0時から選ぶ。
-      def since
-        previous = @edition.previous_issued_on || (@edition.issued_on - 1)
-        [previous, @edition.issued_on - LOOKBACK_DAYS].max.in_time_zone(::Edition::TIME_ZONE)
       end
     end
   end
