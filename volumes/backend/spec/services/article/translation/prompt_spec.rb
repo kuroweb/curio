@@ -1,6 +1,6 @@
 RSpec.describe Article::Translation::Prompt do
   def article_with(body)
-    create_article.tap { |article| ArticleContent.create!(article:, readable_body: body) }
+    create_article.tap { |article| ArticleContent.create!(article:, body_html: body) }
   end
 
   it "日本語でない本文だけを訳せるとし、コードの中の文字と、少しの日本語の引用では判断しないこと" do

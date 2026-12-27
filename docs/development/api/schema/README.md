@@ -511,7 +511,7 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
-| body | string or null | 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表、画像に Markdown の印を付け、コードと、説明のある画像のほかは、1行に1つずつ書く。画像の URL は http か https だけで、元のサイトを指す。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、見出しなどの形を残して取り出せていない | Yes |
+| body | string or null | 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、文字が多いほう。許可したタグと属性だけで組み立てた HTML で、リンクと画像の URL は http か https だけ。タグを除いて20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、HTML を残す前に取得した | Yes |
 | body_truncated | boolean | 本文が長く、20,000文字で切ったか | Yes |
 
 #### Article.ArticleDetailedDigest Schema
@@ -607,7 +607,7 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 | available | boolean | 頼めるか。false は、本文が条件に合わない | Yes |
 | status | [Article.ArticleReadingAidStatus](#articlearticlereadingaidstatus-schema) or null | null は、頼んでいないか、頼んだあとに本文が変わった | Yes |
 | error | string or null | 書けなかった理由。null は失敗していない | Yes |
-| body | string or null | 訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない | Yes |
+| body | string or null | 訳した本文。タグの並びは原文と同じ。null は書き終えていない | Yes |
 
 #### Article.CreateEditionRecompositionRequest Schema
 
