@@ -13,6 +13,7 @@ RSpec.describe Article::Crawling::TogetterPosts do
           </p>
           <span class="status"><a class="link" href="https://x.com/a_1/status/1">2026-12-25 01:30:52</a></span>
           <figure class="list_photo"><img data-s="1" src="p.gif"></figure></div>
+        <div class="type_markdown"><p>あとの文</p></div>
         <div class="list_box type_url"><a class="user_link"><strong>名前</strong></a><p class="emj">紹介の文</p></div>
         <figure class="list_box type_amazon"><p>広告</p></figure>
       </section>
@@ -23,14 +24,14 @@ RSpec.describe Article::Crawling::TogetterPosts do
     described_class.next_url(Nokogiri::HTML5.parse(html), base:)
   end
 
-  it "投稿と、まとめた人の見出しと文を、発言者、日時、改行、写真を残して取り出すこと" do
+  it "投稿と、まとめた人の見出しと文を、発言者、日時、改行、写真を残して並びの順に取り出すこと" do
     root = described_class.call(Nokogiri::HTML5.parse(html))
 
     expect(Article::Crawling::BodyHtml.call(root, base: "https://togetter.com/li/1"))
       .to eq('<h2>見出し</h2><p>補足</p><article><header><strong>名前</strong> <a href="https://x.com/a_1">@a_1</a> ' \
              '<a href="https://x.com/a_1/status/1">2026-12-25 01:30:52</a></header>' \
              '<p>1行目<br>see <a href="https://t.co/a">a</a> now<br><a href="https://t.co/b">b</a> &lt;b&gt;</p>' \
-             '<figure><img src="https://pbs.twimg.com/media/Abc-1.jpg:medium" alt=""></figure></article>')
+             '<figure><img src="https://pbs.twimg.com/media/Abc-1.jpg:medium" alt=""></figure></article><p>あとの文</p>')
   end
 
   it "続きのページの URL を、同じサイトの5ページ目までに限って返すこと" do
