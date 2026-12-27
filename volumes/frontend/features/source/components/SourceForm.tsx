@@ -28,7 +28,7 @@ import { FETCH_METHOD_LABELS, formatInterval } from '../lib/format'
 import classes from './SourceForm.module.css'
 import { TrialFetchPanel } from './TrialFetchPanel'
 
-import type { FetchMethod, Source } from '../api/types'
+import type { FetchMethod, SearchAttribute, Source } from '../api/types'
 
 const INTERVAL_OPTIONS = [30, 60, 120, 180, 360, 720, 1440]
 const MIN_POINTS_LIMIT = 10_000
@@ -37,7 +37,9 @@ interface FormValues {
   name: string
   fetchMethod: FetchMethod
   url: string
+  linkSelector: string
   searchQuery: string
+  searchAttribute: SearchAttribute
   minPoints: number | string
   interval: string
   readArticlePages: boolean
@@ -46,12 +48,20 @@ interface FormValues {
 
 type FieldName = keyof FormValues
 
+const TARGET_FIELDS: Record<FetchMethod, FieldName[]> = {
+  rss: ['url'],
+  html: ['url', 'linkSelector'],
+  hacker_news: ['minPoints'],
+}
+
 function initialValues(source?: Source): FormValues {
   return {
     name: source?.name ?? '',
     fetchMethod: source?.fetchMethod ?? 'rss',
-    url: source?.fetchMethod === 'rss' ? source.url : '',
+    url: source && source.fetchMethod !== 'hacker_news' ? source.url : '',
+    linkSelector: source?.linkSelector ?? '',
     searchQuery: source?.searchQuery ?? '',
+    searchAttribute: source?.searchAttribute ?? 'title',
     minPoints: source?.minPoints ?? '',
     interval: source?.fetchIntervalMinutes?.toString() ?? '',
     readArticlePages: source?.readArticlePages ?? true,
@@ -67,6 +77,10 @@ function validateUrl(url: string): string | null {
   return null
 }
 
+function validateLinkSelector(linkSelector: string): string | null {
+  return linkSelector.trim() === '' ? '記事へのリンクのセレクターを入力してください' : null
+}
+
 function validateMinPoints(minPoints: number | string): string | null {
   const valid = Number.isInteger(minPoints) && Number(minPoints) >= 1
   return valid && Number(minPoints) <= MIN_POINTS_LIMIT
@@ -74,9 +88,17 @@ function validateMinPoints(minPoints: number | string): string | null {
     : `1から${MIN_POINTS_LIMIT}までの整数を入力してください`
 }
 
-function fetchTarget({ fetchMethod, url, searchQuery, minPoints }: FormValues) {
+function fetchTarget({
+  fetchMethod,
+  url,
+  linkSelector,
+  searchQuery,
+  searchAttribute,
+  minPoints,
+}: FormValues) {
   if (fetchMethod === 'rss') return { url: url.trim() }
-  return { searchQuery: searchQuery.trim() || null, minPoints: Number(minPoints) }
+  if (fetchMethod === 'html') return { url: url.trim(), linkSelector: linkSelector.trim() }
+  return { searchQuery: searchQuery.trim() || null, searchAttribute, minPoints: Number(minPoints) }
 }
 
 export function SourceForm({ source }: { source?: Source }) {
@@ -85,7 +107,9 @@ export function SourceForm({ source }: { source?: Source }) {
     initialValues: initialValues(source),
     validate: {
       name: (name) => (name.trim() === '' ? '名前を入力してください' : null),
-      url: (url, { fetchMethod }) => (fetchMethod === 'rss' ? validateUrl(url) : null),
+      url: (url, { fetchMethod }) => (fetchMethod === 'hacker_news' ? null : validateUrl(url)),
+      linkSelector: (linkSelector, { fetchMethod }) =>
+        fetchMethod === 'html' ? validateLinkSelector(linkSelector) : null,
       minPoints: (minPoints, { fetchMethod }) =>
         fetchMethod === 'hacker_news' ? validateMinPoints(minPoints) : null,
     },
@@ -103,18 +127,10 @@ export function SourceForm({ source }: { source?: Source }) {
 
   const focusField = (name: FieldName) => form.getInputNode(name)?.focus()
 
-  const changeFetchMethod = (value: string) => {
-    const next = value as FetchMethod
-    form.setFieldValue('fetchMethod', next)
-    // Hacker News のリンク先は、規約を前もって確かめられない。
-    form.setFieldValue('readArticlePages', next === 'rss')
-  }
-
   const validateTarget = () => {
-    const name = fetchMethod === 'rss' ? 'url' : 'minPoints'
-    const { hasError } = form.validateField(name)
-    if (hasError) focusField(name)
-    return !hasError
+    const invalid = TARGET_FIELDS[fetchMethod].filter((name) => form.validateField(name).hasError)
+    if (invalid.length > 0) focusField(invalid[0])
+    return invalid.length === 0
   }
 
   const submit = async ({ name, interval, readArticlePages, enabled }: FormValues) => {
@@ -160,7 +176,7 @@ export function SourceForm({ source }: { source?: Source }) {
             <Text size='sm'>{FETCH_METHOD_LABELS[fetchMethod]}</Text>
           </Input.Wrapper>
         ) : (
-          <Radio.Group label='取得方法' value={fetchMethod} onChange={changeFetchMethod}>
+          <Radio.Group label='取得方法' {...form.getInputProps('fetchMethod')}>
             <Group mt='xs' gap='lg'>
               {Object.entries(FETCH_METHOD_LABELS).map(([value, label]) => (
                 <Radio
@@ -173,26 +189,23 @@ export function SourceForm({ source }: { source?: Source }) {
             </Group>
           </Radio.Group>
         )}
-        {fetchMethod === 'rss' ? (
-          <TextInput
-            label='URL'
-            type='url'
-            inputMode='url'
-            placeholder='例: https://example.com/feed.xml'
-            required
-            maxLength={2000}
-            classNames={{ input: classes.input }}
-            {...form.getInputProps('url')}
-          />
-        ) : (
+        {fetchMethod === 'hacker_news' ? (
           <>
             <TextInput
               label='検索語'
-              description='空にすると、検索語で絞りません。空白で区切った語をすべて題名に含む投稿を集めます。'
+              description='空にすると、検索語で絞りません。空白で区切った語をすべて含む投稿を集めます。'
               maxLength={200}
               autoComplete='off'
               classNames={{ input: classes.input }}
               {...form.getInputProps('searchQuery')}
+            />
+            <NativeSelect
+              label='検索語を探す場所'
+              data={[
+                { value: 'title', label: '投稿の題名' },
+                { value: 'url', label: 'リンク先の URL' },
+              ]}
+              {...form.getInputProps('searchAttribute')}
             />
             <NumberInput
               label='ポイントの下限'
@@ -208,6 +221,35 @@ export function SourceForm({ source }: { source?: Source }) {
               {...form.getInputProps('minPoints')}
             />
           </>
+        ) : (
+          <TextInput
+            label={fetchMethod === 'html' ? '一覧のページの URL' : 'URL'}
+            type='url'
+            inputMode='url'
+            placeholder={
+              fetchMethod === 'html'
+                ? '例: https://example.com/news'
+                : '例: https://example.com/feed.xml'
+            }
+            required
+            maxLength={2000}
+            classNames={{ input: classes.input }}
+            {...form.getInputProps('url')}
+          />
+        )}
+        {fetchMethod === 'html' && (
+          <TextInput
+            label='記事へのリンクのセレクター'
+            description='一覧のページで、記事へのリンクだけに当てはまる CSS セレクターです。'
+            placeholder='例: main li a:has(h3)'
+            required
+            maxLength={200}
+            autoComplete='off'
+            autoCapitalize='none'
+            spellCheck={false}
+            classNames={{ input: classes.input }}
+            {...form.getInputProps('linkSelector')}
+          />
         )}
         <TrialFetchPanel
           key={JSON.stringify(target)}

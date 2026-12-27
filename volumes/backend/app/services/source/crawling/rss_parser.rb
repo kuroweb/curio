@@ -1,8 +1,6 @@
 class Source
   module Crawling
     class RssParser < Parser
-      MAX_IDENTIFIER_LENGTH = 500
-      PUBLISHED_YEARS = (1970..2100)
       IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp)(\?|\z)/i
       FEED_PARSERS = (Feedjira.parsers - [Feedjira::Parser::JSONFeed]).freeze
 
@@ -42,8 +40,7 @@ class Source
       def identifier(guid, normalized_url, title, body)
         return "hash:#{Digest::SHA256.hexdigest([title, body].join("\n"))}" unless guid || normalized_url
 
-        value = guid ? "guid:#{guid.scrub.delete("\u0000")}" : "url:#{normalized_url}"
-        value.length > MAX_IDENTIFIER_LENGTH ? "#{value[/\A\w+:/]}#{Digest::SHA256.hexdigest(value)}" : value
+        guid ? shorten_identifier("guid:#{guid.scrub.delete("\u0000")}") : url_identifier(normalized_url)
       end
 
       # 音声や動画のファイルが、同じ要素で示されることがある。
@@ -62,7 +59,7 @@ class Source
       end
 
       def published_at(entry)
-        entry.published if entry.published && PUBLISHED_YEARS.cover?(entry.published.year)
+        entry.published if entry.published && PublishedDate::YEARS.cover?(entry.published.year)
       end
     end
   end

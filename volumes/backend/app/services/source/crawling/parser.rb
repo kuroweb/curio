@@ -2,24 +2,27 @@ class Source
   module Crawling
     # 取得方法ごとの Parser が、応答から取り出す entries と、1件を Item にする build_item を持つ。
     class Parser
+      ACCEPT = Client::ACCEPT
       MAX_ITEMS = 300
       MAX_TITLE_LENGTH = 500
       MAX_URL_LENGTH = 2000
+      MAX_IDENTIFIER_LENGTH = 500
       TRACKING_PARAMETER = /\A(utm_\w+|fbclid|gclid)(=|\z)/i
       BLOCK_ELEMENTS = "p, br, div, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote".freeze
 
       Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :image_url, :published_at)
 
       def self.for(fetch_method)
-        { "rss" => RssParser, "hacker_news" => HackerNewsParser }.fetch(fetch_method)
+        { "rss" => RssParser, "html" => HtmlParser, "hacker_news" => HackerNewsParser }.fetch(fetch_method)
       end
 
       def self.call(...)
         new(...).call
       end
 
-      def initialize(document)
+      def initialize(document, link_selector: nil)
         @document = document
+        @link_selector = link_selector
       end
 
       def call
@@ -58,10 +61,21 @@ class Source
       def normalize_url(url)
         return if url.nil?
 
+        x_post_url = XPostUrl.call(url)
+        return x_post_url if x_post_url
+
         uri = Addressable::URI.parse(url)
         parameters = uri.query.to_s.split("&").grep_v(TRACKING_PARAMETER)
         uri.query = parameters.join("&").presence
         uri.to_s
+      end
+
+      def url_identifier(normalized_url)
+        shorten_identifier("url:#{normalized_url}")
+      end
+
+      def shorten_identifier(value)
+        value.length > MAX_IDENTIFIER_LENGTH ? "#{value[/\A\w+:/]}#{Digest::SHA256.hexdigest(value)}" : value
       end
     end
   end

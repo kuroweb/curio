@@ -7,4 +7,5 @@ export type UpdateSourceRequest = ApiSchema<'Source.UpdateSourceRequest'>
 export type DeletionPreview = ApiSchema<'Source.DeletionPreview'>
 export type TrialFetch = ApiSchema<'Source.TrialFetch'>
 export type FetchMethod = ApiSchema<'Source.FetchMethod'>
+export type SearchAttribute = ApiSchema<'Source.SearchAttribute'>
 export type CreateTrialFetchRequest = ApiSchema<'Source.CreateTrialFetchRequest'>

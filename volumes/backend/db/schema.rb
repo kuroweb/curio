@@ -392,8 +392,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500007) do
 
   create_table "sources", comment: "記事を集める情報源", force: :cascade do |t|
     t.string "name", null: false, comment: "利用者が付けた名前"
-    t.text "url", null: false, comment: "取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る"
-    t.string "fetch_method", default: "rss", null: false, comment: "取得方法。rss は RSS と Atom の両方、hacker_news は Hacker News の投稿の検索"
+    t.text "url", null: false, comment: "取得する URL。フラグメントは除く。Hacker News では、検索の条件から作る"
+    t.string "fetch_method", default: "rss", null: false, comment: "取得方法。rss は RSS と Atom の両方、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索"
     t.integer "fetch_interval_minutes", comment: "固定した取得間隔（分）。NULL は投稿頻度から自動で決める"
     t.boolean "enabled", default: true, null: false, comment: "false は休止中"
     t.datetime "next_fetch_at", null: false, comment: "次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る"
@@ -411,14 +411,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500007) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "read_article_pages", default: true, null: false, comment: "取得した応答で足りないときに、記事のページも読むか"
-    t.string "search_query", comment: "Hacker News の投稿の題名を探す検索語。NULL は、検索語で絞らないか、Hacker News でない"
+    t.string "search_query", comment: "Hacker News の投稿を探す検索語。NULL は、検索語で絞らないか、Hacker News でない"
     t.integer "min_points", comment: "Hacker News の投稿のポイントの下限。NULL は Hacker News でない"
+    t.string "search_attribute", default: "title", null: false, comment: "検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。Hacker News でなければ使わない"
+    t.string "link_selector", comment: "一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない"
     t.index ["next_fetch_at"], name: "index_sources_on_next_fetch_at", where: "enabled"
     t.index ["url"], name: "index_sources_on_url", unique: true
   end
 
   create_table "trial_fetches", comment: "情報源を登録する前の試し取得", force: :cascade do |t|
-    t.text "url", null: false, comment: "取得する URL。フラグメントは除く。Hacker News では、検索語とポイントの下限から作る"
+    t.text "url", null: false, comment: "取得する URL。フラグメントは除く。Hacker News では、検索の条件から作る"
     t.datetime "finished_at", comment: "NULL は終わっていない"
     t.integer "item_count", comment: "読み取れた件数。NULL は終わっていないか、失敗した"
     t.jsonb "titles", default: [], null: false, comment: "読み取れた記事の題名。先頭の一部だけを持つ"
@@ -426,6 +428,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500007) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "fetch_method", default: "rss", null: false, comment: "取得方法。値は sources と同じ"
+    t.string "link_selector", comment: "一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない"
     t.index ["created_at"], name: "index_trial_fetches_on_created_at"
   end
 

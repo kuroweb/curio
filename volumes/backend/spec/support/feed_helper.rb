@@ -57,6 +57,11 @@ module FeedHelper
       pubDate: "Mon, 01 Jun 2026 00:00:00 +0000", description: "<p>本文#{number}</p>" }.merge(attributes)
   end
 
+  def x_post_embed(text)
+    html = %(<blockquote class="twitter-tweet"><p lang="ja">#{text}</p>&mdash; 著者</blockquote>)
+    { author_name: "著者", html: }.to_json
+  end
+
   def hacker_news(*hits)
     { hits: }.to_json
   end

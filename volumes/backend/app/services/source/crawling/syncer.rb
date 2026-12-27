@@ -11,11 +11,13 @@ class Source
       def initialize(source)
         @source = source
         @url = source.url
+        @link_selector = source.link_selector
+        @parser = Parser.for(source.fetch_method)
         @started_at = Time.current
       end
 
       def call
-        document = Crawler.call(@url, etag: @source.etag, last_modified: @source.last_modified)
+        document = Crawler.call(@url, etag: @source.etag, last_modified: @source.last_modified, accept: @parser::ACCEPT)
         changed = document.body && document.digest != @source.content_digest
         save_result(document) if changed
         items = parse(document) if changed
@@ -33,7 +35,7 @@ class Source
       private
 
       def parse(document)
-        Parser.for(@source.fetch_method).call(document)
+        @parser.call(document, link_selector: @link_selector)
       end
 
       # 解析に失敗しても後で処理し直せるよう、解析の前に応答を残す。
@@ -42,10 +44,10 @@ class Source
         result.update!(url: document.url, body: document.body, headers: document.headers, fetched_at: @started_at)
       end
 
-      # 取得している間に画面で URL が変えられたら、前の URL の結果は使わない。
+      # 取得している間に画面で URL やセレクターが変えられたら、前の設定の結果は使わない。
       def record
         @source.reload.with_lock do
-          next if @source.url != @url
+          next if [@source.url, @source.link_selector] != [@url, @link_selector]
 
           yield
           @source.update!(fetch_queued_at: nil)
@@ -69,6 +71,7 @@ class Source
 
       def save_items(items)
         new_item_count = Article::Writer.call(@source, items, seen_at: @started_at)
+        Article::Crawling::FailureReporter.call(@source) if new_item_count.positive?
         first_time = @source.content_digest.nil?
         all_items_new = !first_time && items.any? && new_item_count == items.size
         { item_count: items.size, new_item_count:, all_items_new: }
