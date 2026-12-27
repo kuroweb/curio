@@ -90,6 +90,30 @@ RSpec.describe Source::Crawling::Syncer do
                                                            content: have_attributes(body: "本文1"))
   end
 
+  it "取得している間にセレクターが変えられたら、前のセレクターで見つけた記事を保存しないこと" do
+    html_source = create_source(fetch_method: "html", url: "https://example.org/news", link_selector: "a")
+    stub_request(:get, html_source.url).to_return do
+      Source.find(html_source.id).update!(link_selector: "li a")
+      { body: '<a href="/1">記事1</a>', headers: { "Content-Type" => "text/html" } }
+    end
+
+    described_class.call(html_source)
+
+    expect(html_source.entries.count).to eq(0)
+  end
+
+  it "RSS は RSS を、Web ページは HTML を優先して求めること" do
+    html_source = create_source(fetch_method: "html", url: "https://example.org/news", link_selector: "a")
+    stub_request(:get, url).with(headers: { "Accept" => %r{\Aapplication/rss\+xml} }).to_return(body: rss(rss_item(1)))
+    page = { body: '<a href="/1">記事1</a>', headers: { "Content-Type" => "text/html" } }
+    stub_request(:get, html_source.url).with(headers: { "Accept" => %r{\Atext/html} }).to_return(page)
+
+    sync
+    described_class.call(html_source)
+
+    expect([source, html_source.reload]).to all(have_attributes(last_error: nil, item_count: 1))
+  end
+
   it "2回目からの取得が全件新着なら、取りこぼしの疑いを記録すること" do
     stub_request(:get, url).to_return({ body: rss(rss_item(1)) }, { body: rss(rss_item(2), rss_item(3)) },
                                       { body: rss(rss_item(3), rss_item(4)) })

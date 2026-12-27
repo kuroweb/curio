@@ -36,6 +36,26 @@ RSpec.describe Source::FetchTarget do
     expect(query_of(target)).to include("query" => "", "numericFilters" => "points>=300")
   end
 
+  it "Web ページでは、一覧のページの URL と、前後の空白を除いたセレクターを返すこと" do
+    expect(described_class.call("html", url: " https://example.com/news#top ", link_selector: " main a:has(h2, h3) "))
+      .to eq(url: "https://example.com/news", link_selector: "main a:has(h2, h3)")
+  end
+
+  [
+    [{ link_selector: nil }, /セレクターを入力/],
+    [{ link_selector: " " }, /セレクターを入力/],
+    [{ link_selector: "a" * 201 }, /200文字以内/],
+    [{ link_selector: "main >" }, /書き方が正しくありません/],
+    [{ link_selector: "a:unknown(1)" }, /書き方が正しくありません/],
+    [{ link_selector: "a", url: nil }, /URL を入力/],
+    [{ link_selector: "a", min_points: 1 }, /Hacker News でだけ/]
+  ].each do |attributes, message|
+    it "Web ページの #{attributes.inspect.truncate(60)} は受け付けないこと" do
+      expect { described_class.call("html", url: "https://example.com", **attributes) }
+        .to raise_error(ArgumentError, message)
+    end
+  end
+
   [
     [{}, /ポイントの下限/],
     [{ min_points: 0 }, /ポイントの下限/],
@@ -44,7 +64,8 @@ RSpec.describe Source::FetchTarget do
     [{ min_points: 10, search_query: " " }, /検索語を入力/],
     [{ min_points: 10, search_query: "a" * 201 }, /200文字以内/],
     [{ min_points: 10, search_attribute: "author" }, /検索語を探す場所/],
-    [{ min_points: 10, url: "https://example.com" }, /URL を指定できません/]
+    [{ min_points: 10, url: "https://example.com" }, /URL を指定できません/],
+    [{ min_points: 10, link_selector: "a" }, /Web ページでだけ/]
   ].each do |attributes, message|
     it "#{attributes.inspect.truncate(60)} は受け付けないこと" do
       expect { described_class.call("hacker_news", **attributes) }.to raise_error(ArgumentError, message)

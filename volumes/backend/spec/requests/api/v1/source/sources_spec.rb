@@ -54,6 +54,16 @@ RSpec.describe "/api/v1/source/sources", type: :request do
       assert_schema_conform(409)
     end
 
+    it "Web ページを登録すること" do
+      html = { name: "ニュース", fetch_method: "html", url: "https://example.com/news", link_selector: "main li a" }
+
+      post "/api/v1/source/sources", params: html, headers:, as: :json
+
+      assert_schema_conform(201)
+      expect(response.parsed_body).to include("fetch_method" => "html", "url" => "https://example.com/news",
+                                              "link_selector" => "main li a", "read_article_pages" => true)
+    end
+
     it "不正な入力には、理由を付けて 400 を返すこと" do
       post "/api/v1/source/sources", params: attributes.merge(url: "example"), headers:, as: :json
 

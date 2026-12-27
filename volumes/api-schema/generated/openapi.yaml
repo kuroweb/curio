@@ -1227,27 +1227,31 @@ components:
         fetch_method:
           allOf:
             - $ref: '#/components/schemas/Source.FetchMethod'
-          description: 取得方法。url を使うか、search_query、search_attribute、min_points を使うかが決まる
+          description: 取得方法。url、link_selector、search_query、search_attribute、min_points のどれを使うかが決まる
           default: rss
         url:
           allOf:
             - $ref: '#/components/schemas/Source.FeedUrl'
-          description: 取得する URL。rss では必須。hacker_news では指定できない
+          description: 取得する URL。rss と html では必須。hacker_news では指定できない
+        link_selector:
+          allOf:
+            - $ref: '#/components/schemas/Source.LinkSelector'
+          description: 一覧のページにある、記事へのリンクのセレクター。html では必須。ほかでは指定できない
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          description: 投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
           default: null
         search_attribute:
           allOf:
             - $ref: '#/components/schemas/Source.SearchAttribute'
-          description: 検索語を探す場所。rss では指定できない。hacker_news で省略すると title
+          description: 検索語を探す場所。hacker_news でだけ指定できる。hacker_news で省略すると title
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
-          description: 投稿のポイントの下限。hacker_news では必須。rss では指定できない
+          description: 投稿のポイントの下限。hacker_news では必須。ほかでは指定できない
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -1272,27 +1276,31 @@ components:
         fetch_method:
           allOf:
             - $ref: '#/components/schemas/Source.FetchMethod'
-          description: 取得方法。url を使うか、search_query、search_attribute、min_points を使うかが決まる
+          description: 取得方法。url、link_selector、search_query、search_attribute、min_points のどれを使うかが決まる
           default: rss
         url:
           allOf:
             - $ref: '#/components/schemas/Source.FeedUrl'
-          description: 取得する URL。rss では必須。hacker_news では指定できない
+          description: 取得する URL。rss と html では必須。hacker_news では指定できない
+        link_selector:
+          allOf:
+            - $ref: '#/components/schemas/Source.LinkSelector'
+          description: 一覧のページにある、記事へのリンクのセレクター。html では必須。ほかでは指定できない
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          description: 投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
           default: null
         search_attribute:
           allOf:
             - $ref: '#/components/schemas/Source.SearchAttribute'
-          description: 検索語を探す場所。rss では指定できない。hacker_news で省略すると title
+          description: 検索語を探す場所。hacker_news でだけ指定できる。hacker_news で省略すると title
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
-          description: 投稿のポイントの下限。hacker_news では必須。rss では指定できない
+          description: 投稿のポイントの下限。hacker_news では必須。ほかでは指定できない
       description: 試しに取得する対象
       additionalProperties: false
     Source.DeletionPreview:
@@ -1325,8 +1333,14 @@ components:
       type: string
       enum:
         - rss
+        - html
         - hacker_news
-      description: 取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索
+      description: 取得方法。rss は RSS と Atom、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索
+    Source.LinkSelector:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: a 要素に当てはまる CSS セレクター。前後の空白を除いて保存する
     Source.MinPoints:
       type: integer
       format: int32
@@ -1351,6 +1365,7 @@ components:
         - name
         - fetch_method
         - url
+        - link_selector
         - search_query
         - search_attribute
         - min_points
@@ -1377,23 +1392,29 @@ components:
           $ref: '#/components/schemas/Source.FetchMethod'
         url:
           type: string
-          description: 取得する URL。hacker_news では、検索の条件から作る
+          description: 取得する URL。html では記事の一覧のページ。hacker_news では、検索の条件から作る
+        link_selector:
+          type: string
+          allOf:
+            - $ref: '#/components/schemas/Source.LinkSelector'
+          nullable: true
+          description: 一覧のページにある、記事へのリンクのセレクター。null は html でない
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: 投稿を探す検索語。null は、rss か、検索語で絞らない hacker_news
+          description: 投稿を探す検索語。null は、hacker_news でないか、検索語で絞らない
         search_attribute:
           allOf:
             - $ref: '#/components/schemas/Source.SearchAttribute'
-          description: 検索語を探す場所。rss では使わず、title を返す
+          description: 検索語を探す場所。hacker_news でなければ使わず、title を返す
         min_points:
           type: integer
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
           nullable: true
-          description: 投稿のポイントの下限。null は rss
+          description: 投稿のポイントの下限。null は hacker_news でない
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -1504,20 +1525,24 @@ components:
           allOf:
             - $ref: '#/components/schemas/Source.FeedUrl'
           description: 取得する URL。hacker_news では指定できない
+        link_selector:
+          allOf:
+            - $ref: '#/components/schemas/Source.LinkSelector'
+          description: 一覧のページにある、記事へのリンクのセレクター。html でだけ指定できる
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          description: 投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
         search_attribute:
           allOf:
             - $ref: '#/components/schemas/Source.SearchAttribute'
-          description: 検索語を探す場所。rss では指定できない
+          description: 検索語を探す場所。hacker_news でだけ指定できる
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
-          description: 投稿のポイントの下限。rss では指定できない
+          description: 投稿のポイントの下限。hacker_news でだけ指定できる
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -1531,7 +1556,7 @@ components:
         read_article_pages:
           type: boolean
           description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか
-      description: 省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる
+      description: 省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる
       additionalProperties: false
     Status.DatabaseState:
       type: string

@@ -378,7 +378,7 @@ Next.jsに決めた（2026-12-26）。
 | はてなブックマーク | RSS | https://b.hatena.ne.jp/q/AI?mode=rss&target=tag&sort=recent&users=30&date_range=5d | タグとブックマーク数の下限で絞れる（AIタグ・30users以上で1日約17件）。「togetter AI」のタグ・3users以上にすると、Xのまとめが1日約1件。RSSの日時は、はてなブックマークに載った日時。同じフィードへのアクセスは30分に1回までと案内されている。同じ記事が複数の情報源にあるときは、いちばん早い日時を記事の公開日時にする |
 | Togetter | RSS | https://togetter.com/rss/news | AIとRuby/Railsの話題がほとんどない（100件中1件）ので、直接は登録しない。技術のまとめは、はてなブックマークの側で拾う。robots.txt はAIのボットを名指しで拒否している |
 | Xで話題のポスト | スクレイピング（公式のoEmbed） | | 公式のRSSはない。ログインせずにスクレイピングする（2026-12-27、規約の内容を伝えたうえでのオーナーの判断）。取り方の比較と決まりは下の「Xで話題のポスト」 |
-| Anthropicニュース | 保留 | https://www.anthropic.com/news | [規約](https://www.anthropic.com/legal/consumer-terms)がサービスからの無断のスクレイピングを禁じている。ニュースページが対象かは断定できない。先にHacker Newsなどを経由して拾う |
+| Anthropicニュース | Webページ | https://www.anthropic.com/news | RSSもAPIもない。一覧のHTMLに24件ほどの題名、リンク、日付（時刻はない）が入っていて、記事のページから本文と画像が取れる（2026-12-27に確認）。製品の発表は `/news/` の外にあるので、記事へのリンクのセレクターは `main li a:has(h3)` にする。[規約](https://www.anthropic.com/legal/consumer-terms)はサービスからの無断のスクレイピングを禁じているが、ニュースページが対象かは断定できない。robots.txt はすべて許可している |
 
 ## Xで話題のポスト
 

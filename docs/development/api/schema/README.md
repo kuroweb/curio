@@ -670,11 +670,12 @@ opened は元のページを開いた、read は開かずに既読にした、un
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | name | [Source.SourceName](#sourcesourcename-schema) |  | Yes |
-| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) | 取得方法。url を使うか、search_query、search_attribute、min_points を使うかが決まる | No |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。rss では必須。hacker_news では指定できない | No |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
-| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。rss では指定できない。hacker_news で省略すると title | No |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。rss では指定できない | No |
+| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) | 取得方法。url、link_selector、search_query、search_attribute、min_points のどれを使うかが決まる | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。rss と html では必須。hacker_news では指定できない | No |
+| link_selector | [Source.LinkSelector](#sourcelinkselector-schema) | 一覧のページにある、記事へのリンクのセレクター。html では必須。ほかでは指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。hacker_news でだけ指定できる。hacker_news で省略すると title | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。ほかでは指定できない | No |
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean, <br>**Default:** true | false は、休止中のまま登録する | No |
 | read_article_pages | boolean, <br>**Default:** true | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | No |
@@ -685,11 +686,12 @@ opened は元のページを開いた、read は開かずに既読にした、un
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) | 取得方法。url を使うか、search_query、search_attribute、min_points を使うかが決まる | No |
-| url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。rss では必須。hacker_news では指定できない | No |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
-| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。rss では指定できない。hacker_news で省略すると title | No |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。rss では指定できない | No |
+| fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) | 取得方法。url、link_selector、search_query、search_attribute、min_points のどれを使うかが決まる | No |
+| url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。rss と html では必須。hacker_news では指定できない | No |
+| link_selector | [Source.LinkSelector](#sourcelinkselector-schema) | 一覧のページにある、記事へのリンクのセレクター。html では必須。ほかでは指定できない | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。hacker_news でだけ指定できる。hacker_news で省略すると title | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news では必須。ほかでは指定できない | No |
 
 #### Source.DeletionPreview Schema
 
@@ -711,11 +713,19 @@ http か https の URL。ユーザー名とパスワードは含められない�
 
 #### Source.FetchMethod Schema
 
-取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索
+取得方法。rss は RSS と Atom、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| Source.FetchMethod | string, <br>**Available values:** "rss", "hacker_news" | 取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索 |  |
+| Source.FetchMethod | string, <br>**Available values:** "rss", "html", "hacker_news" | 取得方法。rss は RSS と Atom、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索 |  |
+
+#### Source.LinkSelector Schema
+
+a 要素に当てはまる CSS セレクター。前後の空白を除いて保存する
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Source.LinkSelector | string | a 要素に当てはまる CSS セレクター。前後の空白を除いて保存する |  |
 
 #### Source.MinPoints Schema
 
@@ -750,10 +760,11 @@ http か https の URL。ユーザー名とパスワードは含められない�
 | id | long | 情報源の ID。登録した順に増える | Yes |
 | name | string | 利用者が付けた名前 | Yes |
 | fetch_method | [Source.FetchMethod](#sourcefetchmethod-schema) |  | Yes |
-| url | string | 取得する URL。hacker_news では、検索の条件から作る | Yes |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。null は、rss か、検索語で絞らない hacker_news | Yes |
-| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。rss では使わず、title を返す | Yes |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) or null | 投稿のポイントの下限。null は rss | Yes |
+| url | string | 取得する URL。html では記事の一覧のページ。hacker_news では、検索の条件から作る | Yes |
+| link_selector | [Source.LinkSelector](#sourcelinkselector-schema) or null | 一覧のページにある、記事へのリンクのセレクター。null は html でない | Yes |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。null は、hacker_news でないか、検索語で絞らない | Yes |
+| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。hacker_news でなければ使わず、title を返す | Yes |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) or null | 投稿のポイントの下限。null は hacker_news でない | Yes |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | Yes |
 | enabled | boolean | false は休止中 | Yes |
 | read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | Yes |
@@ -797,15 +808,16 @@ http か https の URL。ユーザー名とパスワードは含められない�
 
 #### Source.UpdateSourceRequest Schema
 
-省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる
+省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | name | [Source.SourceName](#sourcesourcename-schema) |  | No |
 | url | [Source.FeedUrl](#sourcefeedurl-schema) | 取得する URL。hacker_news では指定できない | No |
-| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
-| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。rss では指定できない | No |
-| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。rss では指定できない | No |
+| link_selector | [Source.LinkSelector](#sourcelinkselector-schema) | 一覧のページにある、記事へのリンクのセレクター。html でだけ指定できる | No |
+| search_query | [Source.SearchQuery](#sourcesearchquery-schema) or null | 投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿 | No |
+| search_attribute | [Source.SearchAttribute](#sourcesearchattribute-schema) | 検索語を探す場所。hacker_news でだけ指定できる | No |
+| min_points | [Source.MinPoints](#sourceminpoints-schema) | 投稿のポイントの下限。hacker_news でだけ指定できる | No |
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean | false は休止する。true にすると、休止前の次回の予定に戻る | No |
 | read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | No |

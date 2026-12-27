@@ -17,6 +17,7 @@
 | created_at | timestamp(6) with time zone |  | false |  |
 | updated_at | timestamp(6) with time zone |  | false |  |
 | fetch_method | varchar | 'rss'::character varying | false | 取得方法。値は sources と同じ |
+| link_selector | varchar |  | true | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない |
 
 ## Constraints
 

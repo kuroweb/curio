@@ -9,8 +9,8 @@ class Article
                  "section[class*=comments], figcaption, figure:not(:has(pre)):not(:has(table))".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
-      Page = Data.define(:text, :lead, :image_url, :image_error) do
-        def initialize(image_error: nil, **) = super
+      Page = Data.define(:text, :lead, :image_url, :image_error, :published_at) do
+        def initialize(image_error: nil, published_at: nil, **) = super
       end
 
       def self.call(...)
@@ -37,8 +37,10 @@ class Article
         self.class.check_headers(@document.headers)
         content_type = @document.headers["content-type"]
         html = Nokogiri::HTML5.parse(@document.body, encoding: content_type[/charset=["']?([\w-]+)/i, 1])
+        # JSON-LD の script は、prepare で消える。
+        published_at = published_at(html)
         prepare(html)
-        Page.new(**image(html), text: text(html), lead: lead(html))
+        Page.new(**image(html), published_at:, text: text(html), lead: lead(html))
       rescue ArgumentError
         # 入れ子が深すぎる HTML と、知らない文字コードは Nokogiri が解析を断る。
         raise Source::Crawling::Error, "記事のページを読み取れませんでした"
@@ -50,6 +52,22 @@ class Article
         value = html.css(IMAGES).filter_map { |meta| meta["content"].presence }.first
         image_url = Source::Crawling::ImageUrl.call(value, base: @document.url)
         { image_url:, image_error: ("記事のページが示す画像の URL を使えません" if value && image_url.nil?) }
+      end
+
+      def published_at(html)
+        value = html.at_css('meta[property="article:published_time"]')&.[]("content") || json_ld_date(html)
+        Source::Crawling::PublishedDate.call(value)
+      end
+
+      def json_ld_date(html)
+        html.css('script[type="application/ld+json"]').lazy.flat_map { |script| json_ld_items(script.text) }
+            .filter_map { |item| item["datePublished"] if item.is_a?(Hash) }.first
+      end
+
+      def json_ld_items(text)
+        Array.wrap(JSON.parse(text)).flat_map { |item| (item["@graph"] if item.is_a?(Hash)) || [item] }
+      rescue JSON::ParserError
+        []
       end
 
       def prepare(html)

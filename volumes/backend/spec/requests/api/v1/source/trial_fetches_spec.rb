@@ -22,6 +22,15 @@ RSpec.describe "/api/v1/source/trial_fetches", type: :request do
                                                url: Source::FetchTarget.call("hacker_news", min_points: 100)[:url])
   end
 
+  it "POST は Web ページの URL とセレクターを残すこと" do
+    html = { fetch_method: "html", url: "https://example.com/news", link_selector: "main li a" }
+
+    post "/api/v1/source/trial_fetches", params: html, headers:, as: :json
+
+    assert_schema_conform(202)
+    expect(TrialFetch.sole).to have_attributes(html)
+  end
+
   it "POST は不正な URL に 400 を返すこと" do
     post "/api/v1/source/trial_fetches", params: { url: "javascript:alert(1)" }, headers:, as: :json
 

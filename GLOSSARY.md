@@ -4,12 +4,14 @@
 
 ## 情報源
 
-記事を集める RSS と Atom、Hacker News の検索の条件を登録し、定期的に取得する機能。
+記事を集める RSS と Atom、記事の一覧の Web ページ、Hacker News の検索の条件を登録し、定期的に取得する機能。
 
 | 用語 | 英語 | 定義 |
 | --- | --- | --- |
-| 情報源 | source | 利用者が登録する、RSS か Atom の URL、または Hacker News の検索の条件と、その取得の設定。`sources` に持つ |
-| 取得方法 | fetch method | 情報源の種類。RSS と Atom（`rss`）か、Hacker News の投稿の検索（`hacker_news`）。`fetch_method` に持つ |
+| 情報源 | source | 利用者が登録する、RSS か Atom の URL、記事の一覧の Web ページ、または Hacker News の検索の条件と、その取得の設定。`sources` に持つ |
+| 取得方法 | fetch method | 情報源の種類。RSS と Atom（`rss`）、記事の一覧の Web ページ（`html`）、Hacker News の投稿の検索（`hacker_news`）のどれか。`fetch_method` に持つ |
+| 一覧のページ | list page | 記事へのリンクが並ぶ Web ページ。取得方法が `html` の情報源の URL が指す |
+| 記事へのリンクのセレクター | link selector | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。`link_selector` に持つ |
 | 投稿 | story | Hacker News に載った、リンクか文。コメントは含まない |
 | 検索語 | search query | Hacker News の投稿を、題名かリンク先の URL で絞る語。`search_query` に持つ |
 | 検索語を探す場所 | search attribute | 検索語を、投稿の題名（`title`）とリンク先の URL（`url`）のどちらから探すか。`search_attribute` に持つ |
