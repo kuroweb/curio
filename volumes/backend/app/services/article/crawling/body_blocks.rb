@@ -23,10 +23,6 @@ class Article
         def material?
           !image? && (node.name != "p" || PageParser.paragraph(node).present?)
         end
-
-        def readable
-          ReadableBlock.call(node, text)
-        end
       end
 
       def self.call(...)
@@ -34,9 +30,8 @@ class Article
       end
 
       # リンクで包まれた文章と、ほとんどがリンクの項目は、記事のページでは目次や別の記事への案内である。
-      def initialize(parents, link_blocks: false)
+      def initialize(parents)
         @parents = parents
-        @link_blocks = link_blocks
       end
 
       # 同じページで繰り返す画像は、投稿者の写真や飾りのことが多い。
@@ -67,7 +62,7 @@ class Article
 
       # 項目の中の見出しと段落は、項目の文に入っている。
       def skipped?(node, in_item)
-        (node.name == "a" && node["href"] && !@link_blocks) || (in_item && [*HEADINGS, "p"].include?(node.name))
+        (node.name == "a" && node["href"]) || (in_item && [*HEADINGS, "p"].include?(node.name))
       end
 
       def nested?(node)
@@ -89,7 +84,7 @@ class Article
         return if text.empty?
 
         linked = texts.select { |part| part.at_xpath("ancestor::a[@href]") }.map(&:text).join.squish
-        text if @link_blocks || linked.length <= text.length * MAX_LINK_RATIO
+        text if linked.length <= text.length * MAX_LINK_RATIO
       end
 
       def item_texts(node)

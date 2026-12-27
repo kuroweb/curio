@@ -87,14 +87,13 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     described_class.perform_now(preview.id)
 
     expect(ArticleContent.sole).to have_attributes(article:, body: nil, page_body: "本文" * 30,
-                                                   page_readable_body: "本文" * 30,
                                                    page_body_html: "<p>#{'本文' * 30}</p>")
   end
 
   context "すでに読んだページの読み直しを頼まれたとき" do
     before do
       preview.update!(reread_requested: true, page_read_at: now - 1.day, excerpt: "冒頭", image_url:, next_fetch_at: nil)
-      ArticleContent.create!(article:, page_body: "前の本文", page_readable_body: "前の本文")
+      ArticleContent.create!(article:, page_body: "前の本文")
     end
 
     it "画面に出す本文の HTML だけを入れ、LLM に渡す本文、冒頭の文章、公開日時を変えず、画像を取りに行かないこと" do
@@ -103,7 +102,7 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
 
       expect { described_class.perform_now(preview.id) }
         .not_to(change { [article.reload.attributes, SolidQueue::Job.count] })
-      expect(ArticleContent.sole).to have_attributes(page_body: "前の本文", page_readable_body: "前の本文",
+      expect(ArticleContent.sole).to have_attributes(page_body: "前の本文",
                                                      page_body_html: "<p>#{'本文' * 30}</p>")
       expect(preview.reload).to have_attributes(reread_requested: false, excerpt: "冒頭", image_url:, next_fetch_at: nil)
     end

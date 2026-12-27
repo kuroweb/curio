@@ -10,8 +10,8 @@ class Article
                  "section[class*=comments], figcaption, #{FIGURE}".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
-      Page = Data.define(:text, :readable, :html, :next_url, :lead, :image_url, :image_error, :published_at) do
-        def initialize(readable: nil, html: nil, next_url: nil, image_error: nil, published_at: nil, **) = super
+      Page = Data.define(:text, :html, :next_url, :lead, :image_url, :image_error, :published_at) do
+        def initialize(html: nil, next_url: nil, image_error: nil, published_at: nil, **) = super
       end
 
       def self.call(...)
@@ -81,7 +81,6 @@ class Article
       end
 
       def prepare(html)
-        TogetterImages.call(html)
         BodyImages.call(html, base: @document.url)
         unwrap_figures(html)
         html.css(NOT_BODY).remove
@@ -110,20 +109,12 @@ class Article
         body = candidates(html).lazy.filter_map { |bodies| PageBody.call(outermost(bodies)) }.first
         return { text: nil } unless body
 
-        { text: body[:text], readable: without_title(body[:readable], html), **page_html.call(body[:nodes]) }
+        { text: body[:text], **page_html.call(body[:nodes]) }
       end
 
       # 段落のない article は、本文の外のカードのことがあるので、段落のあるほうを先に選ぶ。
       def candidates(html)
         BODIES.map { |body| html.css(body) }.partition { |bodies| paragraphs(bodies).any? }.flatten(1)
-      end
-
-      # 画面では、題名を本文の外に出す。
-      def without_title(readable, html)
-        images, title = readable.match(/\A((?:(?:!\[|: ).*\n)*)# (.+)\n/)&.captures
-        return readable unless title && html.at_css("title")&.text.to_s.squish.include?(title)
-
-        readable.delete_prefix("#{images}# #{title}\n").prepend(images)
       end
 
       def outermost(bodies)

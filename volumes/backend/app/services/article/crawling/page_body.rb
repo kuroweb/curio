@@ -1,6 +1,6 @@
 class Article
   module Crawling
-    # 記事のページの本文を、LLM に渡すテキストと、記事を読む画面に出すテキストにする。
+    # 記事のページの本文を、LLM に渡すテキストと、画面に出す範囲の要素にする。
     class PageBody
       # 長いコードや表が、LLM に渡す上限までの本文を占めないようにする。
       MAX_BLOCK_LENGTH = 1000
@@ -8,7 +8,6 @@ class Article
       HEADED = "*[1][contains('#{BodyBlocks::HEADINGS.join(' ')}', name())]".freeze
       HEADED_DIV = "self::div[#{HEADED}]/following-sibling::div[1][#{HEADED}]".freeze
       MIN_MAIN_RATIO = 0.75
-      SENTENCE_END = /[。．.!?！？:：]\z/
 
       def self.call(...)
         new(...).call
@@ -24,7 +23,7 @@ class Article
         return if blocks.select(&:material?).all?(&:heading_level)
 
         text = join(blocks.select(&:material?)) { |block| material(block) }
-        { text:, readable: join(readable(blocks), &:readable), nodes: body_blocks(blocks).map(&:node) }
+        { text:, nodes: body_blocks(blocks).map(&:node) }
       end
 
       private
@@ -43,12 +42,6 @@ class Article
         end
       end
 
-      # 書き出しより前と、最後の段落より後ろの短い段落は、投稿者、日付、タグのことが多いので、文だけを残す。
-      def readable(blocks)
-        range = body_range(blocks)
-        blocks.select.with_index { |block, index| range.cover?(index) || sentence?(block) }
-      end
-
       def body_blocks(blocks)
         blocks[body_range(blocks)]
       end
@@ -56,10 +49,6 @@ class Article
       def body_range(blocks)
         inside = blocks.each_index.select { |index| blocks[index].material? && !blocks[index].heading_level }
         with_images(blocks, inside.first, inside.last)
-      end
-
-      def sentence?(block)
-        block.material? || (!block.image? && block.text.match?(SENTENCE_END))
       end
 
       # 書き出しと、その上の見出しのすぐ前の画像と、最後の段落のすぐ後ろの画像は、本文に入れる。

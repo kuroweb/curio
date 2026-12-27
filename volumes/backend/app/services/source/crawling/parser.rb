@@ -10,9 +10,9 @@ class Source
       TRACKING_PARAMETER = /\A(utm_\w+|fbclid|gclid)(=|\z)/i
       BLOCK_ELEMENTS = "p, br, div, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote".freeze
 
-      Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :readable_body, :body_html,
+      Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :body_html,
                          :image_url, :published_at) do
-        def initialize(readable_body: nil, body_html: nil, **) = super
+        def initialize(body_html: nil, **) = super
       end
 
       def self.for(fetch_method)

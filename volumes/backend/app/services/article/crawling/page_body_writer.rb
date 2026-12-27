@@ -10,7 +10,6 @@ class Article
 
       def save(page)
         attributes = { article_id: @article_id, page_body: page.text.first(MAX_LENGTH),
-                       page_readable_body: page.readable&.first(ArticleContent::MAX_READABLE_LENGTH),
                        page_body_html: page.html }
         ArticleContent.upsert(attributes, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 情報源の取得と同時に保存しても1行にする
       end

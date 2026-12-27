@@ -47,9 +47,7 @@ class Article
     end
 
     def save_content(article, item)
-      attributes = { article_id: article.id, body: item.body,
-                     readable_body: item.readable_body&.first(ArticleContent::MAX_READABLE_LENGTH),
-                     body_html: item.body_html }
+      attributes = { article_id: article.id, body: item.body, body_html: item.body_html }
       ArticleContent.upsert(attributes, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 別の情報源と同時に保存しても1行にする
     end
   end

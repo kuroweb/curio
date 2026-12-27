@@ -26,16 +26,15 @@ class Source
 
         normalized_url = normalize_url(url)
         identifier = identifier(entry.entry_id.presence, normalized_url, title, body)
-        Item.new(identifier:, url:, normalized_url:, title:, body:, **shaped_bodies(html, body, url),
+        Item.new(identifier:, url:, normalized_url:, title:, body:, body_html: body_html(html, body, url),
                  image_url: image_url(entry), published_at: published_at(entry))
       end
 
       # 短いものは要約のことが多く、本文と見分けられない。
-      def shaped_bodies(html, body, url)
-        return {} if body.nil? || body.length < ArticlePreview::MIN_BODY_LENGTH
+      def body_html(html, body, url)
+        return if body.nil? || body.length < ArticlePreview::MIN_BODY_LENGTH
 
-        base = url || @document.url
-        { readable_body: FeedBody.call(html, base:), body_html: Article::Crawling::BodyHtml.parse(html, base:) }
+        Article::Crawling::BodyHtml.parse(html, base: url || @document.url)
       end
 
       def entry_url(entry)

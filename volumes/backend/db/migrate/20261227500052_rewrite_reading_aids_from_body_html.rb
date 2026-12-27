@@ -1,0 +1,29 @@
+class RewriteReadingAidsFromBodyHtml < ActiveRecord::Migration[8.1]
+  MAX_COUNT = 20
+
+  # 画面に出す本文が HTML に替わり、替わる前に書いた日本語訳と詳しい要点は、画面に出なくなった。
+  def up
+    aids = ArticleReadingAid.where.not(content: nil).includes(article: :content).select { |aid| outdated?(aid) }
+    return say("#{aids.size}件あるので、書き直さない") if aids.size > MAX_COUNT
+
+    aids.each { |aid| rewrite(aid) }
+    say("#{aids.size}件を書き直す")
+  end
+
+  def down; end
+
+  private
+
+  def outdated?(aid)
+    body = aid.article.content&.displayed_body
+    !aid.written_from?(body) && Article::ReadingAid::Kind.fetch(aid.kind).available?(body)
+  end
+
+  # 入れ替わる前の worker が始めると途中で止められるので、15分空ける。
+  def rewrite(aid)
+    source_digest = ArticleReadingAid.digest_of(aid.article.content.displayed_body)
+    aid.destroy!
+    created = aid.article.reading_aids.create!(kind: aid.kind, source_digest:)
+    Article::ReadingAid::RunJob.set(wait: 15.minutes).perform_later(created.id)
+  end
+end

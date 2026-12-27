@@ -13,11 +13,10 @@ RSpec.describe Source::Crawling::RssParser do
     )
   end
 
-  it "本文が長い記事だけ、形を残した本文も読み取ること" do
+  it "本文が長い記事だけ、画面に出す本文も読み取ること" do
     long = "<h2>見出し</h2><p>#{'あ' * 1000}</p>"
     items = parse(rss(rss_item(1, description: long), rss_item(2)))
 
-    expect(items.map(&:readable_body)).to contain_exactly("## 見出し\n#{'あ' * 1000}", nil)
     expect(items.map(&:body_html)).to contain_exactly(long, nil)
   end
 
