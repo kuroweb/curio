@@ -16,7 +16,7 @@ module Api
         private
 
         def trial_fetch_params
-          params.permit(:fetch_method, :url, :search_query, :search_attribute, :min_points)
+          params.permit(:fetch_method, :url, :link_selector, :search_query, :search_attribute, :min_points)
         end
       end
     end

@@ -98,3 +98,37 @@ export function MoreIcon() {
     </Icon>
   )
 }
+
+export function LightIcon() {
+  return (
+    <Icon>
+      <circle cx='12' cy='12' r='4' />
+      <path d='M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4' />
+    </Icon>
+  )
+}
+
+export function DarkIcon() {
+  return (
+    <Icon>
+      <path d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z' />
+    </Icon>
+  )
+}
+
+export function DeviceIcon() {
+  return (
+    <Icon>
+      <rect x='3' y='4' width='18' height='12' rx='2' />
+      <path d='M8 20h8M12 16v4' />
+    </Icon>
+  )
+}
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d='m5 12.5 4.5 4.5L19 7.5' />
+    </Icon>
+  )
+}

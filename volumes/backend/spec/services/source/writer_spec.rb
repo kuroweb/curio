@@ -25,7 +25,8 @@ RSpec.describe Source::Writer do
     [{ fetch_interval_minutes: 29 }, /30分から24時間/],
     [{ fetch_interval_minutes: 1441 }, /30分から24時間/],
     [{ enabled: nil }, /休止/],
-    [{ fetch_method: "html" }, /取得方法/],
+    [{ fetch_method: "xml" }, /取得方法/],
+    [{ link_selector: "a" }, /Web ページでだけ/],
     [{ min_points: 100 }, /Hacker News でだけ/],
     [{ search_attribute: "url" }, /Hacker News でだけ/],
     [{ read_article_pages: nil }, /記事のページ/]
@@ -82,6 +83,18 @@ RSpec.describe Source::Writer do
       expect { described_class.call(source, fetch_method: "rss") }.to raise_error(ArgumentError, /取得方法は変えられません/)
       expect { described_class.call(source, url: "https://example.com") }.to raise_error(ArgumentError, /URL を指定できません/)
     end
+  end
+
+  it "Web ページのセレクターだけを変えると、URL を保ち、取得の状況を消してすぐに取得すること" do
+    source = described_class.call(Source.new, name: "a", fetch_method: "html", url: "https://example.com/news",
+                                              link_selector: "main a")
+    expect(source.read_article_pages).to be(true)
+    source.update!(fetched)
+
+    described_class.call(source, link_selector: "main h3 a")
+
+    expect(source.reload).to have_attributes(url: "https://example.com/news", link_selector: "main h3 a",
+                                             next_fetch_at: now, content_digest: nil, etag: nil)
   end
 
   it "URL を変えたら、取得の状況を消してすぐに取得すること" do

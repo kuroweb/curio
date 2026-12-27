@@ -23,7 +23,7 @@ class Source
 
     def write
       @source.assign_attributes(**normalized_attributes, **fetch_target)
-      reset_fetch_state if @source.url_changed?
+      reset_fetch_state if @source.url_changed? || @source.link_selector_changed?
       @source.fetch_queued_at = nil unless @source.enabled?
       reschedule if @source.persisted? && @source.fetch_interval_minutes_changed? && @source.failure_count.zero?
       @source.save!
@@ -61,8 +61,7 @@ class Source
       return {} if @source.persisted? && target.empty?
 
       fetch_method = @attributes.fetch(:fetch_method, @source.fetch_method)
-      names = fetch_method == "rss" ? %i[url] : FetchTarget::ATTRIBUTES - %i[url]
-      current = @source.slice(*names).symbolize_keys
+      current = @source.slice(*FetchTarget::ATTRIBUTES_BY_METHOD.fetch(fetch_method, [])).symbolize_keys
       FetchTarget.call(fetch_method, **current, **target)
     end
 
@@ -84,7 +83,7 @@ class Source
       raise ArgumentError, "記事のページも読むかを指定してください"
     end
 
-    # 前の URL の結果が残ると、新しい URL で一度も取得していないことが分からなくなる。
+    # 前の設定の結果が残ると、新しい設定で一度も取得していないことが分からなくなる。
     def reset_fetch_state
       @source.assign_attributes(
         next_fetch_at: Time.current, fetch_queued_at: nil, last_succeeded_at: nil,

@@ -48,6 +48,18 @@ RSpec.describe Article::Crawling::PageParser do
     expect(page).to have_attributes(text: "## 変更点\n- 速くした\n#{sentence}", lead: sentence)
   end
 
+  it "公開日時を meta 要素から、なければ JSON-LD から読み取ること" do
+    json_ld = ->(json) { %(<script type="application/ld+json">#{json}</script>) }
+    meta = '<meta property="article:published_time" content="2026-12-21T10:00:00+09:00">'
+
+    expect(parse(meta + json_ld['{"datePublished":"2026-12-20"}']).published_at).to eq(Time.utc(2026, 12, 21, 1))
+    [
+      '{"datePublished":"2026-12-20"}', '[{"@type":"Organization"},{"datePublished":"2026-12-20"}]',
+      '{"@graph":[{"@type":"WebPage"},{"datePublished":"2026-12-20"}]}'
+    ].each { |json| expect(parse(json_ld["{"] + json_ld[json]).published_at).to eq(Time.utc(2026, 12, 20)) }
+    expect(parse("<time>2026-12-20</time>").published_at).to be_nil
+  end
+
   it "http と https 以外の画像を捨てること" do
     ["javascript:alert(1)", "data:image/png;base64,AAAA", "https://user:pass@example.com/a.png",
      "http://["].each do |url|

@@ -62,10 +62,18 @@
 .menuItem {
   min-height: 44px;
 
-  &[aria-current] {
+  &[aria-current],
+  &[aria-checked='true'] {
     color: var(--mantine-color-anchor);
     font-weight: 600;
   }
+}
+
+/* 上の項目のアイコンと、幅と余白を揃える。 */
+.menuItemIndicator {
+  width: 20px;
+  height: 20px;
+  margin-inline-end: var(--mantine-spacing-xs);
 }
 
 .skipLink {

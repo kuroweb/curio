@@ -17,11 +17,17 @@ scalar FeedUrl extends string;
 @maxLength(100)
 scalar SourceName extends string;
 
-@doc("取得方法。rss は RSS と Atom、hacker_news は Hacker News の投稿の検索")
+@doc("取得方法。rss は RSS と Atom、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索")
 enum FetchMethod {
   rss,
+  html,
   hacker_news,
 }
+
+@doc("a 要素に当てはまる CSS セレクター。前後の空白を除いて保存する")
+@minLength(1)
+@maxLength(200)
+scalar LinkSelector extends string;
 
 @doc("投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、\"\" で囲むと語の並び、語の前に - を付けると除外")
 @minLength(1)
@@ -50,16 +56,19 @@ model Source {
 
   fetch_method: FetchMethod;
 
-  @doc("取得する URL。hacker_news では、検索の条件から作る")
+  @doc("取得する URL。html では記事の一覧のページ。hacker_news では、検索の条件から作る")
   url: string;
 
-  @doc("投稿を探す検索語。null は、rss か、検索語で絞らない hacker_news")
+  @doc("一覧のページにある、記事へのリンクのセレクター。null は html でない")
+  link_selector: LinkSelector | null;
+
+  @doc("投稿を探す検索語。null は、hacker_news でないか、検索語で絞らない")
   search_query: SearchQuery | null;
 
-  @doc("検索語を探す場所。rss では使わず、title を返す")
+  @doc("検索語を探す場所。hacker_news でなければ使わず、title を返す")
   search_attribute: SearchAttribute;
 
-  @doc("投稿のポイントの下限。null は rss")
+  @doc("投稿のポイントの下限。null は hacker_news でない")
   min_points: MinPoints | null;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
@@ -117,19 +126,22 @@ model DeletionPreview {
 }
 
 alias FetchTarget = {
-  @doc("取得方法。url を使うか、search_query、search_attribute、min_points を使うかが決まる")
+  @doc("取得方法。url、link_selector、search_query、search_attribute、min_points のどれを使うかが決まる")
   fetch_method?: FetchMethod = FetchMethod.rss;
 
-  @doc("取得する URL。rss では必須。hacker_news では指定できない")
+  @doc("取得する URL。rss と html では必須。hacker_news では指定できない")
   url?: FeedUrl;
 
-  @doc("投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("一覧のページにある、記事へのリンクのセレクター。html では必須。ほかでは指定できない")
+  link_selector?: LinkSelector;
+
+  @doc("投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null = null;
 
-  @doc("検索語を探す場所。rss では指定できない。hacker_news で省略すると title")
+  @doc("検索語を探す場所。hacker_news でだけ指定できる。hacker_news で省略すると title")
   search_attribute?: SearchAttribute;
 
-  @doc("投稿のポイントの下限。hacker_news では必須。rss では指定できない")
+  @doc("投稿のポイントの下限。hacker_news では必須。ほかでは指定できない")
   min_points?: MinPoints;
 };
 
@@ -151,7 +163,7 @@ model CreateSourceRequest {
   read_article_pages?: boolean = true;
 }
 
-@doc("省略した項目は変えない。取得方法は変えられない。url、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる")
+@doc("省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる")
 @extension("additionalProperties", false)
 model UpdateSourceRequest {
   name?: SourceName;
@@ -159,13 +171,16 @@ model UpdateSourceRequest {
   @doc("取得する URL。hacker_news では指定できない")
   url?: FeedUrl;
 
-  @doc("投稿を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
+  @doc("一覧のページにある、記事へのリンクのセレクター。html でだけ指定できる")
+  link_selector?: LinkSelector;
+
+  @doc("投稿を探す検索語。hacker_news でだけ指定できる。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿")
   search_query?: SearchQuery | null;
 
-  @doc("検索語を探す場所。rss では指定できない")
+  @doc("検索語を探す場所。hacker_news でだけ指定できる")
   search_attribute?: SearchAttribute;
 
-  @doc("投稿のポイントの下限。rss では指定できない")
+  @doc("投稿のポイントの下限。hacker_news でだけ指定できる")
   min_points?: MinPoints;
 
   @doc("取得間隔（分）。null は投稿頻度から自動で決める")
