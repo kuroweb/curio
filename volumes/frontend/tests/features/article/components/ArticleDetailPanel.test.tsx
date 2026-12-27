@@ -14,7 +14,7 @@ import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.
 
 const DETAILED_DIGEST_PATH = '/api/v1/article/articles/1/detailed_digest'
 const TRANSLATION_PATH = '/api/v1/article/articles/1/translation'
-const AID = { available: true, status: 'succeeded', error: null, remaining_count: 1 }
+const AID = { available: true, status: 'succeeded', error: null }
 const NO_AID = { ...AID, available: false, status: null, body: null, points: [], terms: [] }
 const DETAILED_DIGEST = { ...AID, points: ['書いてあること'], novelty: null, terms: [] }
 const TRANSLATION = { ...AID, body: '# 訳した節\n訳した段落' }
@@ -86,16 +86,17 @@ describe('ArticleDetailPanel', () => {
     expect(document.title).toBe('Ruby リリース | curio')
   })
 
-  it('要点の次に詳しい要点を、本文の前に日本語訳の切り替えを出すこと', async () => {
+  it('本文の前に、日本語訳の切り替えと、押すと開く詳しい要点を出すこと', async () => {
     const digest = { title: null, summary: '記事の要点' }
     const detail = articleDetail(1, { digest, body: '# Section\nParagraph' })
     stubApi(() => Response.json(detail), undefined, true)
     renderWithRouter()
 
     const translated = await screen.findByText('訳した段落')
-    const point = await screen.findByText('書いてあること')
+    await userEvent.click(await screen.findByRole('button', { name: '詳しい要点' }))
+    const point = screen.getByText('書いてあること')
     const languages = screen.getByRole('radiogroup', { name: '本文の言語' })
-    const order = [screen.getByText('記事の要点'), point, languages, translated]
+    const order = [screen.getByText('記事の要点'), languages, point, translated]
     for (const [index, element] of order.slice(1).entries())
       expect(order[index].compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(screen.getByRole('heading', { level: 2, name: '訳した節' })).toBeInTheDocument()

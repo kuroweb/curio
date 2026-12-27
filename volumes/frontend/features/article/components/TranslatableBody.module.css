@@ -1,0 +1,14 @@
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+
+  &:not(:empty) {
+    margin-bottom: var(--mantine-spacing-md);
+  }
+}
+
+.alert {
+  flex-basis: 100%;
+}

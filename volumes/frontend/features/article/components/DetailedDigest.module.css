@@ -1,14 +1,16 @@
-.digest {
-  margin-bottom: var(--mantine-spacing-xl);
+/* 切り替えと同じ行のボタンの下に、幅いっぱいに開く。 */
+.section {
+  flex-basis: 100%;
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-default);
+  background: var(--mantine-color-default-hover);
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
 
-.title {
-  margin-bottom: var(--mantine-spacing-xs);
-}
-
 .subtitle {
+  font-size: var(--mantine-font-size-md);
   margin-top: var(--mantine-spacing-md);
 }
 

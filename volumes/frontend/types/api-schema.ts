@@ -477,11 +477,6 @@ export interface components {
       status: components['schemas']['Article.ArticleReadingAidStatus'] | null
       /** @description 書けなかった理由。null は失敗していない */
       error: string | null
-      /**
-       * Format: int32
-       * @description 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
-       */
-      remaining_count: number
       /** @description 何が書いてあるか。3〜5個。空は書き終えていない */
       points: string[]
       /** @description 何が新しいか。null は、書き終えていないか、記事に書かれていない */
@@ -527,11 +522,6 @@ export interface components {
       status: components['schemas']['Article.ArticleReadingAidStatus'] | null
       /** @description 書けなかった理由。null は失敗していない */
       error: string | null
-      /**
-       * Format: int32
-       * @description 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
-       */
-      remaining_count: number
     }
     /**
      * @description queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった
@@ -563,11 +553,6 @@ export interface components {
       status: components['schemas']['Article.ArticleReadingAidStatus'] | null
       /** @description 書けなかった理由。null は失敗していない */
       error: string | null
-      /**
-       * Format: int32
-       * @description 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
-       */
-      remaining_count: number
       /** @description 訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない */
       body: string | null
     }

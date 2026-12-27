@@ -523,7 +523,6 @@ LLM が本文から書いた詳しい要点と、その状況。available の fa
 | available | boolean | 頼めるか。false は、本文が条件に合わない | Yes |
 | status | [Article.ArticleReadingAidStatus](#articlearticlereadingaidstatus-schema) or null | null は、頼んでいないか、頼んだあとに本文が変わった | Yes |
 | error | string or null | 書けなかった理由。null は失敗していない | Yes |
-| remaining_count | integer | 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数 | Yes |
 | points | [ string ] | 何が書いてあるか。3〜5個。空は書き終えていない | Yes |
 | novelty | string or null | 何が新しいか。null は、書き終えていないか、記事に書かれていない | Yes |
 | terms | [ [Article.ArticleTerm](#articlearticleterm-schema) ] | 前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない | Yes |
@@ -572,7 +571,6 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | available | boolean | 頼めるか。false は、本文が条件に合わない | Yes |
 | status | [Article.ArticleReadingAidStatus](#articlearticlereadingaidstatus-schema) or null | null は、頼んでいないか、頼んだあとに本文が変わった | Yes |
 | error | string or null | 書けなかった理由。null は失敗していない | Yes |
-| remaining_count | integer | 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数 | Yes |
 
 #### Article.ArticleReadingAidStatus Schema
 
@@ -609,7 +607,6 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 | available | boolean | 頼めるか。false は、本文が条件に合わない | Yes |
 | status | [Article.ArticleReadingAidStatus](#articlearticlereadingaidstatus-schema) or null | null は、頼んでいないか、頼んだあとに本文が変わった | Yes |
 | error | string or null | 書けなかった理由。null は失敗していない | Yes |
-| remaining_count | integer | 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数 | Yes |
 | body | string or null | 訳した本文。見出し、箇条書き、コード、表の書き方と行の並びは、原文と同じ。null は書き終えていない | Yes |
 
 #### Article.CreateEditionRecompositionRequest Schema

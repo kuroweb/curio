@@ -1,84 +1,99 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 
-import { Box, SegmentedControl } from '@mantine/core'
+import { SegmentedControl } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
-import { readSnapshot } from '@/lib/returnPosition'
+import { readSnapshot, useSnapshot } from '@/lib/returnPosition'
 
 import { fetchTranslation, requestTranslation } from '../api/readingAids'
 import { useReadingAid } from '../hooks/useReadingAid'
 
 import { ArticleBody } from './ArticleBody'
-import { ReadingAidRequest } from './ReadingAidRequest'
-
-import type { ArticleTranslation } from '../api/types'
+import { ReadingAidProgress } from './ReadingAidProgress'
+import classes from './TranslatableBody.module.css'
 
 const LANGUAGES = [
-  { value: 'translation', label: '日本語' },
   { value: 'original', label: '原文' },
+  { value: 'translation', label: '日本語' },
 ]
 
 interface Props {
   articleId: number
   text: string
+  // 切り替えと同じ行に並べる。
+  children?: ReactNode
 }
 
-export function TranslatableBody({ articleId, text }: Props) {
+export function TranslatableBody({ articleId, text, children }: Props) {
   const name = `translation-${articleId}`
-  // 履歴で戻ったときは、訳を読んでいた位置に戻れるよう、はじめから日本語で出す。
-  const [language, setLanguage] = useState<string | null>(() =>
-    readSnapshot<ArticleTranslation>(name)?.body ? 'translation' : null,
+  const languageName = `${name}-language`
+  const [language, setLanguage] = useState(
+    () => readSnapshot<string>(languageName) ?? 'translation',
   )
+  useSnapshot(languageName, language)
   const controlRef = useRef<HTMLDivElement>(null)
+  const waitingRef = useRef(readSnapshot(name) === null)
 
-  const fetchAndShow = useCallback(async (id: number, signal: AbortSignal) => {
+  const load = useCallback(async (id: number, signal: AbortSignal) => {
     const translation = await fetchTranslation(id, signal)
-    if (translation.body !== null && !signal.aborted) {
-      // 原文を読み進めている途中で、読んでいる所を入れ替えない。
-      const reading = (controlRef.current?.getBoundingClientRect().bottom ?? 0) < 0
-      setLanguage((current) => current ?? (reading ? 'original' : 'translation'))
-    }
+    if (signal.aborted) return translation
+    // 原文を読み進めている途中で、読んでいる所を入れ替えない。
+    const reading = (controlRef.current?.getBoundingClientRect().bottom ?? 0) < 0
+    if (waitingRef.current && translation.body !== null && reading) setLanguage('original')
+    waitingRef.current = translation.body === null
     return translation
   }, [])
-  const { data, error, refresh, requesting, requestError, request } = useReadingAid(
+  const { data, error, refresh, writing, failure, request } = useReadingAid(
     name,
     articleId,
-    fetchAndShow,
+    load,
     requestTranslation,
   )
   const translated = data?.body ?? null
+  const shown = translated !== null || writing ? language : 'original'
+
+  const choose = (value: string) => {
+    setLanguage(value)
+    if (value === 'translation' && translated === null && !writing) void request()
+  }
 
   return (
     <>
-      <Box ref={controlRef} mb='md'>
+      <div className={classes.tools}>
         {error !== null && (
-          <ErrorAlert
-            message={`日本語訳を読み込めません: ${error}`}
-            onRetry={() => void refresh()}
-          />
+          <div className={classes.alert}>
+            <ErrorAlert
+              message={`日本語訳を読み込めません: ${error}`}
+              onRetry={() => void refresh()}
+            />
+          </div>
         )}
         {data?.available && (
-          <ReadingAidRequest
-            aid={data}
-            requesting={requesting}
-            requestError={requestError}
-            label='日本語で読む'
-            writingLabel='翻訳中'
-            onRequest={() => void request()}
-          />
+          <>
+            <SegmentedControl
+              ref={controlRef}
+              aria-label='本文の言語'
+              data={LANGUAGES}
+              value={shown}
+              onChange={choose}
+            />
+            <ReadingAidProgress
+              writing={writing}
+              label={data.status === 'running' ? '翻訳中' : '順番待ち'}
+            />
+            {failure !== null && (
+              <div className={classes.alert}>
+                <ErrorAlert message={`翻訳できませんでした: ${failure}`} />
+              </div>
+            )}
+          </>
         )}
-        {translated !== null && (
-          <SegmentedControl
-            aria-label='本文の言語'
-            data={LANGUAGES}
-            value={language ?? 'original'}
-            onChange={setLanguage}
-          />
-        )}
-      </Box>
-      <ArticleBody text={translated !== null && language === 'translation' ? translated : text} />
+        {children}
+      </div>
+      <ArticleBody text={translated !== null && shown === 'translation' ? translated : text} />
     </>
   )
 }

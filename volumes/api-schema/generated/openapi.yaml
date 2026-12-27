@@ -980,7 +980,6 @@ components:
         - available
         - status
         - error
-        - remaining_count
         - points
         - novelty
         - terms
@@ -997,10 +996,6 @@ components:
           type: string
           nullable: true
           description: 書けなかった理由。null は失敗していない
-        remaining_count:
-          type: integer
-          format: int32
-          description: 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
         points:
           type: array
           items:
@@ -1083,7 +1078,6 @@ components:
         - available
         - status
         - error
-        - remaining_count
       properties:
         available:
           type: boolean
@@ -1097,10 +1091,6 @@ components:
           type: string
           nullable: true
           description: 書けなかった理由。null は失敗していない
-        remaining_count:
-          type: integer
-          format: int32
-          description: 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
       description: 日本語訳と詳しい要点に共通の状況
     Article.ArticleReadingAidStatus:
       type: string
@@ -1145,7 +1135,6 @@ components:
         - available
         - status
         - error
-        - remaining_count
         - body
       properties:
         available:
@@ -1160,10 +1149,6 @@ components:
           type: string
           nullable: true
           description: 書けなかった理由。null は失敗していない
-        remaining_count:
-          type: integer
-          format: int32
-          description: 日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数
         body:
           type: string
           nullable: true

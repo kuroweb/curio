@@ -12,13 +12,15 @@ function isWriting(status: ArticleReadingAidStatus | null | undefined): boolean 
   return status === 'queued' || status === 'running'
 }
 
-export function useReadingAid<T extends { status: ArticleReadingAidStatus | null }>(
+export function useReadingAid<
+  T extends { status: ArticleReadingAidStatus | null; error: string | null },
+>(
   name: string,
   articleId: number,
   fetchAid: (articleId: number, signal: AbortSignal) => Promise<T>,
   requestAid: (articleId: number) => Promise<T>,
 ) {
-  const [writing, setWriting] = useState(false)
+  const [polling, setPolling] = useState(false)
   const [requesting, setRequesting] = useState(false)
   const [requestError, setRequestError] = useState<string | null>(null)
   const load = useCallback(
@@ -27,10 +29,10 @@ export function useReadingAid<T extends { status: ArticleReadingAidStatus | null
   )
   const { data, error, refresh, update } = usePolledData(
     load,
-    writing ? WRITING_INTERVAL_MS : IDLE_INTERVAL_MS,
+    polling ? WRITING_INTERVAL_MS : IDLE_INTERVAL_MS,
     name,
   )
-  if (data !== null && isWriting(data.status) !== writing) setWriting(!writing)
+  if (data !== null && isWriting(data.status) !== polling) setPolling(!polling)
 
   const request = async () => {
     setRequesting(true)
@@ -45,5 +47,8 @@ export function useReadingAid<T extends { status: ArticleReadingAidStatus | null
     }
   }
 
-  return { data, error, refresh, requesting, requestError, request }
+  const writing = requesting || isWriting(data?.status)
+  const failure = writing ? null : (requestError ?? data?.error ?? null)
+
+  return { data, error, refresh, writing, failure, request }
 }

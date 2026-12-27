@@ -22,17 +22,14 @@ RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい
     response.parsed_body.dig("error", "message")
   end
 
-  it "GET は、頼んでいなければ status を null にし、残りの回数を種類ごとに返すこと" do
-    LlmCall.create!(purpose: "article_translation", model: "a", prompt_version: "a")
-
+  it "GET は、頼んでいなければ status を null にすること" do
     get path
     assert_schema_conform(200)
-    expect(response.parsed_body).to eq("available" => true, "status" => nil, "error" => nil, "remaining_count" => 19,
-                                       "body" => nil)
+    expect(response.parsed_body).to eq("available" => true, "status" => nil, "error" => nil, "body" => nil)
 
     get path("detailed_digest")
     assert_schema_conform(200)
-    expect(response.parsed_body).to eq("available" => true, "status" => nil, "error" => nil, "remaining_count" => 30,
+    expect(response.parsed_body).to eq("available" => true, "status" => nil, "error" => nil,
                                        "points" => [], "novelty" => nil, "terms" => [])
   end
 
@@ -91,7 +88,7 @@ RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい
     request_aid
 
     assert_schema_conform(202)
-    expect(response.parsed_body).to include("status" => "succeeded", "body" => "訳", "remaining_count" => 0)
+    expect(response.parsed_body).to include("status" => "succeeded", "body" => "訳")
     expect(SolidQueue::Job.count).to eq(0)
   end
 

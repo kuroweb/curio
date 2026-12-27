@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,7 +17,6 @@ function translation(attributes: Partial<Translation> = {}): Translation {
     available: true,
     status: null,
     error: null,
-    remaining_count: 20,
     body: null,
     ...attributes,
   }
@@ -32,7 +31,27 @@ function stubApi(respond: () => Response, request: () => Response = respond) {
 }
 
 function renderBody() {
-  render(<TranslatableBody articleId={7} text='original' />)
+  return render(<TranslatableBody articleId={7} text='original' />)
+}
+
+function renderUntranslated() {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  let current = translation()
+  stubApi(
+    () => Response.json(current),
+    () => {
+      current = translation({ status: 'running' })
+      return Response.json(current, { status: 202 })
+    },
+  )
+  renderBody()
+  return {
+    user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }),
+    finish: () => {
+      current = translation(TRANSLATED)
+      return act(() => vi.advanceTimersByTimeAsync(3_000))
+    },
+  }
 }
 
 describe('TranslatableBody', () => {
@@ -54,46 +73,94 @@ describe('TranslatableBody', () => {
     expect(screen.getByText('訳文')).toBeInTheDocument()
   })
 
-  it('頼んでから訳し終えるまで原文を表示し、終わると日本語に切り替えること', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    let current = translation()
+  it.each([
+    ['原文', 'original'],
+    ['日本語', '訳文'],
+  ])('ブラウザの履歴で戻ると、%sで読んでいた続きから読めること', async (language, shown) => {
+    stubApi(() => Response.json(translation(TRANSLATED)))
+    const { unmount } = renderBody()
+    await screen.findByText('訳文')
+    await userEvent.click(screen.getByRole('radio', { name: '原文' }))
+    await userEvent.click(screen.getByRole('radio', { name: language }))
+    unmount()
+
+    const names = ['translation-7', 'translation-7-language']
+    window.history.replaceState({ curioReturn: { names, scrollY: 0, itemIndex: -1 } }, '')
+    renderBody()
+
+    expect(screen.getByText(shown)).toBeInTheDocument()
+  })
+
+  it('まだ訳がなければ原文で開き、「日本語」を押すと頼み、訳し終えると日本語に替わること', async () => {
+    const { user, finish } = renderUntranslated()
+
+    expect(await screen.findByRole('radio', { name: '原文' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: '日本語' }))
+    expect(await screen.findByText('翻訳中')).toBeInTheDocument()
+    expect(screen.getByText('original')).toBeInTheDocument()
+
+    await finish()
+    expect(await screen.findByText('訳文')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '日本語' })).toBeChecked()
+  })
+
+  it('待つ間に原文に戻していれば、訳し終えても原文のままにすること', async () => {
+    const { user, finish } = renderUntranslated()
+
+    await user.click(await screen.findByRole('radio', { name: '日本語' }))
+    await screen.findByText('翻訳中')
+    await user.click(screen.getByRole('radio', { name: '原文' }))
+    await finish()
+
+    await waitFor(() => expect(screen.queryByText('翻訳中')).not.toBeInTheDocument())
+    expect(screen.getByText('original')).toBeInTheDocument()
+  })
+
+  it('原文を読み進めている間に訳し終えたら、原文のままにすること', async () => {
+    const { user, finish } = renderUntranslated()
+
+    await user.click(await screen.findByRole('radio', { name: '日本語' }))
+    await screen.findByText('翻訳中')
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500, 100, 40),
+    )
+    await finish()
+
+    await waitFor(() => expect(screen.queryByText('翻訳中')).not.toBeInTheDocument())
+    expect(screen.getByRole('radio', { name: '原文' })).toBeChecked()
+    expect(screen.getByText('original')).toBeInTheDocument()
+  })
+
+  it('失敗したら、原文と理由を表示し、「日本語」を押すともう一度頼むこと', async () => {
+    let current = translation({ status: 'failed', error: '表の列が合いません' })
     stubApi(
       () => Response.json(current),
       () => {
-        current = translation({ status: 'running' })
+        current = translation({ status: 'queued' })
         return Response.json(current, { status: 202 })
       },
     )
     renderBody()
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-
-    await user.click(await screen.findByRole('button', { name: '日本語で読む' }))
-    expect(await screen.findByText('翻訳中')).toBeInTheDocument()
-    expect(screen.getByText('original')).toBeInTheDocument()
-
-    current = translation(TRANSLATED)
-    await act(() => vi.advanceTimersByTimeAsync(3_000))
-    expect(await screen.findByText('訳文')).toBeInTheDocument()
-  })
-
-  it('原文を読み進めている間に訳し終えたら、原文のままにすること', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, -500, 100, 40),
-    )
-    stubApi(() => Response.json(translation(TRANSLATED)))
-    renderBody()
-
-    expect(await screen.findByRole('radio', { name: '原文' })).toBeChecked()
-    expect(screen.getByText('original')).toBeInTheDocument()
-  })
-
-  it('失敗したら、原文と理由を表示し、もう一度頼めること', async () => {
-    stubApi(() => Response.json(translation({ status: 'failed', error: '表の列が合いません' })))
-    renderBody()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('表の列が合いません')
-    expect(screen.getByText('original')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'もう一度作る' })).toBeEnabled()
+    expect(screen.getByRole('radio', { name: '原文' })).toBeChecked()
+
+    await userEvent.click(screen.getByRole('radio', { name: '日本語' }))
+    expect(await screen.findByText('順番待ち')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('頼めなければ、理由を表示し、原文に戻すこと', async () => {
+    stubApi(
+      () => Response.json(translation()),
+      () => apiError('1日20回までです', 400),
+    )
+    renderBody()
+
+    await userEvent.click(await screen.findByRole('radio', { name: '日本語' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('1日20回までです')
+    expect(screen.getByRole('radio', { name: '原文' })).toBeChecked()
   })
 
   it('日本語の記事では、原文だけを表示すること', async () => {
@@ -103,7 +170,7 @@ describe('TranslatableBody', () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
 
     expect(screen.getByText('original')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
   it('訳の状況を読み込めなくても、原文を表示すること', async () => {

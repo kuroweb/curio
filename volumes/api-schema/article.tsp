@@ -329,9 +329,6 @@ model ArticleReadingAid {
 
   @doc("書けなかった理由。null は失敗していない")
   error: string | null;
-
-  @doc("日本時間の今日、あと何回 LLM を呼べるか。記事ごとではなく、すべての記事で合わせた回数")
-  remaining_count: int32;
 }
 
 @doc("LLM が日本語に訳した記事の本文と、その状況。available の false は、本文がないか、日本語の記事")

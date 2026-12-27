@@ -66,10 +66,9 @@ export function ArticleDetailView({ article, onChange }: Props) {
         </div>
       )}
       {body !== null && (
-        <>
+        <TranslatableBody articleId={article.id} text={body}>
           <DetailedDigest articleId={article.id} />
-          <TranslatableBody articleId={article.id} text={body} />
-        </>
+        </TranslatableBody>
       )}
       {body === null && excerpt !== null && <Excerpt full>{excerpt}</Excerpt>}
       <footer className={classes.footer}>

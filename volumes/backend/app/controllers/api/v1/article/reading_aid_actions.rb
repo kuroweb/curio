@@ -22,7 +22,7 @@ module Api
           body = article.content&.displayed_body
           aid = nil unless aid&.written_from?(body)
           { available: kind.available?(body), status: aid&.status, error: aid&.failure,
-            remaining_count: kind.remaining_count, **content_json(aid&.content.to_h) }
+            **content_json(aid&.content.to_h) }
         end
       end
     end

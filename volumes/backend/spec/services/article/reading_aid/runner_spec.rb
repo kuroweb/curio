@@ -10,7 +10,7 @@ RSpec.describe Article::ReadingAid::Runner do
   end
 
   def create_aid(kind: "translation")
-    article.reading_aids.create!(kind:, source_digest: ArticleReadingAid.digest_of(content.body))
+    article.reading_aids.create!(kind:, source_digest: ArticleReadingAid.digest_of(content.readable_body))
   end
 
   # ジョブと同じように、読み直してから動かす。
