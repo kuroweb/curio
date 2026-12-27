@@ -21,9 +21,11 @@ class Article
 
       private
 
-      # 記事のページを読む前にまとめると、短い RSS の文章だけの要点が残る。
+      # 記事のページを読む前にまとめると、短い RSS の文章だけの要点が残る。取得中と再試行を待つ間は、次の時刻が先にある。
       def waiting_for_page
-        ArticlePreview.due.where(page_read_at: nil).select(:article_id)
+        incomplete = ArticlePreview.where(excerpt: nil).or(ArticlePreview.where(image_url: nil))
+        ArticlePreview.due.unscope(where: :next_fetch_at).where.not(next_fetch_at: nil)
+                      .where(page_read_at: nil).merge(incomplete).select(:article_id)
       end
     end
   end

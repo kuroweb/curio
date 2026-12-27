@@ -34,6 +34,15 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
     expect(described_class.call).to contain_exactly(waiting, unreadable)
   end
 
+  it "記事のページの取得中と再試行を待つ間も待ち、画像だけを待つ記事は選ぶこと" do
+    retrying, image_only = Array.new(2) { add_article(body: nil) }
+    ArticlePreview.create!(article: retrying, excerpt: "冒頭", next_fetch_at: 1.hour.from_now, attempt_count: 1)
+    ArticlePreview.create!(article: image_only, excerpt: "冒頭", image_url: "https://example.com/a.png",
+                           next_fetch_at: 1.hour.from_now, attempt_count: 1)
+
+    expect(described_class.call).to eq([image_only])
+  end
+
   it "30件までにすること" do
     source = create_source
     31.times { ArticleContent.create!(article: create_article(source), body: "本文") }
