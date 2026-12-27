@@ -2,15 +2,21 @@ openapi: 3.0.0
 info:
   title: curio API
   version: 0.1.0
+  description: 登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。403 の本文は Common.Error ではなく、error に文字列の cross_site_request だけを入れる。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す
 tags:
   - name: Article
+    description: 集めた記事、分野、紙面、話題の深掘りを読む。記事を「あとで読む」に取っておく
   - name: Feedback
+    description: 記事への反応を記録し、既読と未読を切り替える
   - name: Source
+    description: 情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる
   - name: Status
+    description: DB、worker、紙面が動いているかを確かめる
 paths:
   /api/v1/article/articles:
     get:
       operationId: ArticleOperations_index
+      description: 集めた記事を新着順に返す。条件を組み合わせると、すべてに当てはまる記事に絞る
       parameters:
         - name: source_id
           in: query
@@ -46,7 +52,7 @@ paths:
         - name: query
           in: query
           required: false
-          description: 空白で区切った言葉を、題名、冒頭の文章、本文、要点のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない
+          description: 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない
           schema:
             type: string
             maxLength: 100
@@ -60,13 +66,13 @@ paths:
           explode: false
       responses:
         '200':
-          description: The request has succeeded.
+          description: 条件に合う記事
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.ArticleList'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: query が100文字を超えるか、ほかの条件か cursor の値が正しくない
           content:
             application/json:
               schema:
@@ -76,24 +82,25 @@ paths:
   /api/v1/article/articles/{article_id}/thumbnail:
     get:
       operationId: ThumbnailOperations_show
-      description: 幅352、高さ198ピクセルの画像。404 は、thumbnail_url が null の記事のとき
+      description: 記事のサムネイルを返す。ブラウザに1日キャッシュさせる
       parameters:
         - name: article_id
           in: path
           required: true
+          description: サムネイルを読む記事の ID
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: The request has succeeded.
+          description: 幅352、高さ198ピクセルの WebP の画像
           content:
             image/webp:
               schema:
                 type: string
                 format: binary
         '404':
-          description: The server cannot find the requested resource.
+          description: 記事がないか、記事の thumbnail_url が null
           content:
             application/json:
               schema:
@@ -103,7 +110,6 @@ paths:
   /api/v1/article/edition_recompositions:
     get:
       operationId: EditionRecompositionOperations_index
-      summary: 紙面の組み直しの状況
       description: 最近の組み直しと、今日の残りの回数を返す
       parameters: []
       responses:
@@ -117,7 +123,6 @@ paths:
         - Article
     post:
       operationId: EditionRecompositionOperations_create
-      summary: 紙面の組み直し
       description: 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す
       parameters: []
       responses:
@@ -128,13 +133,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Article.EditionRecomposition'
         '400':
-          description: 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき
+          description: 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切った
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '409':
-          description: 同じ日付の要求が重なったとき
+          description: 同じ日付の要求が重なった
           content:
             application/json:
               schema:
@@ -150,6 +155,7 @@ paths:
   /api/v1/article/editions:
     get:
       operationId: EditionOperations_index
+      description: 組み終えた紙面を、日付の新しい順に返す
       parameters:
         - name: cursor
           in: query
@@ -160,13 +166,13 @@ paths:
           explode: false
       responses:
         '200':
-          description: The request has succeeded.
+          description: 組み終えた紙面
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.EditionList'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: cursor の値が正しくない
           content:
             application/json:
               schema:
@@ -176,10 +182,11 @@ paths:
   /api/v1/article/editions/latest:
     get:
       operationId: EditionOperations_latest
+      description: 組み終えた紙面のうち、最も新しいものを返す。今日の紙面がまだなければ、それより前の日のもの
       parameters: []
       responses:
         '200':
-          description: The request has succeeded.
+          description: 最新の紙面
           content:
             application/json:
               schema:
@@ -189,23 +196,24 @@ paths:
   /api/v1/article/editions/{issued_on}:
     get:
       operationId: EditionOperations_show
-      description: 404 は、組み終えた紙面がない日付のとき
+      description: 指定した日付の紙面を返す
       parameters:
         - name: issued_on
           in: path
           required: true
+          description: 紙面の日付。日本時間
           schema:
             type: string
             format: date
       responses:
         '200':
-          description: The request has succeeded.
+          description: その日の紙面
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.Edition'
         '404':
-          description: The server cannot find the requested resource.
+          description: その日に組み終えた紙面がない
           content:
             application/json:
               schema:
@@ -215,7 +223,6 @@ paths:
   /api/v1/article/editions/{issued_on}/candidates:
     get:
       operationId: EditionCandidateOperations_index
-      summary: 紙面の候補の一覧
       description: この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない
       parameters:
         - name: issued_on
@@ -233,7 +240,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Article.EditionCandidateList'
         '400':
-          description: 組めない日付のとき
+          description: 組めない日付
           content:
             application/json:
               schema:
@@ -243,29 +250,31 @@ paths:
   /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive:
     get:
       operationId: DeepDiveOperations_show
-      description: 404 は、その日の紙面に話題がないか、深掘りがないとき
+      description: 話題と、その深掘りを返す
       parameters:
         - name: issued_on
           in: path
           required: true
+          description: 紙面の日付。日本時間
           schema:
             type: string
             format: date
         - name: topic_id
           in: path
           required: true
+          description: その日の紙面に載せた話題の ID
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: The request has succeeded.
+          description: 話題の深掘り
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.DeepDive'
         '404':
-          description: The server cannot find the requested resource.
+          description: その日の紙面に話題がないか、話題に深掘りがない
           content:
             application/json:
               schema:
@@ -275,10 +284,11 @@ paths:
   /api/v1/article/fields:
     get:
       operationId: FieldOperations_index
+      description: 記事の絞り込みに使う分野をすべて返す
       parameters: []
       responses:
         '200':
-          description: The request has succeeded.
+          description: 公開から30日以内の記事に付いた分野
           content:
             application/json:
               schema:
@@ -288,6 +298,7 @@ paths:
   /api/v1/article/saved_articles:
     get:
       operationId: SavedArticleOperations_index
+      description: 「あとで読む」に取っておいた記事を、取っておいた日時の新しい順に返す
       parameters:
         - name: cursor
           in: query
@@ -298,13 +309,13 @@ paths:
           explode: false
       responses:
         '200':
-          description: The request has succeeded.
+          description: 取っておいた記事
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.SavedArticleList'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: cursor の値が正しくない
           content:
             application/json:
               schema:
@@ -314,19 +325,20 @@ paths:
   /api/v1/article/saved_articles/{article_id}:
     put:
       operationId: SavedArticleOperations_update
-      description: 取っておく。取っておいた記事なら何も変えず、並びも変わらない
+      description: 記事を「あとで読む」に取っておく。取っておいた記事なら何も変えず、並びも変わらない
       parameters:
         - name: article_id
           in: path
           required: true
+          description: 取っておく記事の ID
           schema:
             type: integer
             format: int64
       responses:
         '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
+          description: 取っておいた
         '404':
-          description: The server cannot find the requested resource.
+          description: 記事がない
           content:
             application/json:
               schema:
@@ -335,19 +347,20 @@ paths:
         - Article
     delete:
       operationId: SavedArticleOperations_delete
-      description: 外す。取っておいていない記事なら何も変えない
+      description: 記事を「あとで読む」から外す。取っておいていない記事なら何も変えない
       parameters:
         - name: article_id
           in: path
           required: true
+          description: 外す記事の ID
           schema:
             type: integer
             format: int64
       responses:
         '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
+          description: 外した
         '404':
-          description: The server cannot find the requested resource.
+          description: 記事がない
           content:
             application/json:
               schema:
@@ -357,23 +370,23 @@ paths:
   /api/v1/feedback/reactions:
     post:
       operationId: ReactionOperations_create
-      description: 記録を1件足す。opened と read で既読に、unread で未読になる
+      description: 記事への反応を1件足す。前の反応は上書きしない。opened と read で既読に、unread で未読になる
       parameters: []
       responses:
         '201':
-          description: The request has succeeded and a new resource has been created as a result.
+          description: 足した反応
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Feedback.Reaction'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: kind がないか、使えない値
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '404':
-          description: The server cannot find the requested resource.
+          description: 記事がない
           content:
             application/json:
               schema:
@@ -389,10 +402,11 @@ paths:
   /api/v1/source/sources:
     get:
       operationId: SourceOperations_index
+      description: 情報源をすべて返す
       parameters: []
       responses:
         '200':
-          description: The request has succeeded.
+          description: 登録した情報源
           content:
             application/json:
               schema:
@@ -401,23 +415,23 @@ paths:
         - Source
     post:
       operationId: SourceOperations_create
-      description: 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
+      description: 情報源を登録し、有効なら1分以内に取得のジョブを入れる。URL の先が RSS か Atom かは確かめない
       parameters: []
       responses:
         '201':
-          description: The request has succeeded and a new resource has been created as a result.
+          description: 登録した情報源
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.Source'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: 必須の項目がないか、値が正しくないか、取得方法に合わない項目がある
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '409':
-          description: The request conflicts with the current state of the server.
+          description: 同じ URL か、同じ検索語とポイントの下限が登録済み
           content:
             application/json:
               schema:
@@ -433,22 +447,24 @@ paths:
   /api/v1/source/sources/{id}:
     get:
       operationId: SourceOperations_show
+      description: 情報源の設定と、取得の状況を返す
       parameters:
         - name: id
           in: path
           required: true
+          description: 読む情報源の ID
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: The request has succeeded.
+          description: 指定した情報源
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.Source'
         '404':
-          description: The server cannot find the requested resource.
+          description: 情報源がない
           content:
             application/json:
               schema:
@@ -457,35 +473,36 @@ paths:
         - Source
     patch:
       operationId: SourceOperations_update
-      description: 409 は同じ URL か、同じ検索語とポイントの下限が登録済みのとき
+      description: 情報源の設定を変える。休止と再開にも使う
       parameters:
         - name: id
           in: path
           required: true
+          description: 変える情報源の ID
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: The request has succeeded.
+          description: 変えたあとの情報源
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.Source'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: 値が正しくないか、取得方法を変えようとしたか、取得方法に合わない項目がある
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '404':
-          description: The server cannot find the requested resource.
+          description: 情報源がない
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '409':
-          description: The request conflicts with the current state of the server.
+          description: 同じ URL か、同じ検索語とポイントの下限が登録済み
           content:
             application/json:
               schema:
@@ -500,19 +517,20 @@ paths:
               $ref: '#/components/schemas/Source.UpdateSourceRequest'
     delete:
       operationId: SourceOperations_delete
-      description: この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む
+      description: 情報源を削除する。取り消せない。この情報源だけから集めた記事も、その反応と一緒に消す。「あとで読む」に取っておいた記事も含む
       parameters:
         - name: id
           in: path
           required: true
+          description: 削除する情報源の ID
           schema:
             type: integer
             format: int64
       responses:
         '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
+          description: 削除した
         '404':
-          description: The server cannot find the requested resource.
+          description: 情報源がない
           content:
             application/json:
               schema:
@@ -522,23 +540,24 @@ paths:
   /api/v1/source/sources/{id}/deletion_preview:
     get:
       operationId: SourceOperations_deletion_preview
-      description: 消したときの影響を調べる。何も消さない
+      description: 削除すると一緒に消える記事と、残る記事の件数を返す。何も消さない
       parameters:
         - name: id
           in: path
           required: true
+          description: 削除の影響を調べる情報源の ID
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: The request has succeeded.
+          description: 消える記事と残る記事の件数
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.DeletionPreview'
         '404':
-          description: The server cannot find the requested resource.
+          description: 情報源がない
           content:
             application/json:
               schema:
@@ -548,29 +567,30 @@ paths:
   /api/v1/source/sources/{id}/fetch:
     post:
       operationId: SourceOperations_fetch
-      description: 次の予定を待たずに取得する。取得を待っている間は何もしない。400 は休止中のとき
+      description: 次回の予定を待たずに取得を始める。取得を待っているか取得中なら、何もしない
       parameters:
         - name: id
           in: path
           required: true
+          description: 取得する情報源の ID
           schema:
             type: integer
             format: int64
       responses:
         '202':
-          description: The request has been accepted for processing, but processing has not yet completed.
+          description: 取得を受け付けた情報源。取得の結果はまだ入っていない
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.Source'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: 情報源が休止中
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '404':
-          description: The server cannot find the requested resource.
+          description: 情報源がない
           content:
             application/json:
               schema:
@@ -580,17 +600,17 @@ paths:
   /api/v1/source/trial_fetches:
     post:
       operationId: TrialFetchOperations_create
-      description: 取得は非同期に行う。結果は返した id で読む
+      description: URL か Hacker News の検索を試しに取得する。取得は非同期に行うので、結果は返した id で読む
       parameters: []
       responses:
         '202':
-          description: The request has been accepted for processing, but processing has not yet completed.
+          description: 受け付けた試し取得。まだ終わっていない
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.TrialFetch'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: 必須の項目がないか、値が正しくないか、取得方法に合わない項目がある
           content:
             application/json:
               schema:
@@ -606,23 +626,24 @@ paths:
   /api/v1/source/trial_fetches/{id}:
     get:
       operationId: TrialFetchOperations_show
-      description: 作ってから1日で消える
+      description: 試し取得の状況と結果を返す。作ってから1日で消える
       parameters:
         - name: id
           in: path
           required: true
+          description: 試し取得を始めたときに返した id
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: The request has succeeded.
+          description: 試し取得の状況と結果
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Source.TrialFetch'
         '404':
-          description: The server cannot find the requested resource.
+          description: 試し取得がないか、1日を過ぎて消えた
           content:
             application/json:
               schema:
@@ -632,17 +653,17 @@ paths:
   /api/v1/status:
     get:
       operationId: StatusOperations_show
-      description: 503 は DB に接続できないとき
+      description: DB に接続できるか、worker が動いているか、紙面を組めたかを返す
       parameters: []
       responses:
         '200':
-          description: The request has succeeded.
+          description: DB に接続できたときの稼働状況
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status.Status'
         '503':
-          description: Service unavailable.
+          description: DB に接続できない。database は unavailable で、ほかの項目は null
           content:
             application/json:
               schema:
@@ -671,9 +692,10 @@ components:
         id:
           type: integer
           format: int64
+          description: 記事の ID。既読、「あとで読む」、サムネイルの API に渡す
         title:
           type: string
-          description: 元の題名
+          description: 元の題名。最後に取得したときのもの
         url:
           type: string
           nullable: true
@@ -713,6 +735,7 @@ components:
           description: 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
         read:
           type: boolean
+          description: 最後の反応が opened か read か。反応がなければ false
         saved:
           type: boolean
           description: 「あとで読む」に取っておいているか。既読とは関係しない
@@ -721,6 +744,7 @@ components:
           items:
             $ref: '#/components/schemas/Article.ArticleSource'
           description: この記事を載せた情報源。先に載せた順
+      description: 同じ URL の掲載を1つに束ねた記事
       additionalProperties: false
     Article.ArticleDifference:
       type: object
@@ -735,6 +759,7 @@ components:
         text:
           type: string
           description: LLM が書いた、ほかの記事との違い
+      description: 話題の記事のうち、1つの記事だけに書いてあることや、結論の違い
       additionalProperties: false
     Article.ArticleDigest:
       type: object
@@ -750,6 +775,7 @@ components:
           type: string
           nullable: true
           description: 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない
+      description: LLM が書いた要点と、日本語に訳した題名
       additionalProperties: false
     Article.ArticleKind:
       type: string
@@ -778,6 +804,7 @@ components:
           type: string
           nullable: true
           description: 続きを読むときに cursor に渡す値。null は続きがない
+      description: 条件に合う記事の、1回分
       additionalProperties: false
     Article.ArticleSource:
       type: object
@@ -788,8 +815,11 @@ components:
         id:
           type: integer
           format: int64
+          description: 情報源の ID。記事の一覧の source_id に渡せる
         name:
           type: string
+          description: 利用者が付けた名前
+      description: 記事を載せた情報源
       additionalProperties: false
     Article.CreateEditionRecompositionRequest:
       type: object
@@ -833,6 +863,7 @@ components:
           items:
             $ref: '#/components/schemas/Article.ArticleDifference'
           description: 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない
+      description: 話題の記事を LLM が読み比べて書いた深掘り
       additionalProperties: false
     Article.DeepDiveParagraph:
       type: object
@@ -849,6 +880,7 @@ components:
             type: integer
             format: int64
           description: もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた
+      description: 深掘りの1段落
       additionalProperties: false
     Article.Edition:
       type: object
@@ -877,6 +909,7 @@ components:
           items:
             $ref: '#/components/schemas/Article.EditionTopic'
           description: 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順
+      description: 1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む
       additionalProperties: false
     Article.EditionCandidateList:
       type: object
@@ -910,6 +943,7 @@ components:
           type: string
           nullable: true
           description: 続きを読むときに cursor に渡す値。null は続きがない
+      description: 組み終えた紙面の、1回分
       additionalProperties: false
     Article.EditionRecomposition:
       type: object
@@ -923,6 +957,7 @@ components:
         id:
           type: integer
           format: int64
+          description: 組み直しの ID。受け付けた順に増える
         issued_on:
           type: string
           format: date
@@ -937,7 +972,7 @@ components:
           type: string
           format: date-time
           description: 組み直しを受け付けた日時
-      description: 紙面の手動の組み直し
+      description: 日付を指定した、紙面の手動の組み直し
       additionalProperties: false
     Article.EditionRecompositionList:
       type: object
@@ -993,6 +1028,7 @@ components:
             - $ref: '#/components/schemas/Article.Article'
           nullable: true
           description: 先頭の話題の代表の記事。null は話題がない
+      description: 紙面のうち、日付と先頭の話題
       additionalProperties: false
     Article.EditionTopic:
       type: object
@@ -1008,6 +1044,7 @@ components:
         id:
           type: integer
           format: int64
+          description: 話題の ID。深掘りの API の topic_id に渡す
         section:
           $ref: '#/components/schemas/Article.EditionSection'
         headline:
@@ -1029,6 +1066,7 @@ components:
           items:
             $ref: '#/components/schemas/Article.Article'
           description: 話題にまとめた記事。先頭が代表の記事で、1件以上ある
+      description: 紙面に載せた話題。同じ出来事や連載の記事を1つにまとめる
       additionalProperties: false
     Article.EditionTopicSummary:
       type: object
@@ -1040,11 +1078,13 @@ components:
         id:
           type: integer
           format: int64
+          description: 話題の ID。深掘りの API の topic_id に渡す
         section:
           $ref: '#/components/schemas/Article.EditionSection'
         headline:
           type: string
           description: LLM が書いた見出し
+      description: 話題のうち、見出しまでの項目
       additionalProperties: false
     Article.Field:
       type: object
@@ -1055,8 +1095,11 @@ components:
         id:
           type: integer
           format: int64
+          description: 分野の ID。記事の一覧の field_id に渡せる
         name:
           type: string
+          description: LLM が最初に書いたとおりの名前
+      description: 記事が何についてのものかを表す分野
       additionalProperties: false
     Article.FieldList:
       type: object
@@ -1068,6 +1111,7 @@ components:
           items:
             $ref: '#/components/schemas/Article.Field'
           description: 公開から30日以内の記事に付いた分野。名前の順
+      description: 記事の絞り込みに使う分野
       additionalProperties: false
     Article.LatestEdition:
       type: object
@@ -1080,6 +1124,7 @@ components:
             - $ref: '#/components/schemas/Article.Edition'
           nullable: true
           description: 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない
+      description: 最新の紙面
       additionalProperties: false
     Article.SavedArticleList:
       type: object
@@ -1096,6 +1141,7 @@ components:
           type: string
           nullable: true
           description: 続きを読むときに cursor に渡す値。null は続きがない
+      description: 「あとで読む」に取っておいた記事の、1回分
       additionalProperties: false
     Common.Error:
       type: object
@@ -1104,6 +1150,7 @@ components:
       properties:
         error:
           $ref: '#/components/schemas/Common.ErrorDetail'
+      description: 失敗したときの応答
       additionalProperties: false
     Common.ErrorDetail:
       type: object
@@ -1118,9 +1165,12 @@ components:
           description: HTTP ステータスと同じ値
         message:
           type: string
+          description: 利用者に見せる日本語の文言
         details:
           type: array
           items: {}
+          description: いつも空
+      description: エラーの内容
       additionalProperties: false
     Feedback.CreateReactionRequest:
       type: object
@@ -1131,8 +1181,10 @@ components:
         article_id:
           type: integer
           format: int64
+          description: 反応を付ける記事の ID
         kind:
           $ref: '#/components/schemas/Feedback.ReactionKind'
+      description: 記録する反応
       additionalProperties: false
     Feedback.Reaction:
       type: object
@@ -1145,14 +1197,18 @@ components:
         id:
           type: integer
           format: int64
+          description: 反応の ID。記録するたびに新しくなる
         article_id:
           type: integer
           format: int64
+          description: 反応を付けた記事の ID
         kind:
           $ref: '#/components/schemas/Feedback.ReactionKind'
         created_at:
           type: string
           format: date-time
+          description: 反応を記録した日時
+      description: 記録した反応
       additionalProperties: false
     Feedback.ReactionKind:
       type: string
@@ -1171,22 +1227,23 @@ components:
         fetch_method:
           allOf:
             - $ref: '#/components/schemas/Source.FetchMethod'
+          description: 取得方法。url を使うか、search_query と min_points を使うかが決まる
           default: rss
         url:
           allOf:
             - $ref: '#/components/schemas/Source.FeedUrl'
-          description: rss では必須。hacker_news では指定できない
+          description: 取得する URL。rss では必須。hacker_news では指定できない
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          description: 投稿の題名を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
           default: null
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
-          description: hacker_news では必須。rss では指定できない
+          description: 投稿のポイントの下限。hacker_news では必須。rss では指定できない
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -1197,10 +1254,12 @@ components:
           default: null
         enabled:
           type: boolean
+          description: false は、休止中のまま登録する
           default: true
         read_article_pages:
           type: boolean
           description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか。省略すると、rss は true、hacker_news は false
+      description: 登録する情報源の設定
       additionalProperties: false
     Source.CreateTrialFetchRequest:
       type: object
@@ -1208,22 +1267,24 @@ components:
         fetch_method:
           allOf:
             - $ref: '#/components/schemas/Source.FetchMethod'
+          description: 取得方法。url を使うか、search_query と min_points を使うかが決まる
           default: rss
         url:
           allOf:
             - $ref: '#/components/schemas/Source.FeedUrl'
-          description: rss では必須。hacker_news では指定できない
+          description: 取得する URL。rss では必須。hacker_news では指定できない
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          description: 投稿の題名を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
           default: null
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
-          description: hacker_news では必須。rss では指定できない
+          description: 投稿のポイントの下限。hacker_news では必須。rss では指定できない
+      description: 試しに取得する対象
       additionalProperties: false
     Source.DeletionPreview:
       type: object
@@ -1244,6 +1305,7 @@ components:
           type: integer
           format: int32
           description: 残る記事の件数。ほかの情報源にも載った記事
+      description: 情報源を削除したときに、一緒に消える記事と残る記事の件数
       additionalProperties: false
     Source.FeedUrl:
       type: string
@@ -1291,8 +1353,10 @@ components:
         id:
           type: integer
           format: int64
+          description: 情報源の ID。登録した順に増える
         name:
           type: string
+          description: 利用者が付けた名前
         fetch_method:
           $ref: '#/components/schemas/Source.FetchMethod'
         url:
@@ -1303,13 +1367,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: null は、rss か、検索語で絞らない hacker_news
+          description: 投稿の題名を探す検索語。null は、rss か、検索語で絞らない hacker_news
         min_points:
           type: integer
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
           nullable: true
-          description: null は rss
+          description: 投稿のポイントの下限。null は rss
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -1323,7 +1387,7 @@ components:
           description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
         fetching:
           type: boolean
-          description: 登録済みの取得が終わっていないか
+          description: 取得を待っているか、取得しているか
         next_fetch_at:
           type: string
           format: date-time
@@ -1342,7 +1406,7 @@ components:
           type: integer
           format: int32
           nullable: true
-          description: 最後に読み取れた取得での新着の件数。変更がなければ 0
+          description: 最後に読み取れた取得での新着の件数。変更がなければ 0。null は、いまの URL で読み取れたことがない
         all_items_new:
           type: boolean
           description: 最後に読み取れた取得が全件新着で、取りこぼした疑いがあるか
@@ -1354,6 +1418,7 @@ components:
           type: string
           nullable: true
           description: 最後の取得が失敗した理由。null は失敗していない
+      description: 情報源の設定と、いまの取得の状況
       additionalProperties: false
     Source.SourceList:
       type: object
@@ -1364,13 +1429,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Source.Source'
-          description: 登録した順
+          description: 登録した順。休止中も含む
+      description: 登録したすべての情報源
       additionalProperties: false
     Source.SourceName:
       type: string
       minLength: 1
       maxLength: 100
-      description: 前後の空白を除いて保存する
+      description: 利用者が付ける名前。前後の空白を除いて保存する
     Source.TrialFetch:
       type: object
       required:
@@ -1384,6 +1450,7 @@ components:
         id:
           type: integer
           format: int64
+          description: 試し取得の ID。結果を読むときに渡す
         url:
           type: string
           description: 取得する URL。hacker_news では、検索語とポイントの下限から作る
@@ -1391,7 +1458,7 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: null は終わっていない
+          description: 取得が終わった日時。失敗したときも入る。null は終わっていない
         item_count:
           type: integer
           format: int32
@@ -1416,17 +1483,17 @@ components:
         url:
           allOf:
             - $ref: '#/components/schemas/Source.FeedUrl'
-          description: hacker_news では指定できない
+          description: 取得する URL。hacker_news では指定できない
         search_query:
           type: string
           allOf:
             - $ref: '#/components/schemas/Source.SearchQuery'
           nullable: true
-          description: rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
+          description: 投稿の題名を探す検索語。rss では指定できない。null は、検索語で絞らず、ポイントの下限を満たすすべての投稿
         min_points:
           allOf:
             - $ref: '#/components/schemas/Source.MinPoints'
-          description: rss では指定できない
+          description: 投稿のポイントの下限。rss では指定できない
         fetch_interval_minutes:
           type: integer
           format: int32
@@ -1436,17 +1503,18 @@ components:
           description: 取得間隔（分）。null は投稿頻度から自動で決める
         enabled:
           type: boolean
+          description: false は休止する。true にすると、休止前の次回の予定に戻る
         read_article_pages:
           type: boolean
           description: 取得した応答で足りないときに、記事のページも読んで冒頭の文章と画像を補うか
-      description: 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消してすぐに取得する
+      description: 省略した項目は変えない。取得方法は変えられない。url、search_query、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる
       additionalProperties: false
     Status.DatabaseState:
       type: string
       enum:
         - ok
         - unavailable
-      description: DB に接続できるか
+      description: DB に接続できるか。ok は接続できる、unavailable は接続できない
     Status.EditionState:
       type: object
       required:
@@ -1459,6 +1527,7 @@ components:
           description: 紙面の日付。日本時間
         status:
           $ref: '#/components/schemas/Status.EditionStatus'
+      description: 紙面を組む状況
       additionalProperties: false
     Status.EditionStatus:
       type: string
@@ -1488,4 +1557,5 @@ components:
             - $ref: '#/components/schemas/Status.EditionState'
           nullable: true
           description: 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null
+      description: 稼働状況
       additionalProperties: false

@@ -1,9 +1,8 @@
 'use client'
 
-import { Text } from '@mantine/core'
-
 import { useArticleActions } from '../hooks/useArticleActions'
 import { articleElementId } from '../lib/elementId'
+import { articleTitle } from '../lib/title'
 
 import { ActionErrors } from './ActionErrors'
 import { ArticleEyecatch } from './ArticleEyecatch'
@@ -11,6 +10,9 @@ import { ArticleFooter } from './ArticleFooter'
 import classes from './ArticleItem.module.css'
 import { ArticleLabels } from './ArticleLabels'
 import { ArticleLink } from './ArticleLink'
+import { Excerpt } from './Excerpt'
+import { OriginalTitle } from './OriginalTitle'
+import { Summary } from './Summary'
 
 import type { Article } from '../api/types'
 import type { ArticleLayout } from '../hooks/useArticleLayout'
@@ -24,9 +26,9 @@ interface Props {
 
 export function ArticleItem({ article, layout, onChange }: Props) {
   const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
-  const { title: originalTitle, url, read, excerpt, digest } = article
-  const title = digest?.title ?? originalTitle
-  const summary = digest?.summary ?? null
+  const { url, read, excerpt } = article
+  const title = articleTitle(article)
+  const summary = article.digest?.summary ?? null
   const detail = layout === 'detail'
 
   return (
@@ -35,28 +37,28 @@ export function ArticleItem({ article, layout, onChange }: Props) {
         className={`${classes.body} ${detail ? '' : classes.titleOnly}`}
         data-read={read || undefined}
       >
-        <div>
+        <div className={classes.heading}>
           {detail && <ArticleLabels article={article} />}
           <div className={classes.title}>
             <ArticleLink url={url} stretched onOpen={open}>
               {title}
             </ArticleLink>
           </div>
-          {title !== originalTitle && (
-            <Text size='xs' c='dimmed' lineClamp={2}>
-              {originalTitle}
-            </Text>
-          )}
-          {detail && summary !== null && <Text className={classes.excerpt}>{summary}</Text>}
-          {detail && summary === null && excerpt !== null && (
-            <Text lineClamp={3} className={classes.excerpt}>
-              {excerpt}
-            </Text>
-          )}
+          <OriginalTitle article={article} />
         </div>
         {detail && (
           <div className={classes.eyecatch}>
             <ArticleEyecatch article={article} faded={read} />
+          </div>
+        )}
+        {detail && summary !== null && (
+          <div className={classes.text}>
+            <Summary>{summary}</Summary>
+          </div>
+        )}
+        {detail && summary === null && excerpt !== null && (
+          <div className={classes.text}>
+            <Excerpt>{excerpt}</Excerpt>
           </div>
         )}
         <div className={classes.footer}>

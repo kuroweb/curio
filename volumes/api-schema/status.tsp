@@ -6,7 +6,7 @@ using OpenAPI;
 
 namespace Curio.Status;
 
-@doc("DB に接続できるか")
+@doc("DB に接続できるか。ok は接続できる、unavailable は接続できない")
 enum DatabaseState {
   ok,
   unavailable,
@@ -20,6 +20,7 @@ enum EditionStatus {
   failed,
 }
 
+@doc("紙面を組む状況")
 @extension("additionalProperties", false)
 model EditionState {
   @doc("紙面の日付。日本時間")
@@ -28,6 +29,7 @@ model EditionState {
   status: EditionStatus;
 }
 
+@doc("稼働状況")
 @extension("additionalProperties", false)
 model Status {
   database: DatabaseState;
@@ -39,18 +41,22 @@ model Status {
   latest_edition: EditionState | null;
 }
 
+@doc("DB に接続できない。database は unavailable で、ほかの項目は null")
+model Unavailable {
+  @statusCode _: 503;
+  @body body: Status;
+}
+
 @tag("Status")
 @route("/api/v1/status")
 interface StatusOperations {
-  @doc("503 は DB に接続できないとき")
+  @doc("DB に接続できるか、worker が動いているか、紙面を組めたかを返す")
+  @returnsDoc("DB に接続できたときの稼働状況")
   @get
   show():
     | {
         @statusCode _: 200;
         @body body: Status;
       }
-    | {
-        @statusCode _: 503;
-        @body body: Status;
-      };
+    | Unavailable;
 }

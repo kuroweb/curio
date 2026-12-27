@@ -1,14 +1,24 @@
 .labels {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0 var(--mantine-spacing-xs);
-  color: var(--mantine-color-dimmed);
+  align-items: center;
+  gap: 2px var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-xs);
-  font-weight: 400;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .kind {
+  padding-inline: 6px;
+  border-radius: 2px;
+  background: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
   font-weight: 700;
+}
+
+.field {
+  color: var(--mantine-color-dimmed);
+
+  &::before {
+    content: '#' / '';
+  }
 }

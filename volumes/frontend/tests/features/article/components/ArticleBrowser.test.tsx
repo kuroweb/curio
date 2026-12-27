@@ -132,7 +132,7 @@ describe('ArticleBrowser', () => {
 
     renderBrowser()
 
-    expect(await screen.findByText('冒頭の文章')).toBeInTheDocument()
+    expect(await screen.findByRole('blockquote')).toHaveTextContent('冒頭の文章')
     expect(screen.getByRole('presentation')).toHaveAttribute('src', THUMBNAIL_URL)
     expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
   })
@@ -143,7 +143,7 @@ describe('ArticleBrowser', () => {
     renderBrowser()
 
     expect(await screen.findByText('記事の要点')).toBeInTheDocument()
-    expect(screen.queryByText('冒頭の文章')).not.toBeInTheDocument()
+    expect(screen.queryByRole('blockquote')).not.toBeInTheDocument()
     expect(screen.getAllByText('記事1')).toHaveLength(1)
   })
 

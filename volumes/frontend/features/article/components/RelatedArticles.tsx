@@ -3,10 +3,12 @@
 import { Text, VisuallyHidden } from '@mantine/core'
 
 import { useArticleActions } from '../hooks/useArticleActions'
+import { articleTitle } from '../lib/title'
 
 import { ActionErrors } from './ActionErrors'
 import { ArticleLabels } from './ArticleLabels'
 import { ArticleLink } from './ArticleLink'
+import { OriginalTitle } from './OriginalTitle'
 import classes from './RelatedArticles.module.css'
 
 import type { Article } from '../api/types'
@@ -19,21 +21,16 @@ interface ItemProps {
 
 function RelatedArticle({ article, onChange }: ItemProps) {
   const { errors, open } = useArticleActions(article, onChange)
-  const { title: originalTitle, url, read, digest } = article
-  const title = digest?.title ?? originalTitle
+  const { url, read } = article
 
   return (
     <li className={classes.item} data-read={read || undefined}>
       <ArticleLink url={url} onOpen={open}>
-        {title}
+        {articleTitle(article)}
         {read && <VisuallyHidden>（既読）</VisuallyHidden>}
-      </ArticleLink>{' '}
+      </ArticleLink>
+      <OriginalTitle article={article} />
       <ArticleLabels article={article} />
-      {title !== originalTitle && (
-        <Text size='xs' c='dimmed' lineClamp={2}>
-          {originalTitle}
-        </Text>
-      )}
       <ActionErrors errors={errors} />
     </li>
   )
@@ -48,7 +45,7 @@ interface Props {
 export function RelatedArticles({ headline, articles, onChange }: Props) {
   return (
     <div className={classes.related}>
-      <Text size='sm' c='dimmed'>
+      <Text size='xs' fw={600} c='dimmed'>
         同じ話題の記事
       </Text>
       <ul aria-label={`同じ話題の記事: ${headline}`} className={classes.list}>
