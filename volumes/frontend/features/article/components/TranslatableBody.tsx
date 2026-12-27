@@ -1,16 +1,19 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
 
 import { Box, SegmentedControl } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
+import { readSnapshot } from '@/lib/returnPosition'
 
 import { fetchTranslation, requestTranslation } from '../api/readingAids'
 import { useReadingAid } from '../hooks/useReadingAid'
 
+import { ArticleBody } from './ArticleBody'
 import { ReadingAidRequest } from './ReadingAidRequest'
+
+import type { ArticleTranslation } from '../api/types'
 
 const LANGUAGES = [
   { value: 'translation', label: '日本語' },
@@ -20,11 +23,14 @@ const LANGUAGES = [
 interface Props {
   articleId: number
   text: string
-  children: (text: string) => ReactNode
 }
 
-export function TranslatableBody({ articleId, text, children }: Props) {
-  const [language, setLanguage] = useState<string | null>(null)
+export function TranslatableBody({ articleId, text }: Props) {
+  const name = `translation-${articleId}`
+  // 履歴で戻ったときは、訳を読んでいた位置に戻れるよう、はじめから日本語で出す。
+  const [language, setLanguage] = useState<string | null>(() =>
+    readSnapshot<ArticleTranslation>(name)?.body ? 'translation' : null,
+  )
   const controlRef = useRef<HTMLDivElement>(null)
 
   const fetchAndShow = useCallback(async (id: number, signal: AbortSignal) => {
@@ -37,6 +43,7 @@ export function TranslatableBody({ articleId, text, children }: Props) {
     return translation
   }, [])
   const { data, error, refresh, requesting, requestError, request } = useReadingAid(
+    name,
     articleId,
     fetchAndShow,
     requestTranslation,
@@ -71,7 +78,7 @@ export function TranslatableBody({ articleId, text, children }: Props) {
           />
         )}
       </Box>
-      {children(translated !== null && language === 'translation' ? translated : text)}
+      <ArticleBody text={translated !== null && language === 'translation' ? translated : text} />
     </>
   )
 }

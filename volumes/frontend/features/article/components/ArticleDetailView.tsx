@@ -9,15 +9,16 @@ import { useArticleActions } from '../hooks/useArticleActions'
 import { articleTitle } from '../lib/title'
 
 import { ActionErrors } from './ActionErrors'
-import { ArticleBody } from './ArticleBody'
 import classes from './ArticleDetailView.module.css'
 import { ArticleFooter } from './ArticleFooter'
 import { ArticleLabels } from './ArticleLabels'
+import { DetailedDigest } from './DetailedDigest'
 import { Excerpt } from './Excerpt'
 import { OriginalLink } from './OriginalLink'
 import { OriginalTitle } from './OriginalTitle'
 import { ReadingKeys } from './ReadingKeys'
 import { Summary } from './Summary'
+import { TranslatableBody } from './TranslatableBody'
 
 import type { ArticleDetail } from '../api/types'
 import type { ChangeArticle } from '../lib/change'
@@ -64,7 +65,12 @@ export function ArticleDetailView({ article, onChange }: Props) {
           <Summary lead>{summary}</Summary>
         </div>
       )}
-      {body !== null && <ArticleBody text={body} />}
+      {body !== null && (
+        <>
+          <DetailedDigest articleId={article.id} />
+          <TranslatableBody articleId={article.id} text={body} />
+        </>
+      )}
       {body === null && excerpt !== null && <Excerpt full>{excerpt}</Excerpt>}
       <footer className={classes.footer}>
         {body === null && (

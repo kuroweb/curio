@@ -12,6 +12,7 @@ import { ReadingAidRequest } from './ReadingAidRequest'
 
 export function DetailedDigest({ articleId }: { articleId: number }) {
   const { data, error, refresh, requesting, requestError, request } = useReadingAid(
+    `detailed-digest-${articleId}`,
     articleId,
     fetchDetailedDigest,
     requestDetailedDigest,

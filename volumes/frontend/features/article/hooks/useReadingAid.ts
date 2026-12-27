@@ -13,6 +13,7 @@ function isWriting(status: ArticleReadingAidStatus | null | undefined): boolean 
 }
 
 export function useReadingAid<T extends { status: ArticleReadingAidStatus | null }>(
+  name: string,
   articleId: number,
   fetchAid: (articleId: number, signal: AbortSignal) => Promise<T>,
   requestAid: (articleId: number) => Promise<T>,
@@ -27,6 +28,7 @@ export function useReadingAid<T extends { status: ArticleReadingAidStatus | null
   const { data, error, refresh, update } = usePolledData(
     load,
     writing ? WRITING_INTERVAL_MS : IDLE_INTERVAL_MS,
+    name,
   )
   if (data !== null && isWriting(data.status) !== writing) setWriting(!writing)
 

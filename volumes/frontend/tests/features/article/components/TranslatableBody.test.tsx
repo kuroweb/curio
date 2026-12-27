@@ -32,11 +32,7 @@ function stubApi(respond: () => Response, request: () => Response = respond) {
 }
 
 function renderBody() {
-  render(
-    <TranslatableBody articleId={7} text='original'>
-      {(text) => <p>{text}</p>}
-    </TranslatableBody>,
-  )
+  render(<TranslatableBody articleId={7} text='original' />)
 }
 
 describe('TranslatableBody', () => {
