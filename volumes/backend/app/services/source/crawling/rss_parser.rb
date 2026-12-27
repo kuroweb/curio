@@ -1,7 +1,6 @@
 class Source
   module Crawling
     class RssParser < Parser
-      PUBLISHED_YEARS = (1970..2100)
       IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp)(\?|\z)/i
       FEED_PARSERS = (Feedjira.parsers - [Feedjira::Parser::JSONFeed]).freeze
 
@@ -60,7 +59,7 @@ class Source
       end
 
       def published_at(entry)
-        entry.published if entry.published && PUBLISHED_YEARS.cover?(entry.published.year)
+        entry.published if entry.published && PublishedDate::YEARS.cover?(entry.published.year)
       end
     end
   end
