@@ -3,7 +3,8 @@
   text-decoration: none;
   text-underline-offset: 0.25em;
   overflow-wrap: anywhere;
-  scroll-margin-block: 80px;
+  /* 上の余白は html の scroll-padding-top で取る。ここでも付けると足し合わさる。 */
+  scroll-margin-bottom: 80px;
 
   @mixin hover {
     text-decoration: underline;
