@@ -1,6 +1,6 @@
 RSpec.describe Article::Edition::Layout do
   def layout(output, candidate_ids: [1, 2, 3, 4])
-    described_class.new(output.is_a?(String) ? output : output.to_json, candidate_ids:)
+    described_class.new(output, candidate_ids:)
   end
 
   def valid_output(**)
@@ -22,8 +22,8 @@ RSpec.describe Article::Edition::Layout do
 
   it "形、必須項目、文字数、記事の番号がおかしければ、理由を付けて拒むこと" do
     {
-      '{"front": null' => /JSON/,
-      "[]" => /形/,
+      "a" => /形/,
+      [] => /形/,
       valid_output.except(:front) => /形/,
       valid_output(main: nil) => /形/,
       valid_output(front: "a") => /形/,

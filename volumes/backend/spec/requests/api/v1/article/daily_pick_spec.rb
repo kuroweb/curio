@@ -44,7 +44,7 @@ RSpec.describe "/api/v1/article/daily_pick", type: :request do
     it "GET は、組み終えていなければ、紙面の代わりに理由を返すこと" do
       edition = Edition.create!(issued_on: today, status: :composing)
 
-      %w[composing not_configured limit_reached failed].each do |status|
+      %w[composing not_configured failed].each do |status|
         edition.update!(status:)
         expect(get_daily_pick).to include("edition_status" => status, "edition" => nil)
       end

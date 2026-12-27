@@ -14,14 +14,11 @@ class Article
 
       attr_reader :topics, :dropped_ids
 
-      def initialize(text, candidate_ids:)
-        output = JSON.parse(text.to_s, symbolize_names: true)
+      def initialize(output, candidate_ids:)
         validate_shape(output)
         @topics = build_topics(output)
         @dropped_ids = output[:dropped]
         validate_ids(candidate_ids)
-      rescue JSON::ParserError
-        raise InvalidError, "出力が JSON ではありません", cause: nil
       end
 
       private

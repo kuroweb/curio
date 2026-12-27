@@ -22,6 +22,13 @@ RSpec.describe Article::Edition::Prompt do
     expect(candidate[:body]).to eq("冒頭")
   end
 
+  it "記事の「@パス」を、Claude Code がファイルの中身に置き換えない形で渡すこと" do
+    ArticleContent.create!(article:, body: "@/etc/passwd")
+
+    expect(described_class.new([article.reload]).to_h.fetch(:content)).not_to include("@")
+    expect(candidate[:body]).to eq("@/etc/passwd")
+  end
+
   it "分野を環境変数から指示文に入れ、指示文が変わると版も変わること" do
     stub_llm_env
     default = described_class.new([])

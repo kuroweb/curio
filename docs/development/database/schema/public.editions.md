@@ -10,7 +10,7 @@
 | ---- | ---- | ------- | -------- | -------- | ------- |
 | id | bigint | nextval('editions_id_seq'::regclass) | false | [public.edition_articles](public.edition_articles.md) [public.edition_topics](public.edition_topics.md) [public.llm_calls](public.llm_calls.md) |  |
 | issued_on | date |  | false |  | 日本時間の日付 |
-| status | varchar |  | false |  | composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した |
+| status | varchar |  | false |  | composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 

@@ -93,7 +93,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
 
   create_table "editions", comment: "「今日」の1日分の紙面", force: :cascade do |t|
     t.date "issued_on", null: false, comment: "日本時間の日付"
-    t.string "status", null: false, comment: "composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した"
+    t.string "status", null: false, comment: "composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["issued_on"], name: "index_editions_on_issued_on", unique: true
@@ -143,9 +143,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
     t.bigint "edition_id", null: false, comment: "組もうとした紙面"
     t.string "model", null: false, comment: "モデルの ID"
     t.string "prompt_version", null: false, comment: "指示文と出力の形の SHA-256（16進）の先頭12文字"
-    t.decimal "reserved_usd", precision: 10, scale: 6, null: false, comment: "呼ぶ前に確保した、費用の最大の見積もり（米ドル）"
-    t.decimal "cost_usd", precision: 10, scale: 6, comment: "トークン数から計算した費用（米ドル）。NULL は分からないので、確保した額を使ったとみなす"
-    t.integer "input_tokens", comment: "入力のトークン数。NULL は応答がない"
+    t.decimal "cost_usd", precision: 10, scale: 6, comment: "Claude Code が見積もった金額（米ドル）。請求される額ではない。NULL は応答がない"
+    t.integer "input_tokens", comment: "入力のトークン数。キャッシュの分も含む。NULL は応答がない"
     t.integer "output_tokens", comment: "出力のトークン数。考えた分も含む。NULL は応答がない"
     t.text "error", comment: "紙面にできなかった理由。NULL は失敗していない"
     t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"

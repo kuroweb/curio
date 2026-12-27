@@ -39,8 +39,9 @@ class Article
         format(TEMPLATE, fields: fields ? "分野は「#{fields}」です。" : "分野は、候補の情報源と記事から読み取ります。")
       end
 
+      # Claude Code は、ツールを切っても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
-        "紙面の候補:\n#{JSON.generate(@articles.map { |article| candidate(article) })}"
+        "紙面の候補:\n#{JSON.generate(@articles.map { |article| candidate(article) }).gsub('@', '\\u0040')}"
       end
 
       def candidate(article)

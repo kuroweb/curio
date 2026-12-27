@@ -195,7 +195,6 @@ describe('TodayPanel', () => {
     ['waiting', /まだ組んでいません/],
     ['composing', /組んでいる途中/],
     ['not_configured', /設定されていない/],
-    ['limit_reached', /上限額を超える/],
     ['failed', /失敗した/],
   ])('紙面が %s なら、新着順の記事と理由を表示すること', async (status, reason) => {
     stubApi({ articles: [article(1)], status })

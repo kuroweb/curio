@@ -48,13 +48,12 @@ model ArticleList {
   next_cursor: string | null;
 }
 
-@doc("waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は API キーか上限額が未設定、limit_reached は1日の上限額に届く、failed は決めた回数だけ失敗した")
+@doc("waiting はまだ組んでいない、composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した")
 enum EditionStatus {
   waiting,
   composing,
   published,
   not_configured,
-  limit_reached,
   failed,
 }
 
