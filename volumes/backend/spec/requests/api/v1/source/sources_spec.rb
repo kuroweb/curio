@@ -35,7 +35,8 @@ RSpec.describe "/api/v1/source/sources", type: :request do
       post "/api/v1/source/sources", params: attributes.merge(fetch_interval_minutes: 60), headers:, as: :json
 
       assert_schema_conform(201)
-      expect(Source.sole).to have_attributes(name: "Ruby", fetch_interval_minutes: 60, enabled: true)
+      expect(Source.sole).to have_attributes(name: "Ruby", fetch_interval_minutes: 60, enabled: true,
+                                             trending: false)
     end
 
     it "Hacker News を登録し、同じ条件には 409 を返すこと" do
@@ -84,13 +85,13 @@ RSpec.describe "/api/v1/source/sources", type: :request do
   describe "PATCH" do
     it "送った項目だけを変えること" do
       source = create_source(fetch_interval_minutes: 60)
-      attributes = { enabled: false, fetch_interval_minutes: nil, read_article_pages: false }
+      attributes = { enabled: false, fetch_interval_minutes: nil, read_article_pages: false, trending: true }
 
       patch "/api/v1/source/sources/#{source.id}", params: attributes, headers:, as: :json
 
       assert_schema_conform(200)
       expect(source.reload).to have_attributes(name: "情報源", enabled: false, fetch_interval_minutes: nil,
-                                               read_article_pages: false)
+                                               read_article_pages: false, trending: true)
     end
 
     it "Hacker News の検索語を外せること" do

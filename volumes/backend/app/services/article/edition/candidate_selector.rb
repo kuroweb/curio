@@ -3,9 +3,9 @@ class Article
     class CandidateSelector
       SIZE = 60
       PERIOD = 24.hours
-      # 初めての取得で見つけた公開日時のない記事は、過去の記事かもしれない。
-      DATED_OR_FOUND_LATER = <<~SQL.squish.freeze
-        articles.published_at IS NOT NULL OR entries.first_seen_at >
+      # 初めての取得で見つけた記事は、いつから載っていたか分からない。
+      FOUND_LATER = <<~SQL.squish.freeze
+        entries.first_seen_at >
           (SELECT MIN(first_seen_at) FROM entries AS source_entries WHERE source_entries.source_id = entries.source_id)
       SQL
 
@@ -37,9 +37,22 @@ class Article
       def ranked
         order = "PARTITION BY entries.source_id ORDER BY articles.posted_at DESC, articles.id DESC"
         used = EditionArticle.joins(:edition).where(editions: { issued_on: ...@issued_on })
-        Article.where(posted_at: (@base_time - PERIOD)..@base_time).where.not(id: used.select(:article_id))
-               .joins(:entries).where(DATED_OR_FOUND_LATER)
-               .select(:id, :posted_at, "ROW_NUMBER() OVER (#{order}) AS source_rank")
+        listed = Article.joins(entries: :source)
+        posted(listed).or(trending(listed)).where.not(id: used.select(:article_id))
+                      .select(:id, :posted_at, "ROW_NUMBER() OVER (#{order}) AS source_rank")
+      end
+
+      def posted(listed)
+        listed.where(posted_at: period).where("articles.published_at IS NOT NULL OR #{FOUND_LATER}")
+      end
+
+      # トレンドには、公開から24時間を過ぎてから載る記事が多い。
+      def trending(listed)
+        listed.where(sources: { trending: true }, entries: { first_seen_at: period }).where(FOUND_LATER)
+      end
+
+      def period
+        (@base_time - PERIOD)..@base_time
       end
     end
   end

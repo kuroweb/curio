@@ -834,6 +834,7 @@ opened は記事を開いた、read は開かずに既読にした、unread は�
 | fetch_interval_minutes | integer, <br>**Default:** null or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean, <br>**Default:** true | false は、休止中のまま登録する | No |
 | read_article_pages | boolean, <br>**Default:** true | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | No |
+| trending | boolean, <br>**Default:** false | 話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く | No |
 
 #### Source.CreateTrialFetchRequest Schema
 
@@ -923,6 +924,7 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | Yes |
 | enabled | boolean | false は休止中 | Yes |
 | read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | Yes |
+| trending | boolean | 話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く | Yes |
 | fetching | boolean | 取得を待っているか、取得しているか | Yes |
 | next_fetch_at | dateTime | 次に取得する予定の時刻。休止中は、再開したときにこの時刻から予定に戻る | Yes |
 | last_succeeded_at | dateTime or null | いまの URL で最後に成功した時刻。変更がなかった取得も含む。null は成功したことがない | Yes |
@@ -976,6 +978,7 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | fetch_interval_minutes | integer or null | 取得間隔（分）。null は投稿頻度から自動で決める | No |
 | enabled | boolean | false は休止する。true にすると、休止前の次回の予定に戻る | No |
 | read_article_pages | boolean | 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか | No |
+| trending | boolean | 話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く | No |
 
 #### Status.DatabaseState Schema
 

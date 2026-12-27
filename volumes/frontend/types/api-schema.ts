@@ -816,6 +816,11 @@ export interface components {
        * @default true
        */
       read_article_pages: boolean
+      /**
+       * @description 話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く
+       * @default false
+       */
+      trending: boolean
     }
     /** @description 試しに取得する対象 */
     'Source.CreateTrialFetchRequest': {
@@ -906,6 +911,8 @@ export interface components {
       enabled: boolean
       /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか */
       read_article_pages: boolean
+      /** @description 話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く */
+      trending: boolean
       /** @description 取得を待っているか、取得しているか */
       fetching: boolean
       /**
@@ -991,6 +998,8 @@ export interface components {
       enabled?: boolean
       /** @description 取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか */
       read_article_pages?: boolean
+      /** @description 話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く */
+      trending?: boolean
     }
     /**
      * @description DB に接続できるか。ok は接続できる、unavailable は接続できない

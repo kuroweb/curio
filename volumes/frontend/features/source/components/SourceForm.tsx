@@ -43,6 +43,7 @@ interface FormValues {
   minPoints: number | string
   interval: string
   readArticlePages: boolean
+  trending: boolean
   enabled: boolean
 }
 
@@ -65,6 +66,7 @@ function initialValues(source?: Source): FormValues {
     minPoints: source?.minPoints ?? '',
     interval: source?.fetchIntervalMinutes?.toString() ?? '',
     readArticlePages: source?.readArticlePages ?? true,
+    trending: source?.trending ?? false,
     enabled: source?.enabled ?? true,
   }
 }
@@ -133,7 +135,7 @@ export function SourceForm({ source }: { source?: Source }) {
     return invalid.length === 0
   }
 
-  const submit = async ({ name, interval, readArticlePages, enabled }: FormValues) => {
+  const submit = async ({ name, interval, readArticlePages, trending, enabled }: FormValues) => {
     setSaving(true)
     setError(null)
     try {
@@ -143,6 +145,7 @@ export function SourceForm({ source }: { source?: Source }) {
         fetchIntervalMinutes: interval === '' ? null : Number(interval),
         enabled,
         readArticlePages,
+        trending,
       }
       await (source
         ? updateSource(source.id, body)
@@ -274,6 +277,12 @@ export function SourceForm({ source }: { source?: Source }) {
           description='冒頭の文章か画像がないか、本文が短い新しい記事だけ、ページを1回読んで補います。'
           classNames={{ label: classes.choiceLabel }}
           {...form.getInputProps('readArticlePages', { type: 'checkbox' })}
+        />
+        <Checkbox
+          label='トレンドの情報源'
+          description='話題になってから記事が載るフィードなら入れます。公開から1日を過ぎた記事も、紙面に載ることがあります。'
+          classNames={{ label: classes.choiceLabel }}
+          {...form.getInputProps('trending', { type: 'checkbox' })}
         />
         <Checkbox
           label='有効にする'

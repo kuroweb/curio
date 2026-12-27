@@ -57,6 +57,7 @@ describe('SourceForm', () => {
       fetch_interval_minutes: 60,
       enabled: true,
       read_article_pages: true,
+      trending: false,
     })
     expect(push).toHaveBeenCalledWith('/source')
   })
@@ -95,6 +96,7 @@ describe('SourceForm', () => {
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: true,
+      trending: false,
     })
   })
 
@@ -117,6 +119,7 @@ describe('SourceForm', () => {
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: true,
+      trending: false,
     })
   })
 
@@ -231,6 +234,7 @@ describe('SourceEditor', () => {
       fetch_interval_minutes: 45,
       enabled: false,
       read_article_pages: true,
+      trending: false,
     }
     const fetchMock = stubFetch(Response.json(source), Response.json(source))
     render(<SourceEditor id={7} />)
@@ -240,6 +244,7 @@ describe('SourceEditor', () => {
     await userEvent.selectOptions(screen.getByLabelText('取得間隔'), '自動（投稿の頻度から決める）')
     await userEvent.click(screen.getByRole('checkbox', { name: /有効にする/ }))
     await userEvent.click(screen.getByRole('checkbox', { name: '記事のページも読む' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'トレンドの情報源' }))
     await userEvent.click(screen.getByRole('button', { name: '変更する' }))
 
     expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/source/sources/7')
@@ -249,6 +254,7 @@ describe('SourceEditor', () => {
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: false,
+      trending: true,
     })
     expect(push).toHaveBeenCalledWith('/source')
   })
@@ -265,6 +271,7 @@ describe('SourceEditor', () => {
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: false,
+      trending: false,
     }
     const fetchMock = stubFetch(Response.json(source), Response.json(source))
     render(<SourceEditor id={7} />)
@@ -281,6 +288,7 @@ describe('SourceEditor', () => {
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: false,
+      trending: false,
     })
   })
 
@@ -296,6 +304,7 @@ describe('SourceEditor', () => {
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: true,
+      trending: false,
     }
     const fetchMock = stubFetch(Response.json(source), Response.json(source))
     render(<SourceEditor id={7} />)
@@ -313,6 +322,7 @@ describe('SourceEditor', () => {
       fetch_interval_minutes: null,
       enabled: true,
       read_article_pages: true,
+      trending: false,
     })
   })
 

@@ -21,6 +21,7 @@ const SOURCE: Source = {
   fetch_interval_minutes: null,
   enabled: true,
   read_article_pages: true,
+  trending: false,
   fetching: false,
   next_fetch_at: '2026-01-02T00:00:00.000Z',
   last_succeeded_at: '2026-01-01T00:00:00.000Z',
