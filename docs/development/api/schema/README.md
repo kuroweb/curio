@@ -40,14 +40,20 @@
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/edition_recompositions
+**紙面の組み直しの状況**
+
+最近の組み直しと、今日の残りの回数を返す
+
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.EditionRecompositionList](#articleeditionrecompositionlist-schema)<br> |
+| 200 | 組み直しの状況 | **application/json**: [Article.EditionRecompositionList](#articleeditionrecompositionlist-schema)<br> |
 
 ### [POST] /api/v1/article/edition_recompositions
-紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す。400 は、組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき。409 は、同じ日付の要求が重なったとき
+**紙面の組み直し**
+
+紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す
 
 #### Request Body
 
@@ -59,9 +65,9 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 202 | The request has been accepted for processing, but processing has not yet completed. | **application/json**: [Article.EditionRecomposition](#articleeditionrecomposition-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 409 | The request conflicts with the current state of the server. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 202 | 受け付けた組み直し | **application/json**: [Article.EditionRecomposition](#articleeditionrecomposition-schema)<br> |
+| 400 | 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ日付の要求が重なったとき | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions
 #### Parameters
@@ -101,20 +107,22 @@
 | 404 | The server cannot find the requested resource. | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions/{issued_on}/candidates
-この日付の紙面を手動で組むときの候補。LLM は呼ばない。400 は、組めない日付のとき
+**紙面の候補の一覧**
+
+この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| issued_on | path |  | Yes | date |
+| issued_on | path | 紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる | Yes | date |
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | The request has succeeded. | **application/json**: [Article.EditionCandidateList](#articleeditioncandidatelist-schema)<br> |
-| 400 | The server could not understand the request due to invalid syntax. | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 候補の記事 | **application/json**: [Article.EditionCandidateList](#articleeditioncandidatelist-schema)<br> |
+| 400 | 組めない日付のとき | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive
 404 は、その日の紙面に話題がないか、深掘りがないとき
@@ -424,6 +432,8 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 
 #### Article.CreateEditionRecompositionRequest Schema
 
+組み直しの始め方
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる | Yes |
@@ -456,6 +466,8 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 
 #### Article.EditionCandidateList Schema
 
+手動で組むときの、紙面の候補
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | articles | [ [Article.Article](#articlearticle-schema) ] | LLM に渡す記事。posted_at の新しい順。60件まで | Yes |
@@ -478,9 +490,11 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 | issued_on | date | 組む紙面の日付。日本時間 | Yes |
 | status | [Article.EditionRecompositionStatus](#articleeditionrecompositionstatus-schema) |  | Yes |
 | error | string or null | 組めなかった理由。null は失敗していない | Yes |
-| created_at | dateTime |  | Yes |
+| created_at | dateTime | 組み直しを受け付けた日時 | Yes |
 
 #### Article.EditionRecompositionList Schema
+
+組み直しの状況と、今日の残りの回数
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |

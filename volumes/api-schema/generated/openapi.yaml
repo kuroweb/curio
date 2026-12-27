@@ -103,10 +103,12 @@ paths:
   /api/v1/article/edition_recompositions:
     get:
       operationId: EditionRecompositionOperations_index
+      summary: 紙面の組み直しの状況
+      description: 最近の組み直しと、今日の残りの回数を返す
       parameters: []
       responses:
         '200':
-          description: The request has succeeded.
+          description: 組み直しの状況
           content:
             application/json:
               schema:
@@ -115,23 +117,24 @@ paths:
         - Article
     post:
       operationId: EditionRecompositionOperations_create
-      description: 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す。400 は、組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき。409 は、同じ日付の要求が重なったとき
+      summary: 紙面の組み直し
+      description: 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す
       parameters: []
       responses:
         '202':
-          description: The request has been accepted for processing, but processing has not yet completed.
+          description: 受け付けた組み直し
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.EditionRecomposition'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '409':
-          description: The request conflicts with the current state of the server.
+          description: 同じ日付の要求が重なったとき
           content:
             application/json:
               schema:
@@ -212,23 +215,25 @@ paths:
   /api/v1/article/editions/{issued_on}/candidates:
     get:
       operationId: EditionCandidateOperations_index
-      description: この日付の紙面を手動で組むときの候補。LLM は呼ばない。400 は、組めない日付のとき
+      summary: 紙面の候補の一覧
+      description: この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない
       parameters:
         - name: issued_on
           in: path
           required: true
+          description: 紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
           schema:
             type: string
             format: date
       responses:
         '200':
-          description: The request has succeeded.
+          description: 候補の記事
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.EditionCandidateList'
         '400':
-          description: The server could not understand the request due to invalid syntax.
+          description: 組めない日付のとき
           content:
             application/json:
               schema:
@@ -795,6 +800,7 @@ components:
           type: string
           format: date
           description: 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
+      description: 組み直しの始め方
       additionalProperties: false
     Article.DeepDive:
       type: object
@@ -887,6 +893,7 @@ components:
           type: integer
           format: int32
           description: 候補が多すぎて、LLM に渡さない記事の件数
+      description: 手動で組むときの、紙面の候補
       additionalProperties: false
     Article.EditionList:
       type: object
@@ -929,6 +936,7 @@ components:
         created_at:
           type: string
           format: date-time
+          description: 組み直しを受け付けた日時
       description: 紙面の手動の組み直し
       additionalProperties: false
     Article.EditionRecompositionList:
@@ -946,6 +954,7 @@ components:
           type: integer
           format: int32
           description: 日本時間の今日、あと何回 LLM を呼べるか
+      description: 組み直しの状況と、今日の残りの回数
       additionalProperties: false
     Article.EditionRecompositionStatus:
       type: string

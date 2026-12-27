@@ -218,6 +218,7 @@ model EditionList {
   next_cursor: string | null;
 }
 
+@doc("手動で組むときの、紙面の候補")
 @extension("additionalProperties", false)
 model EditionCandidateList {
   @doc("LLM に渡す記事。posted_at の新しい順。60件まで")
@@ -248,9 +249,11 @@ model EditionRecomposition {
   @doc("組めなかった理由。null は失敗していない")
   error: string | null;
 
+  @doc("組み直しを受け付けた日時")
   created_at: offsetDateTime;
 }
 
+@doc("組み直しの状況と、今日の残りの回数")
 @extension("additionalProperties", false)
 model EditionRecompositionList {
   @doc("新しい順。10件まで")
@@ -260,6 +263,7 @@ model EditionRecompositionList {
   remaining_count: int32;
 }
 
+@doc("組み直しの始め方")
 @extension("additionalProperties", false)
 model CreateEditionRecompositionRequest {
   @doc("組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる")
@@ -374,27 +378,53 @@ interface DeepDiveOperations {
     | Common.NotFound;
 }
 
+@doc("組めない日付のとき")
+model UnavailableIssueDate {
+  ...Common.BadRequest;
+}
+
+@doc("組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき")
+model UnavailableRecomposition {
+  ...Common.BadRequest;
+}
+
+@doc("同じ日付の要求が重なったとき")
+model ConflictedRecomposition {
+  ...Common.Conflict;
+}
+
 @tag("Article")
 @route("/api/v1/article/editions/{issued_on}/candidates")
 interface EditionCandidateOperations {
-  @doc("この日付の紙面を手動で組むときの候補。LLM は呼ばない。400 は、組めない日付のとき")
+  @summary("紙面の候補の一覧")
+  @doc("この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない")
+  @returnsDoc("候補の記事")
   @get
-  index(@path issued_on: plainDate): EditionCandidateList | Common.BadRequest;
+  index(
+    @doc("紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる")
+    @path
+    issued_on: plainDate,
+  ): EditionCandidateList | UnavailableIssueDate;
 }
 
 @tag("Article")
 @route("/api/v1/article/edition_recompositions")
 interface EditionRecompositionOperations {
+  @summary("紙面の組み直しの状況")
+  @doc("最近の組み直しと、今日の残りの回数を返す")
+  @returnsDoc("組み直しの状況")
   @get
   index(): EditionRecompositionList;
 
-  @doc("紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す。400 は、組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき。409 は、同じ日付の要求が重なったとき")
+  @summary("紙面の組み直し")
+  @doc("紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す")
+  @returnsDoc("受け付けた組み直し")
   @post
   create(@body body: CreateEditionRecompositionRequest):
     | {
         @statusCode _: 202;
         @body body: EditionRecomposition;
       }
-    | Common.BadRequest
-    | Common.Conflict;
+    | UnavailableRecomposition
+    | ConflictedRecomposition;
 }

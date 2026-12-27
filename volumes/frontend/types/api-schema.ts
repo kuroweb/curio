@@ -44,9 +44,16 @@ export interface paths {
       path?: never
       cookie?: never
     }
+    /**
+     * 紙面の組み直しの状況
+     * @description 最近の組み直しと、今日の残りの回数を返す
+     */
     get: operations['EditionRecompositionOperations_index']
     put?: never
-    /** @description 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す。400 は、組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき。409 は、同じ日付の要求が重なったとき */
+    /**
+     * 紙面の組み直し
+     * @description 紙面があれば置き換え、なければ作る。非同期に組み、組めなければ元の紙面を残す
+     */
     post: operations['EditionRecompositionOperations_create']
     delete?: never
     options?: never
@@ -110,7 +117,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description この日付の紙面を手動で組むときの候補。LLM は呼ばない。400 は、組めない日付のとき */
+    /**
+     * 紙面の候補の一覧
+     * @description この日付の紙面を手動で組むときの候補を返す。LLM は呼ばない
+     */
     get: operations['EditionCandidateOperations_index']
     put?: never
     post?: never
@@ -393,6 +403,7 @@ export interface components {
       id: number
       name: string
     }
+    /** @description 組み直しの始め方 */
     'Article.CreateEditionRecompositionRequest': {
       /**
        * Format: date
@@ -436,6 +447,7 @@ export interface components {
       /** @description 載せた話題。一面（ない日もある）、主な話題、その他の話題の順で、その中では重要な順 */
       topics: components['schemas']['Article.EditionTopic'][]
     }
+    /** @description 手動で組むときの、紙面の候補 */
     'Article.EditionCandidateList': {
       /** @description LLM に渡す記事。posted_at の新しい順。60件まで */
       articles: components['schemas']['Article.Article'][]
@@ -463,9 +475,13 @@ export interface components {
       status: components['schemas']['Article.EditionRecompositionStatus']
       /** @description 組めなかった理由。null は失敗していない */
       error: string | null
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description 組み直しを受け付けた日時
+       */
       created_at: string
     }
+    /** @description 組み直しの状況と、今日の残りの回数 */
     'Article.EditionRecompositionList': {
       /** @description 新しい順。10件まで */
       recompositions: components['schemas']['Article.EditionRecomposition'][]
@@ -852,7 +868,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 組み直しの状況 */
       200: {
         headers: {
           [name: string]: unknown
@@ -876,7 +892,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description The request has been accepted for processing, but processing has not yet completed. */
+      /** @description 受け付けた組み直し */
       202: {
         headers: {
           [name: string]: unknown
@@ -885,7 +901,7 @@ export interface operations {
           'application/json': components['schemas']['Article.EditionRecomposition']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description 組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切ったとき */
       400: {
         headers: {
           [name: string]: unknown
@@ -894,7 +910,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description The request conflicts with the current state of the server. */
+      /** @description 同じ日付の要求が重なったとき */
       409: {
         headers: {
           [name: string]: unknown
@@ -993,13 +1009,14 @@ export interface operations {
       query?: never
       header?: never
       path: {
+        /** @description 紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる */
         issued_on: string
       }
       cookie?: never
     }
     requestBody?: never
     responses: {
-      /** @description The request has succeeded. */
+      /** @description 候補の記事 */
       200: {
         headers: {
           [name: string]: unknown
@@ -1008,7 +1025,7 @@ export interface operations {
           'application/json': components['schemas']['Article.EditionCandidateList']
         }
       }
-      /** @description The server could not understand the request due to invalid syntax. */
+      /** @description 組めない日付のとき */
       400: {
         headers: {
           [name: string]: unknown
