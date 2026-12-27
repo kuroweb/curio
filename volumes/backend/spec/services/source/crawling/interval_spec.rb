@@ -51,6 +51,12 @@ RSpec.describe Source::Crawling::Interval do
     expect(described_class.call(frequent)).to eq(1.hour)
   end
 
+  it "1秒未満の端数があっても、朝5時より前にしないこと" do
+    from = now - 2.hours + 0.123456r
+
+    expect(from + described_class.call(create_source(fetch_interval_minutes: 1440), from:)).to be >= now
+  end
+
   it "朝5時の直前でも、30分は空けること" do
     travel_to(now - 10.minutes)
 

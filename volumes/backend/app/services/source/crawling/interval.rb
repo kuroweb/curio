@@ -30,7 +30,7 @@ class Source
       def limit
         fetch_at = @from.in_time_zone(::Edition::TIME_ZONE).change(hour: HOUR_BEFORE_EDITION)
         fetch_at += 1.day if fetch_at <= @from
-        [fetch_at - @from, MIN].max
+        [(fetch_at - @from).ceil, MIN].max
       end
 
       def base
