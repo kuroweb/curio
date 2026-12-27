@@ -11,6 +11,13 @@ module Api
           end, next_cursor: page.next_cursor }
         end
 
+        def show
+          article = ::Article.preload(::Article::LISTED_ASSOCIATIONS).find(params.expect(:id))
+          content = article.content
+          body = { body: content&.displayed_body, body_truncated: content&.displayed_body_truncated? || false }
+          render json: article_json(article).merge(body)
+        end
+
         private
 
         def search_params

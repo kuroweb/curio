@@ -2,10 +2,14 @@ RSpec.describe Article::Crawling::PageBody do
   let(:sentence) { "この段落は、記事の本文として使えるだけの長さがあり、投稿者や日付だけの段落とは見分けられる。" }
 
   def extract(html)
+    parse(html).text
+  end
+
+  def parse(html)
     document = Source::Crawling::Crawler::Document.new(
       url: "https://example.com/a", headers: { "content-type" => "text/html; charset=utf-8" }, body: html.b
     )
-    Article::Crawling::PageParser.call(document).text
+    Article::Crawling::PageParser.call(document)
   end
 
   it "見出し、段落、箇条書き、コード、表を、ページの順のまま取り出すこと" do
@@ -102,5 +106,48 @@ RSpec.describe Article::Crawling::PageBody do
     text = extract("<table><tr><th></th><td><p>#{sentence}</p><ul><li>項目</li></ul></td></tr></table>")
 
     expect(text).to eq("#{sentence}\n- 項目")
+  end
+
+  describe "記事を読む画面に出すテキスト" do
+    it "短い段落、改行、箇条書きの入れ子と番号、コードと表の全体を残すこと" do
+      code = "puts 1\n" * 200
+      text = parse(<<~HTML).readable
+        <title>題名 - サイト</title><article><h1>題名</h1><p>著者</p><p>#{sentence}</p><p>次の例を見る</p><pre>#{code}</pre>
+        <ol start="2"><li>二<ul><li>中</li></ul></li><li>三</li></ol><p>一行目<br>二行目</p>
+        <table><tr><th>版</th><th>値</th></tr><tr><td colspan="2">a|b</td></tr></table><p>#{sentence}</p><p>タグ</p></article>
+      HTML
+
+      expect(text).to eq(<<~TEXT.chomp)
+        #{sentence}
+        次の例を見る
+        ```
+        #{code.strip}
+        ```
+        2. 二
+          - 中
+        3. 三
+        一行目
+        二行目
+        | 版 | 値 |
+        | --- | --- |
+        | a\\|b |  |
+        #{sentence}
+      TEXT
+    end
+
+    it "行をまたいで結合したセルがあっても、列をずらさないこと" do
+      table = "<tr><th rowspan='2'>a</th><td>b</td></tr><tr><td>c</td></tr>"
+
+      expect(parse("<main><table>#{table}</table></main>").readable).to eq("| a | b |\n|  | c |")
+    end
+
+    it "コードの中に ``` があれば、それより長い印で囲むこと" do
+      expect(parse("<main><pre>```\na\n```</pre></main>").readable).to eq("````\n```\na\n```\n````")
+    end
+
+    it "書き出しより前の短い段落は、文だけを残すこと" do
+      expect(parse("<main><p>12月1日</p><p>こんにちは。</p><p>#{sentence}</p></main>").readable)
+        .to eq("こんにちは。\n#{sentence}")
+    end
   end
 end

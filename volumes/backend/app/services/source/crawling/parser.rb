@@ -8,7 +8,7 @@ class Source
       TRACKING_PARAMETER = /\A(utm_\w+|fbclid|gclid)(=|\z)/i
       BLOCK_ELEMENTS = "p, br, div, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote".freeze
 
-      Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :image_url, :published_at)
+      Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :readable_body, :image_url, :published_at)
 
       def self.for(fetch_method)
         { "rss" => RssParser, "hacker_news" => HackerNewsParser }.fetch(fetch_method)

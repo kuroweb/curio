@@ -18,7 +18,7 @@ RSpec.describe Source::Crawling::HackerNewsParser do
     hit = hacker_news_hit(1, story_text: "I&#x27;m here.<p>Hello").except(:url)
 
     expect(parse(hacker_news(hit)).sole).to have_attributes(url: "https://news.ycombinator.com/item?id=1",
-                                                            body: "I'm here. Hello")
+                                                            body: "I'm here. Hello", readable_body: "I'm here.\nHello")
   end
 
   it "http と https 以外のリンクは、投稿のページに置き換えること" do

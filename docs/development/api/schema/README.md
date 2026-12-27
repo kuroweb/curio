@@ -44,6 +44,22 @@
 | 200 | 幅352、高さ198ピクセルの WebP の画像 | **image/webp**: binary<br> |
 | 404 | 記事がないか、記事の thumbnail_url が null | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/articles/{id}
+記事1件を、本文つきで返す。既読にはしない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| id | path | 読む記事の ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 本文つきの記事 | **application/json**: [Article.ArticleDetail](#articlearticledetail-schema)<br> |
+| 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/edition_recompositions
 最近の組み直しと、今日の残りの回数を返す
 
@@ -409,6 +425,28 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
+
+#### Article.ArticleDetail Schema
+
+本文つきの記事
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long | 記事の ID。既読、「あとで読む」、サムネイルの API に渡す | Yes |
+| title | string | 元の題名。最後に取得したときのもの | Yes |
+| url | string or null | 元のページの URL。null は URL のない記事 | Yes |
+| excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
+| digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
+| kind | [Article.ArticleKind](#articlearticlekind-schema) or null | LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
+| thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
+| published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
+| posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
+| read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
+| saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
+| sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
+| body | string or null | 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表に Markdown の印を付け、コード以外は1行に1つずつ書く。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられない | Yes |
+| body_truncated | boolean | 本文が長く、20,000文字で切ったか | Yes |
 
 #### Article.ArticleDifference Schema
 

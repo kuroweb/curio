@@ -99,6 +99,18 @@ model Article {
   sources: ArticleSource[];
 }
 
+@doc("本文つきの記事")
+@extension("additionalProperties", false)
+model ArticleDetail {
+  ...Article;
+
+  @doc("記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表に Markdown の印を付け、コード以外は1行に1つずつ書く。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられない")
+  body: string | null;
+
+  @doc("本文が長く、20,000文字で切ったか")
+  body_truncated: boolean;
+}
+
 @doc("条件に合う記事の、1回分")
 @extension("additionalProperties", false)
 model ArticleList {
@@ -333,6 +345,15 @@ interface ArticleOperations {
   ):
     | ArticleList
     | Common.BadRequest<"query が100文字を超えるか、ほかの条件か cursor の値が正しくない">;
+
+  @doc("記事1件を、本文つきで返す。既読にはしない")
+  @returnsDoc("本文つきの記事")
+  @get
+  show(
+    @doc("読む記事の ID")
+    @path
+    id: int64,
+  ): ArticleDetail | Common.NotFound<"記事がない">;
 }
 
 @tag("Article")

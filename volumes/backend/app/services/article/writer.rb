@@ -42,12 +42,14 @@ class Article
       published_at = article.entries.minimum(:published_at) || article.published_at
       article.update!(title: item.title, published_at:)
       Preview::Writer.call(article, body: item.body, image_url: item.image_url)
-      save_content(article, item.body) if item.body
+      save_content(article, item) if item.body
       SearchText::Writer.call(article)
     end
 
-    def save_content(article, body)
-      ArticleContent.upsert({ article_id: article.id, body: }, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 別の情報源と同時に保存しても1行にする
+    def save_content(article, item)
+      attributes = { article_id: article.id, body: item.body,
+                     readable_body: item.readable_body&.first(ArticleContent::MAX_READABLE_LENGTH) }
+      ArticleContent.upsert(attributes, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 別の情報源と同時に保存しても1行にする
     end
   end
 end

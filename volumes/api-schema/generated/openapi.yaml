@@ -107,6 +107,33 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
+  /api/v1/article/articles/{id}:
+    get:
+      operationId: ArticleOperations_show
+      description: 記事1件を、本文つきで返す。既読にはしない
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 読む記事の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 本文つきの記事
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ArticleDetail'
+        '404':
+          description: 記事がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
   /api/v1/article/edition_recompositions:
     get:
       operationId: EditionRecompositionOperations_index
@@ -745,6 +772,89 @@ components:
             $ref: '#/components/schemas/Article.ArticleSource'
           description: この記事を載せた情報源。先に載せた順
       description: 同じ URL の掲載を1つに束ねた記事
+      additionalProperties: false
+    Article.ArticleDetail:
+      type: object
+      required:
+        - id
+        - title
+        - url
+        - excerpt
+        - digest
+        - kind
+        - fields
+        - thumbnail_url
+        - published_at
+        - posted_at
+        - read
+        - saved
+        - sources
+        - body
+        - body_truncated
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 記事の ID。既読、「あとで読む」、サムネイルの API に渡す
+        title:
+          type: string
+          description: 元の題名。最後に取得したときのもの
+        url:
+          type: string
+          nullable: true
+          description: 元のページの URL。null は URL のない記事
+        excerpt:
+          type: string
+          nullable: true
+          description: 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない
+        digest:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Article.ArticleDigest'
+          nullable: true
+          description: LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/Article.ArticleKind'
+          nullable: true
+          description: LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Field'
+          description: LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない
+        thumbnail_url:
+          type: string
+          nullable: true
+          description: サムネイルのパス。null は画像がない
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 相手サイトが示した公開日時。間違っていることもある。null は不明
+        posted_at:
+          type: string
+          format: date-time
+          description: 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
+        read:
+          type: boolean
+          description: 最後の反応が opened か read か。反応がなければ false
+        saved:
+          type: boolean
+          description: 「あとで読む」に取っておいているか。既読とは関係しない
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleSource'
+          description: この記事を載せた情報源。先に載せた順
+        body:
+          type: string
+          nullable: true
+          description: 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、長いほう。見出し、箇条書き、コード、表に Markdown の印を付け、コード以外は1行に1つずつ書く。20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられない
+        body_truncated:
+          type: boolean
+          description: 本文が長く、20,000文字で切ったか
+      description: 本文つきの記事
       additionalProperties: false
     Article.ArticleDifference:
       type: object

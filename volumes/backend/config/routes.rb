@@ -6,7 +6,7 @@ Rails.application.routes.draw do
       resource :status, only: :show, controller: "status"
 
       namespace :article do
-        resources(:articles, only: :index) { resource :thumbnail, only: :show }
+        resources(:articles, only: %i[index show]) { resource :thumbnail, only: :show }
         resources :fields, only: :index
         resources :saved_articles, only: %i[index update destroy], param: :article_id
         get "editions/latest", to: "editions#latest"

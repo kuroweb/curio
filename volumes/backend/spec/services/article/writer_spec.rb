@@ -5,7 +5,7 @@ RSpec.describe Article::Writer do
   def item(attributes = {})
     Source::Crawling::Parser::Item.new(
       identifier: "guid:1", url: "https://example.com/1?utm_source=a", normalized_url: "https://example.com/1",
-      title: "題名", body: "本文", image_url: nil, published_at: nil, **attributes
+      title: "題名", body: "本文", readable_body: nil, image_url: nil, published_at: nil, **attributes
     )
   end
 
@@ -61,6 +61,14 @@ RSpec.describe Article::Writer do
     described_class.call(source, [item(body: "新しい本文")], seen_at:)
 
     expect(ArticleContent.sole).to have_attributes(body: "新しい本文", page_body: "ページの本文")
+  end
+
+  it "画面に出す本文を20,000文字まで残し、本文が短くなったら消すこと" do
+    described_class.call(source, [item(readable_body: "あ" * 20_001)], seen_at:)
+    expect(ArticleContent.sole.readable_body).to eq("あ" * 20_000)
+
+    described_class.call(source, [item], seen_at:)
+    expect(ArticleContent.sole.readable_body).to be_nil
   end
 
   it "同じ GUID の記事の URL が変わっても、新しい記事を作らないこと" do
