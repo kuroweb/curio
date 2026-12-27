@@ -17,7 +17,8 @@ class Source
 
       def urls_by_ancestor(links)
         links.each_with_object({}) do |(link, url), urls|
-          link.ancestors.each { |ancestor| (urls[ancestor] ||= Set.new) << normalize_url(url) }
+          normalized_url = normalize_url(url)
+          link.ancestors.each { |ancestor| (urls[ancestor.pointer_id] ||= Set.new) << normalized_url }
         end
       end
 
@@ -39,7 +40,7 @@ class Source
 
       # ほかの記事へのリンクを含まない範囲で、リンクにいちばん近い日付を使う。
       def published_at(link)
-        ancestors = link.ancestors.take_while { |node| @urls[node]&.one? && !node.matches?("main, body") }
+        ancestors = link.ancestors.take_while { |node| @urls[node.pointer_id]&.one? && %w[main body].exclude?(node.name) }
         [link, *ancestors].lazy.filter_map { |node| date_in(node) }.first
       end
 
