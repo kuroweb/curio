@@ -22,12 +22,21 @@ RSpec.describe Article::DigestBatch::Output do
     expect(result.rejected_ids).to eq([])
   end
 
-  it "要点がなくても、訳した題名は残すこと。題名だけを渡した記事では、要点を捨てること" do
-    title_only = create_article(title: "Title Only")
-    digests = [digest(ids[0], title: "訳した題名", summary: nil), digest(title_only.id, title: "題名だけ")]
-    result = described_class.new({ digests: }, articles: [articles[0], title_only])
+  it "要点がなくても、訳した題名は残すこと" do
+    item = output(digest(ids[0], title: "訳した題名", summary: nil)).items.sole
 
-    expect(result.items.map { |item| [item.title, item.summary] }).to eq([["訳した題名", nil], ["題名だけ", nil]])
+    expect(item).to have_attributes(title: "訳した題名", summary: nil)
+  end
+
+  it "題名だけを渡した記事では、使えない要点でも要点だけを捨て、訳した題名は残すこと" do
+    article = create_article(title: "Title Only")
+
+    ["記事の要点", "In English", "あ" * 161].each do |summary|
+      digests = [digest(article.id, title: "題名だけ", summary:)]
+
+      expect(described_class.new({ digests: }, articles: [article]).items.sole)
+        .to have_attributes(title: "題名だけ", summary: nil)
+    end
   end
 
   it "元の題名と同じ題名は、訳していないものとすること" do
