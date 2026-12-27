@@ -5,8 +5,9 @@ class Article
       MIN_PARAGRAPH_LENGTH = 40
       IMAGES = 'meta[property="og:image"], meta[name="og:image"], meta[name="twitter:image"]'.freeze
       BODIES = ["article", "main, [role=main]", "body"].freeze
+      FIGURE = "figure:not(:has(pre)):not(:has(table))".freeze
       NOT_BODY = "nav, header, footer, aside, form, button, script, style, template, noscript, #comments, " \
-                 "section[class*=comments], figcaption, figure:not(:has(pre)):not(:has(table))".freeze
+                 "section[class*=comments], figcaption, #{FIGURE}".freeze
       URL_ONLY = %r{\Ahttps?://\S+\z}
 
       Page = Data.define(:text, :readable, :lead, :image_url, :image_error, :published_at) do
@@ -70,7 +71,13 @@ class Article
         []
       end
 
+      def unwrap_figures(html)
+        html.css(FIGURE).reverse_each { |figure| figure.replace(figure.css("img")) if figure.at_css("img") }
+      end
+
       def prepare(html)
+        BodyImages.call(html, base: @document.url)
+        unwrap_figures(html)
         html.css(NOT_BODY).remove
         outermost(html.css("article")).each { |article| remove_nested_articles(article) }
         html.css("br, div, p").each { |node| node.add_next_sibling(Nokogiri::XML::Text.new("\n", html)) }
@@ -104,8 +111,10 @@ class Article
 
       # 画面では、題名を本文の外に出す。
       def without_title(readable, html)
-        title = readable[/\A# (.+)\n/, 1]
-        title && html.at_css("title")&.text.to_s.squish.include?(title) ? readable.lines.drop(1).join : readable
+        images, title = readable.match(/\A((?:(?:!\[|: ).*\n)*)# (.+)\n/)&.captures
+        return readable unless title && html.at_css("title")&.text.to_s.squish.include?(title)
+
+        readable.delete_prefix("#{images}# #{title}\n").prepend(images)
       end
 
       def outermost(bodies)

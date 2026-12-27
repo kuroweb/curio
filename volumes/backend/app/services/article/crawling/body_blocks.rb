@@ -1,6 +1,6 @@
 class Article
   module Crawling
-    # 本文の HTML を、見出し、段落、箇条書き、コード、表に、並びの順のまま分ける。
+    # 本文の HTML を、見出し、段落、箇条書き、コード、表、画像に、並びの順のまま分ける。
     class BodyBlocks
       HEADINGS = %w[h1 h2 h3 h4 h5 h6].freeze
       ITEMS = %w[li dt dd].freeze
@@ -15,9 +15,13 @@ class Article
           HEADINGS.index(node.name)
         end
 
-        # 投稿者や日付だけの段落と、URL だけの段落は、LLM に渡さない。
+        def image?
+          node.name == "img"
+        end
+
+        # 投稿者や日付だけの段落と、URL だけの段落と、画像は、LLM に渡さない。
         def material?
-          node.name != "p" || PageParser.paragraph(node).present?
+          !image? && (node.name != "p" || PageParser.paragraph(node).present?)
         end
 
         def readable
@@ -35,18 +39,29 @@ class Article
         @link_blocks = link_blocks
       end
 
+      # 同じページで繰り返す画像は、投稿者の写真や飾りのことが多い。
       def call
         @parents.flat_map { |parent| blocks(parent) }
+                .uniq { |block| block.image? ? block.node["src"] : block.node.pointer_id }
       end
 
       private
 
       def blocks(parent, in_item: false)
-        parent.element_children.reject { |node| skipped?(node, in_item) }.flat_map do |node|
+        parent.element_children.flat_map do |node|
+          next images(node) if node.name == "img" || skipped?(node, in_item)
+
           text = block_text(node)
-          nested = nested?(node) ? blocks(node, in_item: in_item || ITEMS.include?(node.name)) : []
+          nested = nested?(node) ? blocks(node, in_item: in_item || ITEMS.include?(node.name)) : images(node)
           text ? [Block.new(node:, text:), *nested] : nested
         end
+      end
+
+      # 文章と一緒にリンクで包まれた画像は、別の記事への案内に付いている。
+      def images(node)
+        return [] if %w[pre table].include?(node.name) || (node.name == "a" && node.text.present?)
+
+        node.xpath("descendant-or-self::img").map { |image| Block.new(node: image, text: image["alt"].to_s.squish) }
       end
 
       # 項目の中の見出しと段落は、項目の文に入っている。

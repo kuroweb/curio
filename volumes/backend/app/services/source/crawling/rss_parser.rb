@@ -26,13 +26,13 @@ class Source
 
         normalized_url = normalize_url(url)
         identifier = identifier(entry.entry_id.presence, normalized_url, title, body)
-        Item.new(identifier:, url:, normalized_url:, title:, body:, readable_body: readable_body(html, body),
+        Item.new(identifier:, url:, normalized_url:, title:, body:, readable_body: readable_body(html, body, url),
                  image_url: image_url(entry), published_at: published_at(entry))
       end
 
       # 短いものは要約のことが多く、本文と見分けられない。
-      def readable_body(html, body)
-        FeedBody.call(html) if body && body.length >= ArticlePreview::MIN_BODY_LENGTH
+      def readable_body(html, body, url)
+        FeedBody.call(html, base: url || @document.url) if body && body.length >= ArticlePreview::MIN_BODY_LENGTH
       end
 
       def entry_url(entry)

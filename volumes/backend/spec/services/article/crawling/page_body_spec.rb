@@ -156,5 +156,28 @@ RSpec.describe Article::Crawling::PageBody do
       expect(parse("<main><p>12月1日</p><p>こんにちは。</p><p>#{sentence}</p></main>").readable)
         .to eq("こんにちは。\n#{sentence}")
     end
+
+    it "本文の画像を元の位置に残し、LLM に渡すテキストには入れないこと" do
+      figure = "<figure><img src='/a.png' alt='図'><figcaption>説明。#{sentence}</figcaption></figure>"
+      page = parse("<title>題名</title><main><img src='/top.png'><h1>題名</h1><p>#{sentence}</p>#{figure}" \
+                   "<p>#{sentence}</p></main>")
+
+      expect(page.text).to eq("# 題名\n#{sentence}\n#{sentence}")
+      expect(page.readable).to eq(<<~TEXT.chomp)
+        ![](https://example.com/top.png)
+        #{sentence}
+        ![図](https://example.com/a.png)
+        : 説明。#{sentence}
+        #{sentence}
+      TEXT
+    end
+
+    it "本文の前後から離れた画像と、別の記事への案内に付いた画像を除くこと" do
+      card = "<a href='/2'><img src='/card.png'><h3>別の記事</h3></a>"
+      html = "<main><img src='/logo.png'><p>著者</p><p>#{sentence}</p>#{card}" \
+             "<p>#{sentence}</p><img src='/last.png'><p>タグ</p><img src='/ad.png'></main>"
+
+      expect(parse(html).readable).to eq("#{sentence}\n#{sentence}\n![](https://example.com/last.png)")
+    end
   end
 end

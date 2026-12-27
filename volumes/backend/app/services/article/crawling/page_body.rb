@@ -46,9 +46,19 @@ class Article
       # 書き出しより前と、最後の段落より後ろの短い段落は、投稿者、日付、タグのことが多いので、文だけを残す。
       def readable(blocks)
         inside = blocks.each_index.select { |index| blocks[index].material? && !blocks[index].heading_level }
-        blocks.select.with_index do |block, index|
-          block.material? || index.between?(inside.first, inside.last) || block.text.match?(SENTENCE_END)
-        end
+        range = with_images(blocks, inside.first, inside.last)
+        blocks.select.with_index { |block, index| range.cover?(index) || sentence?(block) }
+      end
+
+      def sentence?(block)
+        block.material? || (!block.image? && block.text.match?(SENTENCE_END))
+      end
+
+      # 書き出しと、その上の見出しのすぐ前の画像と、最後の段落のすぐ後ろの画像は、本文に入れる。
+      def with_images(blocks, first, last)
+        first -= 1 while first.positive? && (blocks[first - 1].image? || blocks[first - 1].heading_level)
+        last += 1 while blocks[last + 1]&.image?
+        first..last
       end
 
       # 本文の大半が入った要素より後ろには、コメントや関連記事が並ぶ。前には、書き出しだけを分けたページがあるので残す。
