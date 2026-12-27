@@ -32,6 +32,12 @@ RSpec.describe Article::Crawling::PageParser do
     expect(page).to have_attributes(text: "# 題名\n#{sentence}", lead: sentence)
   end
 
+  it "article に段落がなければ、項目があっても、段落のある main から読み取ること" do
+    page = parse("<main><p>#{sentence}</p><p>#{sentence}</p><article><ul><li>分類</li></ul></article></main>")
+
+    expect(page.text).to start_with("#{sentence}\n#{sentence}")
+  end
+
   it "本文の段落も画像もなければ、どちらも nil にすること" do
     expect(parse("<p>短い</p>")).to have_attributes(text: nil, lead: nil, image_url: nil)
   end

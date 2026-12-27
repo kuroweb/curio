@@ -68,8 +68,10 @@ class Article
         bodies.css("p").filter_map { |node| self.class.paragraph(node) }
       end
 
+      # 段落のない article は、本文の外のカードのことがあるので、段落のあるほうを先に選ぶ。
       def text(html)
-        BODIES.lazy.filter_map { |body| PageBody.call(outermost(html.css(body))) }.first
+        candidates = BODIES.map { |body| html.css(body) }.partition { |bodies| paragraphs(bodies).any? }
+        candidates.flatten(1).lazy.filter_map { |bodies| PageBody.call(outermost(bodies)) }.first
       end
 
       def outermost(bodies)
