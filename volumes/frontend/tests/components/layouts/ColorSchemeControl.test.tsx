@@ -46,13 +46,16 @@ describe('ColorSchemeControl', () => {
     localStorage.setItem(STORAGE_KEY, 'light')
     render(<ColorSchemeControl />, { wrapper: ThemeProvider })
 
+    // jsdom には座標がなく、Tooltip は対象が隠れているとみなされて display: none になる。
+    const findTooltip = (name: string) => screen.findByText(name, { selector: '[role=tooltip]' })
+
     await userEvent.tab()
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('ライト')
+    expect(await findTooltip('ライト')).toBeInTheDocument()
     await userEvent.keyboard('{ArrowRight}')
 
     expect(screen.getByRole('radio', { name: 'ダーク' })).toBeChecked()
     expect(localStorage.getItem(STORAGE_KEY)).toBe('dark')
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('ダーク')
+    expect(await findTooltip('ダーク')).toBeInTheDocument()
   })
 
   it('hydration の前の HTML では、どれも選んだ状態にしないこと', () => {
