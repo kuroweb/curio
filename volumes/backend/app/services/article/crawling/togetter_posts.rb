@@ -12,7 +12,7 @@ class Article
         return if html.css(POSTS).empty?
 
         url = InlineHtml.url(html.at_css(NEXT)&.[]("href"), base:)
-        return if url.nil? || URI(url).host != URI(base).host
+        return if url.nil? || Addressable::URI.parse(url).host != Addressable::URI.parse(base).host
 
         # 前のページを指していると、読み終わらなくなる。
         url if later?(url, than: base) && page_number(url) <= MAX_PAGES

@@ -34,6 +34,7 @@ RSpec.describe Article::Crawling::TogetterPosts do
 
   it "続きのページの URL を、同じサイトの5ページ目までに限って返すこと" do
     expect(next_url(html)).to eq("https://togetter.com/li/1?page=2")
+    expect(next_url(html.sub("page=2", "page=2&q=あ"))).to eq("https://togetter.com/li/1?page=2&q=あ")
     expect(next_url(html.sub("page=2", "page=6"))).to be_nil
     expect(next_url(html, base: "https://example.com/")).to be_nil
     expect(next_url(html, base: "https://togetter.com/li/1?page=2")).to be_nil
