@@ -29,7 +29,8 @@ class Source
       # 最初の段落には <p> が付かない。
       def story_bodies(hit)
         html = hit["story_text"].to_s
-        { body: text(html.gsub("<p>", "<br>")).presence, readable_body: FeedBody.call(html, base: ITEM_URL) }
+        { body: text(html.gsub("<p>", "<br>")).presence, readable_body: FeedBody.call(html, base: ITEM_URL),
+          body_html: Article::Crawling::BodyHtml.parse(html, base: ITEM_URL) }
       end
     end
   end

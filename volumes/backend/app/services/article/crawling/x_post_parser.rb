@@ -20,7 +20,7 @@ class Article
         embed = JSON.parse(@document.body.dup.force_encoding(Encoding::UTF_8).scrub)
         author, html = embed.fetch_values("author_name", "html")
         text = text(author, html)
-        PageParser::Page.new(text:, lead: text, image_url: nil)
+        PageParser::Page.new(text:, html: BodyHtml.parse(html, base: ENDPOINT), lead: text, image_url: nil)
       rescue JSON::ParserError, KeyError, NoMethodError, TypeError, ArgumentError
         raise Source::Crawling::Error, "X のポストとして読み取れませんでした"
       end

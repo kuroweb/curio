@@ -24,7 +24,7 @@ class Article
         return if blocks.select(&:material?).all?(&:heading_level)
 
         text = join(blocks.select(&:material?)) { |block| material(block) }
-        { text:, readable: join(readable(blocks), &:readable) }
+        { text:, readable: join(readable(blocks), &:readable), nodes: body_blocks(blocks).map(&:node) }
       end
 
       private
@@ -45,9 +45,17 @@ class Article
 
       # 書き出しより前と、最後の段落より後ろの短い段落は、投稿者、日付、タグのことが多いので、文だけを残す。
       def readable(blocks)
-        inside = blocks.each_index.select { |index| blocks[index].material? && !blocks[index].heading_level }
-        range = with_images(blocks, inside.first, inside.last)
+        range = body_range(blocks)
         blocks.select.with_index { |block, index| range.cover?(index) || sentence?(block) }
+      end
+
+      def body_blocks(blocks)
+        blocks[body_range(blocks)]
+      end
+
+      def body_range(blocks)
+        inside = blocks.each_index.select { |index| blocks[index].material? && !blocks[index].heading_level }
+        with_images(blocks, inside.first, inside.last)
       end
 
       def sentence?(block)

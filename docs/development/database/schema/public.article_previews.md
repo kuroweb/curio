@@ -18,6 +18,7 @@
 | last_error | text |  | true |  | 最後に記事のページか画像を取れなかった理由。NULL は失敗していない |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
+| next_page_url | text |  | true |  | まだ読んでいない、記事の続きのページの URL。NULL は続きがない |
 
 ## Constraints
 
