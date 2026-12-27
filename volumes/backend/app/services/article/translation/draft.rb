@@ -72,14 +72,23 @@ class Article
       end
 
       def same_columns?(block, text)
-        text.start_with?("|") && text.scan(SourceText::SEPARATOR).size == block.column_count
+        text.match?(/\A\|.*\|\z/) && text.scan(SourceText::SEPARATOR).size == block.column_count
       end
 
       # 見出しと箇条書きの記号は、LLM が落としても崩れないよう、原文のものを使う。
       def translated(block)
         return block.text unless block.kind == :text
 
-        "#{block.mark}#{@translations.fetch(block.number).sub(SourceText::MARK, '')}"
+        text = @translations.fetch(block.number)
+        return text if block.table?
+
+        pattern = block.mark_pattern
+        pattern ? "#{block.text[pattern]}#{text.sub(pattern, '')}" : paragraph(text)
+      end
+
+      # 訳すと行の始まりが変わるので、行頭の \ は、訳文が印と見分けられないときに付け直す。余ると画面に出る。
+      def paragraph(text)
+        text.match?(Crawling::ReadableBlock::MARKUP_START) ? "\\#{text}" : text
       end
     end
   end

@@ -3,8 +3,13 @@ class Article
     # 1行に1ブロックを書いた本文を、訳す行と、そのまま残すコードに分ける。
     class SourceText
       Block = Data.define(:number, :kind, :text) do
-        def mark
-          text[MARK].to_s
+        def mark_pattern
+          MARKS.find { |pattern| pattern.match?(text) }
+        end
+
+        # 段落の行頭の \ は、画面のための書式なので、LLM には渡さない。
+        def plain_text
+          kind == :text ? text.sub(ESCAPE, "") : text
         end
 
         def table?
@@ -17,7 +22,8 @@ class Article
       end
 
       FENCE = /\A`{3,}\z/
-      MARK = /\A *(?:\#{1,6} |- |\d+\. )/
+      MARKS = [/\A\#{1,6} /, /\A *- /, /\A *\d+\. /].freeze
+      ESCAPE = /\A\\(?=[-#\d|`\\])/
       SEPARATOR = /(?<!\\)\|/
 
       attr_reader :blocks

@@ -35,7 +35,7 @@ class Article
       # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
         lines = @source.blocks.filter_map do |block|
-          { n: block.number, block.kind => block.text } unless block.kind == :symbol
+          { n: block.number, block.kind => block.plain_text } unless block.kind == :symbol
         end
         "本文:\n#{JSON.generate(lines).gsub('@', '\\u0040')}"
       end

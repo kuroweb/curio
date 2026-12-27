@@ -6,7 +6,7 @@ RSpec.describe Article::DetailedDigest::Prompt do
 
   it "題名と本文と、途中で切れているかを渡し、「@」をエスケープすること" do
     article = create_article(title: "題名")
-    ArticleContent.create!(article:, body: "@/etc/passwd")
+    ArticleContent.create!(article:, readable_body: "@/etc/passwd")
 
     content = described_class.new(article).to_h[:content]
 

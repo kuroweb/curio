@@ -28,6 +28,19 @@ RSpec.describe Article::Translation::Draft do
       .to include("## 使い方\n").and(include("\n- https"))
   end
 
+  it "番号で始まる見出しで、LLM が見出しの記号を落としても、番号を残すこと" do
+    source = Article::Translation::SourceText.new("## 1. Usage")
+
+    expect(described_class.new("[1] 1. 使い方", source:).to_h[:body]).to eq("## 1. 使い方")
+  end
+
+  it "段落の訳が見出しや箇条書きの印と同じ文字で始まるときだけ、行頭に \\ を付けること" do
+    source = Article::Translation::SourceText.new("\\1. January\n\\2. February\n\\# of users\nIn 2026. Yes")
+    output = "[1] 1. 一月\n[2] 2. 二月\n[3] 利用者の数\n[4] 2026. そうだ"
+
+    expect(described_class.new(output, source:).to_h[:body]).to eq("\\1. 一月\n\\2. 二月\n利用者の数\n\\2026. そうだ")
+  end
+
   it "文字の向きを変える文字と制御文字を除くこと" do
     expect(translate("[1] ## 使\u202Eい方\u0007", *lines[1..])).to start_with("## 使い方\n")
   end
