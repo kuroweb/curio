@@ -25,9 +25,13 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
                                               next_fetch_at: now)
 
     open_sites
-    2.times { described_class.perform_now(preview.id) && open_sites }
+    2.times do
+      described_class.perform_now(preview.id)
+      open_sites
+    end
     expect(preview.reload).to have_attributes(next_fetch_at: nil, last_error: nil)
     expect(ArticleThumbnail.sole.article).to eq(article)
+    expect(ArticleSearchText.containing([Article::SearchText::Normalizer.call("本文")])).to exist
     expect(a_request(:get, article.url)).to have_been_made.once
   end
 
@@ -109,5 +113,85 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
 
     expect { described_class.perform_now(preview.id) }.not_to raise_error
     expect([Article, ArticlePreview, ArticleThumbnail].map(&:count)).to all(eq(0))
+  end
+
+  describe "ログ", :json_log do
+    def capture_log
+      capture_json_log { described_class.perform_now(preview.id) }
+    end
+
+    it "記事のページを取れなければ、理由を warn で1行だけ出すこと" do
+      stub_page(status: 404)
+
+      lines = capture_log
+
+      expect(lines.pluck(:level)).to eq(%w[warn info])
+      expect(lines.first).to include(
+        job: described_class.name,
+        msg: "記事のページを読めませんでした（article_id: #{article.id}）: 相手サイトがエラーを返しました（HTTP 404）"
+      )
+    end
+
+    it "最後の回で記事のページをあきらめても、理由を warn で1行だけ出すこと" do
+      preview.update!(attempt_count: 2, next_fetch_at: nil)
+      stub_page(status: 403)
+
+      expect(capture_log.pluck(:level, :msg)).to match([["warn", /\A記事のページを読めませんでした.*HTTP 403/], ["info", /succeeded/]])
+    end
+
+    it "画像を取れないか使えなければ、理由を warn で1行だけ出すこと" do
+      preview.update!(excerpt: "冒頭", image_url:)
+      stub_request(:get, image_url).to_return({ status: 500 }, { body: "<svg/>" })
+
+      [/HTTP 500/, /対応していない形式の画像です/].each do |reason|
+        lines = capture_log
+        open_sites
+
+        expect(lines.pluck(:level)).to eq(%w[warn info])
+        expect(lines.first[:msg]).to start_with("サムネイルを作れませんでした（article_id: #{article.id}）").and match(reason)
+      end
+    end
+
+    it "取れたとき、画像の指定がないとき、相手サイトを待つときは、失敗として出さないこと" do
+      stub_page(body: "<article><p>#{'本文' * 30}</p></article>", headers: { "Content-Type" => "text/html" })
+
+      expect(capture_log.pluck(:level)).to eq(%w[info])
+      expect(preview.reload).to have_attributes(page_read_at: now, image_url: nil)
+
+      preview.update!(page_read_at: nil, excerpt: nil)
+      expect(capture_log.pluck(:level)).to eq(%w[info])
+      expect(a_request(:get, article.url)).to have_been_made.once
+    end
+
+    # WebMock を外し、手元のプロキシに実際に接続して、本物の例外の文言で確かめる。
+    context "プロキシで失敗したとき" do
+      before { WebMock.allow_net_connect! }
+
+      after { WebMock.disable_net_connect! }
+
+      {
+        "接続できない" => [nil, "プロキシに接続できませんでした"],
+        "認証に失敗する" => ["407 Proxy Authentication Required", "プロキシの認証に失敗しました"],
+        "中継を断る" => ["403 Forbidden", "プロキシが中継を断りました（HTTP 403）"],
+        "相手サイトにつながらない" => ["502 Bad Gateway", "相手サイトに接続できませんでした（プロキシの応答: HTTP 502）"]
+      }.each do |situation, (status, reason)|
+        it "#{situation}場合も、理由だけを出し、接続情報を出さないこと" do
+          proxy = FakeProxy.new("HTTP/1.1 #{status}\r\nX-Detail: proxy-user:proxy-pass\r\nContent-Length: 0\r\n\r\n")
+          proxy.stop unless status
+          stub_proxies(proxy.endpoint)
+
+          lines = [{}, { excerpt: "冒頭", image_url: }].flat_map do |attributes|
+            preview.update!(attributes)
+            capture_log.tap { open_sites }
+          end
+
+          expect(lines.pluck(:level)).to eq(%w[warn info warn info])
+          expect(lines.pluck(:msg).values_at(0, 2)).to all(end_with("）: #{reason}"))
+          expect(lines.to_json).not_to match(/proxy-user|proxy-pass|127\.0\.0\.1|#{proxy.endpoint.port}/)
+        ensure
+          proxy&.stop
+        end
+      end
+    end
   end
 end

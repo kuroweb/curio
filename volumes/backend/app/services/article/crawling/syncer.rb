@@ -14,15 +14,11 @@ class Article
 
       # 記事のページと画像は、相手サイトへの間隔を空けるため、別のジョブで取る。
       def call
-        return read_page if @preview.page_needed?
-
-        fetch_thumbnail if @preview.image_url
-      rescue Thumbnail::Converter::Error => e
-        save(next_fetch_at: nil, last_error: e.message)
-      rescue Source::Crawling::ProxyError => e
-        postpone(Source::Crawling::Syncer::PROXY_RETRY_INTERVAL.from_now, last_error: e.message)
-      rescue Source::Crawling::Error => e
-        fail_with(e.message)
+        failure = @preview.page_needed? ? "記事のページを読めませんでした" : "サムネイルを作れませんでした"
+        sync
+      rescue Thumbnail::Converter::Error, Source::Crawling::Error => e
+        save_failure(e)
+        Rails.logger.warn("#{failure}（article_id: #{@preview.article_id}）: #{e.message}")
       end
 
       # 相手サイトの失敗ではないので、試した回数に数えない。
@@ -31,6 +27,23 @@ class Article
       end
 
       private
+
+      def sync
+        return read_page if @preview.page_needed?
+
+        fetch_thumbnail if @preview.image_url
+      end
+
+      def save_failure(error)
+        case error
+        when Thumbnail::Converter::Error
+          save(next_fetch_at: nil, last_error: error.message)
+        when Source::Crawling::ProxyError
+          postpone(Source::Crawling::Syncer::PROXY_RETRY_INTERVAL.from_now, last_error: error.message)
+        else
+          fail_with(error.message)
+        end
+      end
 
       # 次の予定がなければ最後の回なので、記事のページはあきらめ、RSS が示した画像だけでも取る。
       def fail_with(message)
@@ -75,6 +88,7 @@ class Article
           @preview.assign_attributes(attributes)
           yield if block_given?
           @preview.save!
+          SearchText::Writer.call(@preview.article) if @preview.saved_change_to_excerpt?
         end
       end
     end
