@@ -97,7 +97,9 @@ class Article
 
       def read_next_page
         page = PageFetcher.call(@preview)
-        finish_page(last_error: nil, next_page_url: page.next_url) do
+        # 前のページへリダイレクトされると、読み終わらなくなる。
+        next_page_url = page.next_url if TogetterPosts.later?(page.next_url, than: @preview.next_page_url)
+        finish_page(last_error: nil, next_page_url:) do
           PageBodyWriter.new(@preview.article_id).append(page)
         end
       end
