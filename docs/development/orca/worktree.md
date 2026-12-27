@@ -7,15 +7,17 @@ git の作業ツリーごとに、コンテナ、DB、ポートが分かれる�
 
 ## 環境を準備する
 
-[Orca](https://github.com/stablyai/orca) で作業ツリーを作ると、[orca.yaml](../../../orca.yaml) の setup が `.env` に次の3つを書く。再実行しても値は変わらない。
+[Orca](https://github.com/stablyai/orca) で作業ツリーを作ると、[orca.yaml](../../../orca.yaml) の setup が `.env` に次の変数を書く。再実行しても値は変わらない。
 
 | 変数 | 値 |
 | --- | --- |
 | `COMPOSE_PROJECT_NAME` | `curio-<ディレクトリ名>`。ディレクトリ名は小文字にし、英数字、`_`、`-` だけを残す。何も残らなければ、代わりに番号を付ける。別のリポジトリに同じ名前の作業ツリーがあっても混ざらない。`curio-` で始まらない値があれば、この値に変える |
 | `CURIO_PORT` | 8481 から順に、本体、他の作業ツリー、起動中のアプリが使っていない番号 |
-| `DYNAMIC_PROXY_LIST_URL` | 本体の `.env` にあれば、その値。本体の `.env` から引き継ぐのは、この変数だけである。あとから本体に設定したときは、作業ツリーで `just setup` と `just up` を実行する |
+| `DYNAMIC_PROXY_LIST_URL`、`CLAUDE_CODE_OAUTH_TOKEN` | 本体の `.env` にあれば、その値。本体の `.env` から引き継ぐのは、この2つだけである。あとから本体に設定したときは、作業ツリーで `just setup` と `just up` を実行する |
 
-作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `just setup` を実行する。just がないときは、`.env` に上の3つを手で書く。
+作業ツリーでも、最初に `just prepare` を実行する。Orca を使わずに `git worktree add` で作ったときは、その前に `just setup` を実行する。just がないときは、`.env` に上の変数を手で書く。
+
+トークンを引き継いだ作業ツリーでは、起動中に集めた記事があれば、本体とは別に1日3回まで LLM を呼び、同じ利用枠を使う（[回数の上限](../../features/article/edition.md#回数の上限)）。
 
 setup の前に起動すると、環境名はディレクトリ名、ポートは本体と同じ 8480 になる。
 `docker compose` では、シェルの `COMPOSE_PROJECT_NAME` と `COMPOSE_FILE` が `.env` より優先される。`just` はこれらを無視する。
