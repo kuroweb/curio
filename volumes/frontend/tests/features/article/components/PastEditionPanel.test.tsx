@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HTTPAccessFallbackBoundary } from 'next/dist/client/components/http-access-fallback/error-boundary'
 import { describe, expect, it, vi } from 'vitest'
 
 import { PastEditionPanel } from '@/features/article/components/PastEditionPanel'
 import { formatDay } from '@/lib/format'
+import { render } from '@/tests/render'
 
 import { apiError, article, edition, topic } from '../articles'
 

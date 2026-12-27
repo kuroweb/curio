@@ -1,5 +1,4 @@
-import Link from 'next/link'
-
+import { LinkButton } from '@/components/ui/LinkButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SourceList } from '@/features/source/components/SourceList'
 
@@ -11,9 +10,7 @@ export default function Page() {
   return (
     <>
       <PageHeader title='情報源'>
-        <Link href='/source/new' className='btn btn-primary btn-sm'>
-          情報源を登録する
-        </Link>
+        <LinkButton href='/source/new'>情報源を登録する</LinkButton>
       </PageHeader>
       <SourceList />
     </>

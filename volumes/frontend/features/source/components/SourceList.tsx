@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import Link from 'next/link'
+import { Alert, Stack } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
+import { LinkButton } from '@/components/ui/LinkButton'
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { Notice } from '@/components/ui/Notice'
 import { usePolledData } from '@/lib/usePolledData'
@@ -20,7 +21,7 @@ const REFRESH_INTERVAL_MS = 5_000
 export function SourceList() {
   const { data: sources, error, refresh, update } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
   const [deletedName, setDeletedName] = useState<string | null>(null)
-  const deletedRef = useRef<HTMLParagraphElement>(null)
+  const deletedRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (deletedName !== null) deletedRef.current?.focus()
@@ -35,35 +36,36 @@ export function SourceList() {
   }
 
   return (
-    <>
+    <Stack>
       {error !== null && (
-        <div className='mb-6'>
-          <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={() => void refresh()} />
-        </div>
+        <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={() => void refresh()} />
       )}
       {deletedName !== null && (
-        <p ref={deletedRef} tabIndex={-1} className='mb-6 text-sm wrap-anywhere'>
+        <Alert
+          ref={deletedRef}
+          tabIndex={-1}
+          role='status'
+          color='green'
+          withCloseButton
+          closeButtonLabel='閉じる'
+          onClose={() => setDeletedName(null)}
+          style={{ overflowWrap: 'anywhere' }}
+        >
           「{deletedName}」を削除しました
-        </p>
+        </Alert>
       )}
       {sources === null && error === null && <ListSkeleton />}
       {sources?.length === 0 && (
         <Notice
           title='情報源はまだ登録されていません'
-          description='RSS か Atom の URL を登録すると、記事を定期的に集めます。'
+          description='RSS か Atom の URL か、Hacker News の検索条件を登録すると、記事を定期的に集めます。'
         >
-          <Link href='/source/new' className='btn btn-primary'>
-            最初の情報源を登録する
-          </Link>
+          <LinkButton href='/source/new'>最初の情報源を登録する</LinkButton>
         </Notice>
       )}
-      {sources && sources.length > 0 && (
-        <div className='divide-y divide-base-300 border-y border-base-300'>
-          {sources.map((source) => (
-            <SourceItem key={source.id} source={source} onChange={replace} onDelete={remove} />
-          ))}
-        </div>
-      )}
-    </>
+      {sources?.map((source) => (
+        <SourceItem key={source.id} source={source} onChange={replace} onDelete={remove} />
+      ))}
+    </Stack>
   )
 }

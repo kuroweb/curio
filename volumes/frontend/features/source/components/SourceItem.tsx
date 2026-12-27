@@ -2,12 +2,15 @@
 
 import { useState } from 'react'
 
-import Link from 'next/link'
+import { Badge, Box, Button, Group, Paper, SimpleGrid, Text, Title } from '@mantine/core'
 
+import { ErrorAlert } from '@/components/ui/ErrorAlert'
+import { LinkButton } from '@/components/ui/LinkButton'
+import { PendingButton } from '@/components/ui/PendingButton'
 import { errorMessage, formatDateTime } from '@/lib/format'
 
 import { requestSourceFetch, updateSource } from '../api/sources'
-import { formatInterval } from '../lib/format'
+import { FETCH_METHOD_LABELS, formatInterval, formatTarget } from '../lib/format'
 
 import { DeleteSourceDialog } from './DeleteSourceDialog'
 
@@ -19,12 +22,12 @@ interface Props {
   onDelete: (source: Source) => void
 }
 
-function stateBadge(source: Source): { label: string; className: string } {
-  if (!source.enabled) return { label: '休止中', className: 'badge-outline' }
-  if (source.fetching) return { label: '取得中', className: 'badge-info' }
-  if (source.lastError !== null) return { label: '失敗', className: 'badge-error' }
-  if (source.lastSucceededAt === null) return { label: '未取得', className: 'badge-outline' }
-  return { label: '正常', className: 'badge-success badge-outline' }
+function stateBadge(source: Source): { label: string; color: string } {
+  if (!source.enabled) return { label: '休止中', color: 'gray' }
+  if (source.fetching) return { label: '取得中', color: 'gray' }
+  if (source.lastError !== null) return { label: '失敗', color: 'red' }
+  if (source.lastSucceededAt === null) return { label: '未取得', color: 'gray' }
+  return { label: '正常', color: 'green' }
 }
 
 function nextFetchLabel(source: Source): string {
@@ -39,21 +42,21 @@ function countLabel(source: Source): string {
 }
 
 export function SourceItem({ source, onChange, onDelete }: Props) {
-  const [busy, setBusy] = useState(false)
+  const [running, setRunning] = useState<'fetch' | 'toggle' | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const headingId = `source-${source.id}`
   const badge = stateBadge(source)
 
-  const run = async (action: () => Promise<Source>) => {
-    setBusy(true)
+  const run = async (name: 'fetch' | 'toggle', action: () => Promise<Source>) => {
+    setRunning(name)
     setError(null)
     try {
       onChange(await action())
     } catch (error) {
       setError(errorMessage(error))
     } finally {
-      setBusy(false)
+      setRunning(null)
     }
   }
 
@@ -68,74 +71,89 @@ export function SourceItem({ source, onChange, onDelete }: Props) {
   ]
 
   return (
-    <section className='py-5' aria-labelledby={headingId}>
-      <div className='flex items-start justify-between gap-3'>
-        <h2 id={headingId} className='text-lg leading-snug font-semibold wrap-anywhere'>
+    <Paper component='section' withBorder p={{ base: 'md', sm: 'lg' }} aria-labelledby={headingId}>
+      <Group justify='space-between' align='flex-start' gap='sm' wrap='nowrap'>
+        <Title order={2} id={headingId} style={{ overflowWrap: 'anywhere' }}>
           {source.name}
-        </h2>
-        <span className={`badge mt-0.5 shrink-0 badge-sm ${badge.className}`}>{badge.label}</span>
-      </div>
-      <p className='mt-0.5 text-sm wrap-anywhere text-base-content/75'>{source.url}</p>
-      <dl className='mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4'>
+        </Title>
+        <Badge size='lg' variant='light' color={badge.color} flex='none'>
+          {badge.label}
+        </Badge>
+      </Group>
+      <Text size='sm' c='dimmed' mt={4} style={{ overflowWrap: 'anywhere' }}>
+        {FETCH_METHOD_LABELS[source.fetchMethod]}
+        <br />
+        {formatTarget(source)}
+      </Text>
+      <SimpleGrid
+        component='dl'
+        cols={{ base: 2, sm: 4 }}
+        spacing='md'
+        verticalSpacing='sm'
+        my='md'
+      >
         {details.map(([term, description]) => (
           <div key={term}>
-            <dt className='text-base-content/75'>{term}</dt>
-            <dd>{description}</dd>
+            <Text component='dt' size='xs' c='dimmed'>
+              {term}
+            </Text>
+            <Text component='dd' size='sm' m={0}>
+              {description}
+            </Text>
           </div>
         ))}
-      </dl>
+      </SimpleGrid>
       {source.lastError !== null && (
-        <p className='mt-3 text-sm wrap-anywhere text-error'>
+        <Text size='sm' c='red' mb='sm' style={{ overflowWrap: 'anywhere' }}>
           取得に失敗しています
           {source.failureCount > 0 && `（相手サイトの失敗が連続${source.failureCount}回）`}:{' '}
           {source.lastError}
-        </p>
+        </Text>
       )}
       {source.allItemsNew && (
-        <p className='mt-3 text-sm text-warning'>
+        <Text size='sm' c='yellow' mb='sm'>
           全件が新着でした。取りこぼした記事があるかもしれません
-        </p>
+        </Text>
       )}
-      {error !== null && (
-        <p role='alert' className='mt-3 text-sm wrap-anywhere text-error'>
-          {error}
-        </p>
-      )}
-      <div className='mt-4 flex flex-wrap gap-2'>
-        <button
-          type='button'
-          className='btn btn-sm'
-          disabled={busy || source.fetching || !source.enabled}
-          onClick={() => void run(() => requestSourceFetch(source.id))}
+      <Group gap='xs'>
+        <PendingButton
+          variant='default'
+          size='xs'
+          pending={running === 'fetch'}
+          disabled={running === 'toggle' || source.fetching || !source.enabled}
+          onClick={() => void run('fetch', () => requestSourceFetch(source.id))}
         >
           今すぐ取得
-        </button>
-        <button
-          type='button'
-          className='btn btn-sm'
-          disabled={busy}
-          onClick={() => void run(() => updateSource(source.id, { enabled: !source.enabled }))}
+        </PendingButton>
+        <PendingButton
+          variant='default'
+          size='xs'
+          pending={running === 'toggle'}
+          disabled={running === 'fetch'}
+          onClick={() =>
+            void run('toggle', () => updateSource(source.id, { enabled: !source.enabled }))
+          }
         >
           {source.enabled ? '休止する' : '再開する'}
-        </button>
-        <Link href={`/source/${source.id}`} className='btn btn-sm'>
+        </PendingButton>
+        <LinkButton href={`/source/${source.id}`} variant='default' size='xs'>
           変更
-        </Link>
-        <button
-          type='button'
-          className='btn text-error btn-ghost btn-sm'
-          onClick={() => setDeleting(true)}
-        >
+        </LinkButton>
+        <Button variant='subtle' color='red' size='xs' onClick={() => setDeleting(true)}>
           削除
-        </button>
-      </div>
-      {deleting && (
-        <DeleteSourceDialog
-          source={source}
-          onDelete={() => onDelete(source)}
-          onClose={() => setDeleting(false)}
-        />
+        </Button>
+      </Group>
+      {error !== null && (
+        <Box mt='sm'>
+          <ErrorAlert message={error} />
+        </Box>
       )}
-    </section>
+      <DeleteSourceDialog
+        source={source}
+        opened={deleting}
+        onDelete={() => onDelete(source)}
+        onClose={() => setDeleting(false)}
+      />
+    </Paper>
   )
 }

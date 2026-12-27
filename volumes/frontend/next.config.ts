@@ -7,7 +7,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // next dev が volumes/frontend/AGENTS.md を作り、リポジトリ直下のものと決まりが分かれるのを防ぐ。
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    optimizePackageImports: ['@mantine/core', '@mantine/hooks'],
+  },
   // <Image> の変換だけでなく、/_next/image の経路も無効になる。
   images: { unoptimized: true },
 }

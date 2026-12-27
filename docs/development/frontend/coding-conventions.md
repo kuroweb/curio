@@ -7,7 +7,7 @@ frontend のコードとテストを書く開発者と AI エージェント向�
 | レイヤー | 書くもの | 書かないもの（置くレイヤー） |
 | --- | --- | --- |
 | page（`app/`） | 画面の入口。layout と component の組み立て | 画面の部品と状態（component）、データの取得（component から api を呼ぶ） |
-| layout（`components/layouts/`） | 全画面に共通の枠（ヘッダー、ナビゲーション） | 画面ごとの部品と状態（component） |
+| layout（`components/layouts/`） | 全画面に共通の枠（ナビゲーション、本文の幅、テーマを渡す provider） | 画面ごとの部品と状態（component） |
 | component（`features/<機能>/components/`・`hooks/`） | 画面の部品、その画面だけの状態、api の呼び出し、読み込み中と失敗の表示 | HTTP の呼び出しと API のパス（api） |
 | api（`features/<機能>/api/`） | HTTP の呼び出し、要求と応答の型 | 画面の表示や状態の都合の処理（component） |
 | 共通部品（`components/ui/`・`lib/`） | 機能に依らない部品と関数 | 機能ごとの条件分岐（component） |
@@ -52,18 +52,38 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 ## 読み込み中、失敗、0件
 
 - データはブラウザから取るので、読み込み中と失敗は component の中で表示する。失敗は `role='alert'` で出す。
+- 送っている間のボタンは `components/ui/PendingButton.tsx` で書く。`Button` の `loading` は `disabled` になり、押したボタンからキーボードの位置が失われる。
+- フォームの入力は `@mantine/form` の `useForm` で検証し、誤りを項目の下に出して、最初の誤りの項目へ移る。
 - 取得できて対象が0件のときは、取得の失敗と区別して、0件であることを表示する。
 
 ## 見た目
 
-- Tailwind CSS のクラスと daisyUI の部品で書く。配色は `app/globals.css` の2つのテーマにまとめ、部品では `text-error` のような役割の名前の色だけを使う。
-- 画面の見出し、読み込み中、0件、失敗の表示は `components/ui/` の部品で揃える。
+- [Mantine](https://mantine.dev/) の部品と、その props で書く。部品で足りない見た目は CSS Modules で書き、使うファイルの隣に `<部品名>.module.css` として置く。
+- 配色、文字の大きさ、部品の既定値は `lib/theme.ts` にまとめる。部品と CSS Modules では、`c='dimmed'`、`var(--mantine-color-error)` のようなテーマの値だけを使い、色を直接書かない。
+- 塗りつぶしの色は `primary`（既定）と `danger` を使う。ほかの色は、暗い配色で文字とのコントラストが足りなくなる。
+- 画面の幅で変える見た目は、`{ base: 1, sm: 2 }` のような props か、CSS Modules の `@media (min-width: $mantine-breakpoint-sm)` で書く。JavaScript で画面の幅や配色を見て描き分けない。サーバーで作った HTML と食い違い、表示がちらつく。
+- 本文の幅は、layout が1080pxまでに抑える。文章やフォームのように狭くしたい画面は、その画面の中で `maw` を付ける。
+- 画面の見出し、読み込み中、0件、失敗、リンクのボタンは `components/ui/` の部品で揃える。
+- Tailwind CSS と daisyUI は、まだ置き換えていない画面のために残している。新しく使わない。
+
+### サーバーコンポーネントと Mantine
+
+Mantine の部品はクライアントコンポーネントで、サーバーコンポーネントからも描画できる。次の3つはサーバーコンポーネントでは動かない。
+
+| 動かないもの | 書き方 |
+| --- | --- |
+| `Menu.Item` のような `.` でつないだ部品 | `MenuItem` のような1つの名前の部品を使う |
+| `component={Link}` や `onClick` のように、関数を渡す props | リンクのボタンは `components/ui/LinkButton.tsx` を使う。ほかは component に分け、`'use client'` を付ける |
+| `useDisclosure` のような hook | component に分け、`'use client'` を付ける |
+
+- page は、サーバーコンポーネントのままにする。
 
 ## テスト
 
 - Vitest・React Testing Library・jsdom を使い、関数と同期 component、Client Component の振る舞いを検証する。非同期 Server Component、実ブラウザ上の画面遷移、E2E は対象外である。
 - `tests/` に、対象と同じディレクトリ構造で `*.test.ts`・`*.test.tsx` として置く。
 - `describe`・`it`・`test`・`expect`・`vi` は `vitest` から明示的に import する。
+- 部品は `tests/render.tsx` の `render` で描画する。Mantine の部品は、テーマを渡す provider の外では動かない。
 - 共通の準備は `tests/setup.ts` に置く。Next.js の API は一括でモックせず、必要な依存だけを各テストで制御する。
 - 要素は role と表示文言で探し、操作には `@testing-library/user-event` を使う。
 - 実際のネットワークには接続せず、`fetch` だけを差し替える。api の関数は差し替えずに通す。

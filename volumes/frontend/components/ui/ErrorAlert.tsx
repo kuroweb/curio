@@ -1,3 +1,5 @@
+import { Alert, Button, Group, Text } from '@mantine/core'
+
 interface Props {
   message: string
   onRetry?: () => void
@@ -5,16 +7,17 @@ interface Props {
 
 export function ErrorAlert({ message, onRetry }: Props) {
   return (
-    <div
-      role='alert'
-      className='flex flex-wrap items-center justify-between gap-3 rounded-box border border-error px-4 py-3 text-sm text-error'
-    >
-      <p className='min-w-0 wrap-anywhere'>{message}</p>
-      {onRetry && (
-        <button type='button' className='btn btn-sm' onClick={onRetry}>
-          もう一度読み込む
-        </button>
-      )}
-    </div>
+    <Alert color='red'>
+      <Group justify='space-between' gap='sm'>
+        <Text inherit miw={0} style={{ overflowWrap: 'anywhere' }}>
+          {message}
+        </Text>
+        {onRetry && (
+          <Button variant='default' size='xs' onClick={onRetry}>
+            もう一度読み込む
+          </Button>
+        )}
+      </Group>
+    </Alert>
   )
 }

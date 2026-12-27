@@ -1,0 +1,137 @@
+'use client'
+
+import type { ReactNode } from 'react'
+
+import {
+  AppShell,
+  AppShellFooter,
+  AppShellMain,
+  AppShellNavbar,
+  Box,
+  Container,
+  Divider,
+  Menu,
+  NavLink,
+  UnstyledButton,
+} from '@mantine/core'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+
+import {
+  EditionIcon,
+  ListIcon,
+  MoreIcon,
+  SourceIcon,
+  StatusIcon,
+  TodayIcon,
+} from '@/components/ui/icons'
+
+import classes from './AppLayout.module.css'
+
+const READING_ITEMS = [
+  { href: '/', label: '今日', Icon: TodayIcon },
+  { href: '/article/edition', label: '紙面一覧', Icon: EditionIcon },
+  { href: '/article', label: 'すべての記事', Icon: ListIcon },
+]
+const MANAGEMENT_ITEMS = [
+  { href: '/source', label: '情報源', Icon: SourceIcon },
+  { href: '/status', label: '稼働状況', Icon: StatusIcon },
+]
+
+function findCurrentHref(pathname: string): string | undefined {
+  return [...READING_ITEMS, ...MANAGEMENT_ITEMS]
+    .map(({ href }) => href)
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0]
+}
+
+export function AppLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  const currentHref = findCurrentHref(pathname)
+  const currentState = (href: string) => {
+    if (href !== currentHref) return undefined
+    return href === pathname ? 'page' : 'true'
+  }
+
+  const sidebarLinks = (items: typeof READING_ITEMS) =>
+    items.map(({ href, label, Icon }) => (
+      <NavLink
+        key={href}
+        component={Link}
+        href={href}
+        label={label}
+        leftSection={<Icon />}
+        active={href === currentHref}
+        aria-current={currentState(href)}
+        className={classes.sidebarLink}
+      />
+    ))
+
+  return (
+    <AppShell
+      navbar={{ width: 216, breakpoint: 'md', collapsed: { mobile: true } }}
+      // セーフエリアの余白は、AppShell がこの高さと本文の下の余白に足す。
+      footer={{ height: { base: 56, md: 0 } }}
+      padding={{ base: 'md', sm: 'lg', md: 'xl' }}
+    >
+      <a href='#main' className={classes.skipLink}>
+        本文へ移動
+      </a>
+      <Box component='header' hiddenFrom='md' className={classes.header}>
+        <Link href='/' className={classes.brand}>
+          curio
+        </Link>
+      </Box>
+      <AppShellNavbar aria-label='メイン' visibleFrom='md' p='sm'>
+        <Link href='/' className={classes.brand}>
+          curio
+        </Link>
+        {sidebarLinks(READING_ITEMS)}
+        <Divider my='sm' />
+        {sidebarLinks(MANAGEMENT_ITEMS)}
+      </AppShellNavbar>
+      <AppShellFooter hiddenFrom='md'>
+        <nav aria-label='メイン' className={classes.tabs}>
+          {READING_ITEMS.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} aria-current={currentState(href)} className={classes.tab}>
+              <Icon />
+              {label}
+            </Link>
+          ))}
+          <Menu position='top-end' width={200}>
+            <Menu.Target>
+              <UnstyledButton
+                className={classes.tab}
+                aria-current={
+                  MANAGEMENT_ITEMS.some(({ href }) => href === currentHref) ? 'true' : undefined
+                }
+              >
+                <MoreIcon />
+                その他
+              </UnstyledButton>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {MANAGEMENT_ITEMS.map(({ href, label, Icon }) => (
+                <Menu.Item
+                  key={href}
+                  component={Link}
+                  href={href}
+                  leftSection={<Icon />}
+                  aria-current={currentState(href)}
+                  className={classes.menuItem}
+                >
+                  {label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        </nav>
+      </AppShellFooter>
+      <AppShellMain id='main' tabIndex={-1} className={classes.main}>
+        <Container size={1080} p={0}>
+          {children}
+        </Container>
+      </AppShellMain>
+    </AppShell>
+  )
+}

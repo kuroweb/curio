@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { TodayPanel } from '@/features/article/components/TodayPanel'
 import { formatDay } from '@/lib/format'
+import { render } from '@/tests/render'
 
 import { apiError, article, edition, topic } from '../articles'
 
