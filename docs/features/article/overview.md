@@ -39,6 +39,7 @@ flowchart LR
 - [回数の上限](edition.md#回数の上限)
 - [組めないとき](edition.md#組めないとき)
 - [すべての記事](#すべての記事)
+- [言葉で探す](#言葉で探す)
 - [既読](#既読)
 - [あとで読む](#あとで読む)
 - [冒頭の文章](preview.md#冒頭の文章)
@@ -63,6 +64,17 @@ flowchart LR
 - 情報源と「未読だけ」で絞り込める。条件は URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。
 - 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
 - 続きは、最後に表示した記事の位置から読む。読み進める間に記事が増えても、抜けや重なりが出ないようにするためである。
+
+### 言葉で探す
+
+- `GET /api/v1/article/articles` の `query` で、すべての記事を言葉で探す。画面はまだない。情報源と未読での絞り込み、続きの読み込みと組み合わせられる。並びは新着順のままである。
+- 題名、冒頭の文章、本文のどれかに含む記事を返す。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
+- 英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。
+- 日本語は、語の途中からでも一致する。英数字は、単語の先頭からの一致だけを数える。「ai」で「said」や「available」を拾わないためである。「rail」は「rails」に一致し、「sql」は「postgresql」に一致しない。
+- 題名、冒頭の文章、本文をつなげて変えた、検索用のテキストを `article_search_texts` に持ち、PostgreSQL の `pg_trgm` の索引で探す。索引は3文字からしか効かないので、日本語の1文字を2つに増やして、2文字の言葉でも効かせる。探す言葉も同じ決まりで変えるので、決まりを変えるときは、すべての記事の検索用のテキストを作り直す。
+- 日本語の1文字だけの言葉と、記号だけの言葉には索引が効かず、すべての記事を読むので遅い。
+- 先に新しい記事の一部だけを順に調べ、1ページに足りなければ、索引ですべての記事から探す。索引は言葉を含む記事をすべて読むので、多くの記事が含む言葉では遅いためである。
+- 検索用のテキストは、情報源の取得と記事のページの取得が、記事と同じトランザクションで書く。まだない記事には、worker が毎分500件ずつ作る。それまでは、その記事は言葉では見つからない。
 
 ### 既読
 
@@ -142,7 +154,7 @@ flowchart LR
 | [`GET /api/v1/article/editions/latest`](../../development/api/schema/README.md#get-apiv1articleeditionslatest) | 「今日」で、最新の紙面を読む |
 | [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「過去の紙面」で、紙面の日付と先頭の見出しを50件ずつ読む |
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
-| [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
+| [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む。言葉でも探せる |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | 「今日」、過去の紙面、「すべての記事」で、サムネイルを読む |
 | [`GET /api/v1/article/saved_articles`](../../development/api/schema/README.md#get-apiv1articlesaved_articles) | 取っておいた記事を50件ずつ読む |
 | [`PUT /api/v1/article/saved_articles/{article_id}`](../../development/api/schema/README.md#put-apiv1articlesaved_articlesarticle_id) | 記事を取っておく |
@@ -155,6 +167,7 @@ flowchart LR
 | --- | --- |
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 記事の本文を持つ。情報源の取得が書く。画面には、冒頭の文章だけを出す |
+| [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得と記事のページの取得が書く |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
@@ -170,6 +183,10 @@ erDiagram
     bigint id PK
   }
   article_contents {
+    bigint id PK
+    bigint article_id FK
+  }
+  article_search_texts {
     bigint id PK
     bigint article_id FK
   }
@@ -211,6 +228,7 @@ erDiagram
     bigint id PK
   }
   articles ||--o| article_contents : "has one"
+  articles ||--o| article_search_texts : "has one"
   articles ||--o| article_previews : "has one"
   articles ||--o| article_thumbnails : "has one"
   articles ||--o{ edition_articles : "has many"

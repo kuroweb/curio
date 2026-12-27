@@ -8,7 +8,7 @@
 
 | Name | Type | Default | Nullable | Extra Definition | Children | Comment |
 | ---- | ---- | ------- | -------- | ---------------- | -------- | ------- |
-| id | bigint | nextval('articles_id_seq'::regclass) | false |  | [public.article_contents](public.article_contents.md) [public.article_previews](public.article_previews.md) [public.article_thumbnails](public.article_thumbnails.md) [public.edition_articles](public.edition_articles.md) [public.entries](public.entries.md) [public.reactions](public.reactions.md) |  |
+| id | bigint | nextval('articles_id_seq'::regclass) | false |  | [public.article_contents](public.article_contents.md) [public.article_previews](public.article_previews.md) [public.article_search_texts](public.article_search_texts.md) [public.article_thumbnails](public.article_thumbnails.md) [public.edition_articles](public.edition_articles.md) [public.entries](public.entries.md) [public.reactions](public.reactions.md) |  |
 | normalized_url | text |  | true |  |  | 表記の揺れと計測用のパラメータを除いた URL。NULL は URL のない記事 |
 | title | text |  | false |  |  | 最後に取得したときの題名 |
 | published_at | timestamp(6) with time zone |  | true |  |  | 相手サイトが示した公開日時。間違っていることもある。NULL は不明 |
@@ -48,6 +48,7 @@ erDiagram
 
 "public.article_contents" }o--|| "public.articles" : ""
 "public.article_previews" }o--|| "public.articles" : ""
+"public.article_search_texts" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
 "public.edition_articles" }o--|| "public.articles" : ""
 "public.entries" }o--|| "public.articles" : ""
@@ -60,6 +61,9 @@ erDiagram
   bigint article_id FK
 }
 "public.article_previews" {
+  bigint article_id FK
+}
+"public.article_search_texts" {
   bigint article_id FK
 }
 "public.article_thumbnails" {

@@ -6,6 +6,7 @@ class Article < ApplicationRecord
   has_one :thumbnail, -> { select(:id, :article_id) }, class_name: "ArticleThumbnail",
                                                        inverse_of: :article,
                                                        dependent: :restrict_with_exception
+  has_one :search_text, class_name: "ArticleSearchText", dependent: :restrict_with_exception
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
   has_many :edition_articles, dependent: :restrict_with_exception

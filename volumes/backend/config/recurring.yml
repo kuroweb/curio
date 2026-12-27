@@ -15,6 +15,10 @@ fill_article_previews:
   class: Article::Preview::FillJob
   schedule: every minute
 
+fill_article_search_texts:
+  class: Article::SearchText::FillJob
+  schedule: every minute
+
 enqueue_article_preview_sync:
   class: Article::Crawling::EnqueueSyncPreviewJob
   schedule: every minute
