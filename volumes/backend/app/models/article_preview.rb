@@ -7,7 +7,7 @@ class ArticlePreview < ApplicationRecord
     where(next_fetch_at: ..Time.current)
       .where(article_id: Article.recent.where(id: in_enabled_source.select(:article_id)).select(:id))
       .and(where.not(image_url: nil).or(where.not(article_id: page_unreadable.select(:article_id)))
-                .or(where(article_id: Article.x_posts.select(:id))))
+                .or(where(article_id: Article.recent.x_posts.select(:id))))
   }
 
   # 次に取りに行く URL。取りに行くものがなければ nil。
