@@ -1,3 +1,5 @@
+'use client'
+
 import type { ReactNode } from 'react'
 
 import { ActionIcon, ActionIconGroup, Group, Tooltip } from '@mantine/core'
