@@ -6,10 +6,10 @@ RSpec.describe Article::DigestBatch::Prompt do
     JSON.parse(content.delete_prefix("記事:\n"), symbolize_names: true).sole
   end
 
-  it "題名と、本文の先頭1500文字を渡すこと" do
-    ArticleContent.create!(article:, body: "あ\n#{'い' * 2000}")
+  it "題名と、長いほうの本文の先頭2000文字を渡すこと" do
+    ArticleContent.create!(article:, body: "短い本文", page_body: "あ\n#{'い' * 3000}")
 
-    expect(material).to eq(id: article.id, title: "題名", body: "あ #{'い' * 1498}")
+    expect(material).to eq(id: article.id, title: "題名", body: "あ #{'い' * 1998}")
   end
 
   it "本文がなければ冒頭の文章を渡すこと" do

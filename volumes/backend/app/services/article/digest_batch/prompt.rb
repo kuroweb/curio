@@ -1,7 +1,7 @@
 class Article
   module DigestBatch
     class Prompt
-      BODY_LENGTH = 1500
+      BODY_LENGTH = 2000
       TITLE_LENGTH = 300
       TEXT = Rails.root.join("app/services/article/digest_batch/system_prompt.txt").read.freeze
 
@@ -34,7 +34,7 @@ class Article
 
       def material(article)
         { id: article.id, title: article.title.first(TITLE_LENGTH),
-          body: (article.content&.body || article.preview.excerpt).squish.first(BODY_LENGTH) }
+          body: (article.content&.longest_body || article.preview.excerpt).squish.first(BODY_LENGTH) }
       end
     end
   end
