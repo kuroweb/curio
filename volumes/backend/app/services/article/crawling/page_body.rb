@@ -32,11 +32,18 @@ class Article
 
       # 題名は、画面で本文の外に出す。題名より前には、パンくずやカテゴリーが並ぶ。
       def without_title(blocks)
-        index = blocks.index { |block| block.node.name == "h1" && @title.include?(block.text) }
+        lead = blocks.index { |block| block.material? && !block.heading_level } || blocks.size
+        index = blocks.each_index.find { |i| title?(blocks[i], before_lead: i < lead) }
         return blocks unless index
 
         @title_block = blocks[index]
         blocks.drop(index + 1)
+      end
+
+      # 本文の「まとめ」のような見出しは、題名の一部と同じことがある。書き出しより後ろでは、題名の大半と同じものだけにする。
+      def title?(block, before_lead:)
+        block.node.name == "h1" && @title.include?(block.text) &&
+          (before_lead || block.text.length * 2 >= @title.length)
       end
 
       def join(blocks, &)

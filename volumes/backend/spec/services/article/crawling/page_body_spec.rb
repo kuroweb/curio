@@ -104,6 +104,14 @@ RSpec.describe Article::Crawling::PageBody do
     expect(extract("<section>#{articles}</section><section></section>")).to eq(([sentence] * 12).join("\n"))
   end
 
+  it "本文の途中の見出しが題名の一部と同じでも、その前の段落を残すこと" do
+    page = parse("<title>Rust のまとめ</title><article><header><h1>Rust のまとめ</h1></header><p>冒頭。#{sentence}</p>" \
+                 "<h1>まとめ</h1><p>#{sentence}</p></article>")
+
+    expect(page.text).to eq("冒頭。#{sentence}\n# まとめ\n#{sentence}")
+    expect(page.html).to start_with("<p>冒頭。#{sentence}</p>")
+  end
+
   it "節ごとに包んだページでは、大きな節の後ろの節も残すこと" do
     long = "<p>#{sentence}</p>" * 12
     summary = "<h2>まとめ</h2><p>結論。#{sentence}</p>"
