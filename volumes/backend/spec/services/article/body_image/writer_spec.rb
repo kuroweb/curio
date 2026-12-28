@@ -13,7 +13,8 @@ RSpec.describe Article::BodyImage::Writer do
     content = ArticleContent.create!(
       article:, body_html: figure("https://example.com/rss.png"),
       page_body_html: "<p>長い本文</p>#{figure('https://example.com/a.png?w=1&amp;h=2')}" \
-                      "#{figure('https://example.com/c.SVG?v=1')}#{figure('https://example.com/b.png', ' width="800" height="600"')}"
+                      "#{figure('https://example.com/c.SVG?v=1')}" \
+                      "#{figure('https://example.com/b.png', ' width="800" height="600"')}"
     )
 
     2.times { described_class.call(content) }
