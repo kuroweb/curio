@@ -55,7 +55,6 @@ erDiagram
 }
 "public.llm_calls" {
   bigint edition_id FK
-  bigint edition_topic_id FK
 }
 ```
 

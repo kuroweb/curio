@@ -28,7 +28,6 @@ class Article
 
       def clear
         topic_ids = @edition.topics.lock.ids
-        LlmCall.where(edition_topic_id: topic_ids).update_all(edition_topic_id: nil) # rubocop:disable Rails/SkipsModelValidations -- 消す話題への参照だけを外す
         EditionArticle.where(edition_id: @edition.id).delete_all
         EditionTopic.where(id: topic_ids).delete_all
       end
