@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { TranslatableBody } from '@/features/article/components/TranslatableBody'
+import { useTranslation } from '@/features/article/hooks/useTranslation'
 import { render } from '@/tests/render'
 import type { components } from '@/types/api-schema'
 
@@ -30,8 +31,12 @@ function stubApi(respond: () => Response, request: () => Response = respond) {
   return fetchMock
 }
 
+function Body() {
+  return <TranslatableBody translation={useTranslation(7)} html='<p>original</p>' />
+}
+
 function renderBody() {
-  return render(<TranslatableBody articleId={7} html='<p>original</p>' />)
+  return render(<Body />)
 }
 
 function returnToBody() {
