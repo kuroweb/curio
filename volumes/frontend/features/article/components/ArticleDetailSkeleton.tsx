@@ -20,6 +20,7 @@ export function ArticleDetailSkeleton() {
           <Skeleton height={14} />
           <Skeleton height={14} width='60%' />
         </Stack>
+        <Skeleton height={36} width={108} mb='md' />
         <Stack gap='xl'>
           {PARAGRAPHS.map((width) => (
             <Stack key={width} gap={14}>
