@@ -1,17 +1,24 @@
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, formatTime } from '@/lib/format'
+
+import { hasTime } from '../lib/day'
 
 import classes from './ArticleOrigin.module.css'
 
 import type { Article } from '../api/types'
 
+export type DateFormat = 'date' | 'dateTime' | 'time'
+
+const FORMATTERS = { date: formatDate, dateTime: formatDateTime, time: formatTime }
+
 interface Props {
   article: Article
-  withTime?: boolean
+  dateFormat?: DateFormat
 }
 
-export function ArticleOrigin({ article, withTime = false }: Props) {
+export function ArticleOrigin({ article, dateFormat = 'date' }: Props) {
   const { postedAt, publishedAt, sources } = article
-  const date = withTime ? formatDateTime(postedAt) : formatDate(postedAt)
+  const date = FORMATTERS[dateFormat](postedAt)
+  const dated = dateFormat !== 'time' || hasTime(postedAt)
   const sourceNames = sources.map((source) => source.name).join('、')
 
   return (
@@ -19,9 +26,11 @@ export function ArticleOrigin({ article, withTime = false }: Props) {
       <span title={sourceNames} className={classes.sources}>
         {sourceNames}
       </span>
-      <time dateTime={postedAt} title={formatDateTime(postedAt)} className={classes.date}>
-        {publishedAt === postedAt ? date : `${date}に取得`}
-      </time>
+      {dated && (
+        <time dateTime={postedAt} title={formatDateTime(postedAt)} className={classes.date}>
+          {publishedAt === postedAt ? date : `${date}に取得`}
+        </time>
+      )}
     </span>
   )
 }
