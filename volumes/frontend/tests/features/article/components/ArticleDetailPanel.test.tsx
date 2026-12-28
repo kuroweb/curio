@@ -270,6 +270,20 @@ describe('ArticleDetailPanel', () => {
     expect(heading).toHaveFocus()
   })
 
+  it('折りたたんだ中の見出しを目次で選ぶと、開いて移ること', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    renderPanel({
+      body: '<details><summary>外</summary><details><summary>内</summary><h2>節</h2></details></details><details><summary>別</summary><p>段落</p></details>',
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: '目次' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '節' }))
+
+    const isOpen = (name: string) => screen.getByText(name).closest('details')!.open
+    expect([isOpen('外'), isOpen('内'), isOpen('別')]).toEqual([true, true, false])
+    expect(screen.getByText('節')).toHaveFocus()
+  })
+
   it('本文に見出しがなければ、目次を出さないこと', async () => {
     renderPanel({ body: '<p>段落</p>' })
 

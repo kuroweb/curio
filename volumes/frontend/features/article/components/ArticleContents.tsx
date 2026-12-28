@@ -20,6 +20,10 @@ export function ArticleContents() {
   }
   const moveTo = (heading: HTMLElement) => {
     setMoved(true)
+    // 折りたたんだ中の見出しは、開かないと移れない。
+    for (const details of document.querySelectorAll('details')) {
+      if (details.contains(heading)) details.open = true
+    }
     heading.scrollIntoView()
     heading.focus({ preventScroll: true })
   }
