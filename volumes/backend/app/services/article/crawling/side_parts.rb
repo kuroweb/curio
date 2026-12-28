@@ -36,8 +36,8 @@ class Article
       end
 
       def remove
-        @html.xpath("//#{SLIDES}").each { |slide| slide.delete("aria-hidden") }
-        @html.css(SIDEBARS).each { |node| node.unlink if text_length(node) * 2 < @length }
+        show_slides
+        sidebars.each(&:unlink)
         [HiddenParts.call(@html), advertisements, named, cards, link_lists, support_requests].each do |nodes|
           nodes.each { |node| node.unlink unless main?(node) }
         end
@@ -53,8 +53,18 @@ class Article
         node.css(TEXTS).sum { |text| text.text.length }
       end
 
+      def show_slides
+        @html.xpath("//#{SLIDES}").each { |slide| slide.delete("aria-hidden") }
+      end
+
+      def sidebars
+        @html.css(SIDEBARS).select { |node| text_length(node) * 2 < @length }
+      end
+
       def advertisements
-        @html.css("a[rel~=sponsored]").reject { |link| in_sentence?(link) || link.at_xpath("../text()[normalize-space()]") }
+        @html.css("a[rel~=sponsored]").reject do |link|
+          in_sentence?(link) || link.at_xpath("../text()[normalize-space()]")
+        end
       end
 
       def named

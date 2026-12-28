@@ -7,8 +7,6 @@ class Article
       CONTAINERS = %w[div section article main].freeze
       HEADED = "*[1][contains('#{BodyBlocks::HEADINGS.join(' ')}', name())]".freeze
       HEADED_DIV = "self::div[#{HEADED}]/following-sibling::div[1][#{HEADED}]".freeze
-      CAPTION = /caption/i
-      BUTTON_URL = %r{\A(?:#.*|javascript:.*)?\z|/(?:authors?|users?|profiles?)/}i
       MIN_MAIN_RATIO = 0.75
 
       def self.call(...)
@@ -66,41 +64,9 @@ class Article
 
       # 書き出しと、その上の見出しのすぐ前の画像と、最後の段落のすぐ後ろの画像は、本文に入れる。
       def with_images(blocks, first, last)
-        body = blocks[first]
-        first -= 1 while first.positive? && lead?(blocks, first - 1, body)
+        first = LeadStart.call(blocks, first, main: @main, titled: @title_block.present?)
         last += 1 while blocks[last + 1]&.image?
         first..last
-      end
-
-      # 書き出しの前にある、本文の見出しと画像。
-      def lead?(blocks, index, body)
-        block = blocks[index]
-        return block.image? || block.heading_level if inside_main?(block) || body_heading?(block, body)
-
-        lead_outside_main?(block, first: index.zero?)
-      end
-
-      def inside_main?(block)
-        @main.nil? || block.node.ancestors.include?(@main)
-      end
-
-      # 本文とコメントが別の要素に分かれ、コメントのほうが長いページがある。
-      def body_heading?(block, body)
-        container = block.node.ancestors.find { |node| CONTAINERS.include?(node.name) }
-        block.heading_level && container && body.node.ancestors.include?(container)
-      end
-
-      # 本文の大半が入った要素より前の見出しは、題名のすぐ下の副題のほかは、横の欄や広告のもののことが多い。
-      def lead_outside_main?(block, first:)
-        return !button?(block.node) if block.image?
-
-        block.heading_level ? first && @title_block : block.node["class"].to_s.match?(CAPTION)
-      end
-
-      # 共有のボタンと、著者のページへのリンクの写真。
-      def button?(image)
-        link = image.ancestors("a").first
-        link.present? && link["href"].to_s.match?(BUTTON_URL)
       end
 
       # 本文の大半が入った要素より後ろには、コメントや関連記事が並ぶ。前には、書き出しだけを分けたページがあるので残す。
