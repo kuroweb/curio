@@ -7,7 +7,6 @@ import {
   AppShellFooter,
   AppShellMain,
   AppShellNavbar,
-  Box,
   Container,
   Divider,
   Menu,
@@ -81,11 +80,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
       <a href='#main' className={classes.skipLink}>
         本文へ移動
       </a>
-      <Box component='header' hiddenFrom='md' className={classes.header}>
-        <Link href='/' className={classes.brand}>
-          curio
-        </Link>
-      </Box>
       <AppShellNavbar aria-label='メイン' visibleFrom='md' p='sm'>
         <Link href='/' className={classes.brand}>
           curio
