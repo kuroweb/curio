@@ -29,7 +29,7 @@ CD が成功するのは、タグの更新までである。クラスタへの�
 
 ## production の状態を見る
 
-リリースの確認と不具合の調査では、次の MCP で production を直接見る。参照だけができ、変更はできない。登録の仕方と見られる範囲は、[infra リポジトリの MCP サーバーの構築手順](https://github.com/kuroweb/infra/blob/master/docs/setup/ai-viewers.md)にある。
+リリースの確認と不具合の調査では、次の MCP で production を直接見る。MCP では参照だけができ、変更はできない。画面は、[Orca のブラウザで見る](#画面を見る)。MCP の登録の仕方と見られる範囲は、[infra リポジトリの MCP サーバーの構築手順](https://github.com/kuroweb/infra/blob/master/docs/setup/ai-viewers.md)にある。
 
 | MCP | 見るもの | 文書 |
 | --- | --- | --- |
@@ -52,6 +52,17 @@ Application は namespace `argocd` の `curio-production`、ほかはすべて n
 1. Application の `Revision` が、CD がタグを更新した k8s リポジトリのコミットかそれより新しく、`Synced` と `Healthy` になっている。Argo CD が変更に気づくまでは、前のリリースのまま `Synced` と `Healthy` が出るので、`Revision` も見る
 2. Job `backend-migrate-<backend のタグ>` が `Complete` になっている
 3. CD が作ったイメージの Deployment で、イメージのタグがデプロイした curio の SHA になり、Pod がすべて Ready になっている。作らなかったイメージのタグは、前の SHA のまま変わらない
+
+### 画面を見る
+
+オーナーが Orca のブラウザで Cloudflare Access にログインしたセッションを使い、`orca browser` で見る。Ingress へ直接つなぐ経路は Cloudflare の障害時のためのものなので、この確認には使わない。
+
+**ログインしたブラウザでの変更の操作は、そのまま production に反映される。** [Orca のワーカー](../../GLOSSARY.md#エージェント)は読むだけにし、登録、削除、既読、保存などの変更はしない。変更は[コーディネーター](../../GLOSSARY.md#エージェント)だけが行う。
+
+1. オーナーに、Orca のブラウザの default のプロファイルで curio を開き、Cloudflare Access にログインするよう頼む。ログインが切れているときも同じである
+2. 同じプロファイルのタブで画面を見る。記事の画面は開くだけで既読になるので、Orca のワーカーは開かない
+
+画面には情報源の設定などの関心事が出るので、スクリーンショットや画面の内容は、リポジトリや PR に載せない。
 
 ### 不具合を調べる
 
