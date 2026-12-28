@@ -138,6 +138,35 @@ describe('SourceList', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('情報源を読み込めません')
   })
 
+  it('送っている間は、メニューのボタンにフォーカスを残し、メニューを開かないこと', async () => {
+    let finish = (_response: Response) => {}
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((_path, init) =>
+        init?.method
+          ? new Promise((resolve) => (finish = resolve))
+          : Promise.resolve(Response.json({ sources: [SOURCE] })),
+      ),
+    )
+    render(<SourceList />)
+    const button = await screen.findByRole('button', { name: 'Rubyの操作' })
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    ;(await screen.findByRole('menuitem', { name: '今すぐ取得' })).focus()
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'))
+    await waitFor(() => expect(button).toHaveFocus())
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    await userEvent.keyboard('{Enter}')
+    finish(Response.json({ ...SOURCE, fetching: true }))
+
+    expect(await screen.findByText('取得中')).toBeInTheDocument()
+    expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button).toHaveFocus()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it('今すぐ取得を押すと、取得中と表示し、もう一度押せないこと', async () => {
     const fetchMock = stubApi([SOURCE], () => Response.json({ ...SOURCE, fetching: true }))
     render(<SourceList />)

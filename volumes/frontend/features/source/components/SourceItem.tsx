@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 
-import { ActionIcon, Alert, Box, Group, Menu, Paper, Text, Title } from '@mantine/core'
+import { ActionIcon, Alert, Box, Group, Loader, Menu, Paper, Text, Title } from '@mantine/core'
 import Link from 'next/link'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
@@ -57,6 +57,7 @@ function resultItems(source: Source): { term: string; value: ReactNode; empty: b
 
 export function SourceItem({ source, onChange, onDelete }: Props) {
   const [running, setRunning] = useState(false)
+  const [menuOpened, setMenuOpened] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const headingId = `source-${source.id}`
@@ -92,16 +93,26 @@ export function SourceItem({ source, onChange, onDelete }: Props) {
           {source.name}
         </Title>
         <SourceStateBadge source={source} />
-        <Menu position='bottom-end' width={200}>
+        <Menu
+          position='bottom-end'
+          width={200}
+          opened={menuOpened}
+          onChange={(opened) => setMenuOpened(opened && !running)}
+        >
           <Menu.Target>
+            {/* loading は disabled になり、メニューを閉じたあとのキーボードの位置が失われる。 */}
             <ActionIcon
               variant='subtle'
               color='gray'
               className={classes.more}
-              loading={running}
+              aria-disabled={running || undefined}
               aria-label={`${source.name}の操作`}
             >
-              <MoreIcon />
+              {running ? (
+                <Loader size='xs' color='currentColor' aria-hidden='true' />
+              ) : (
+                <MoreIcon />
+              )}
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
