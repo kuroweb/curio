@@ -29,7 +29,13 @@ CD が成功するのは、タグの更新までである。クラスタへの�
 
 ## production の状態を見る
 
-リリースの確認と不具合の調査では、MCP の `ai-viewer` で production を直接見る。参照だけができ、変更はできない。登録の仕方と見られるものの一覧は、[k8s リポジトリの ai-viewer の文書](https://github.com/kuroweb/k8s/blob/master/docs/ai-viewer.md)にある。
+リリースの確認と不具合の調査では、次の MCP で production を直接見る。参照だけができ、変更はできない。登録の仕方と見られる範囲は、k8s リポジトリの各手順書にある。
+
+| MCP | 見るもの | 手順書 |
+| --- | --- | --- |
+| `ai-k8s-viewer` | Pod、直前のログ、Event、Argo CD の同期状態 | [ai-k8s-viewer.md](https://github.com/kuroweb/k8s/blob/master/docs/ai-k8s-viewer.md) |
+| `ai-logs-viewer` | VictoriaLogs にある過去のログ | [ai-logs-viewer.md](https://github.com/kuroweb/k8s/blob/master/docs/ai-logs-viewer.md) |
+| `ai-db-viewer` | DB の中身。SELECT だけで、1クエリ10秒、1,000行まで | [ai-db-viewer.md](https://github.com/kuroweb/k8s/blob/master/docs/ai-db-viewer.md) |
 
 Application は namespace `argocd` の `curio-production`、ほかはすべて namespace `curio-production` にある。名前とラベルの正本は [k8s リポジトリのマニフェスト](https://github.com/kuroweb/k8s/tree/master/manifests/curio/production)なので、見つからないときはそちらを確かめる。
 
@@ -51,9 +57,10 @@ Application は namespace `argocd` の `curio-production`、ほかはすべて n
 
 | 調べること | 見るもの |
 | --- | --- |
-| Pod が起動しない、再起動を繰り返す | Pod の状態と再起動の回数、`type=Warning` の Event、再起動する直前のログ（`pods_log` の `previous`） |
+| Pod が起動しない、再起動を繰り返す | Pod の状態と再起動の回数、`type=Warning` の Event、再起動する直前のログ（`ai-k8s-viewer` の `pods_log` の `previous`） |
 | マイグレーションが失敗した | `server=backend-migrate` の Pod のログ |
-| 過去のエラー、消えた Pod のログ | [VictoriaLogs](https://github.com/kuroweb/k8s/blob/master/docs/logging.md#ログ検索)。`k8s_namespace_name:="curio-production"` で絞る。コンテナの名前は、ラベル `server` の値と同じ |
+| 過去のエラー、消えた Pod のログ | `ai-logs-viewer`。[LogsQL](https://github.com/kuroweb/k8s/blob/master/docs/logging.md#logsql) の `k8s_namespace_name:="curio-production"` で絞る。コンテナの名前は、ラベル `server` の値と同じ |
+| 保存されたデータがおかしい | `ai-db-viewer` の `execute_sql_curio`。テーブルの定義は[テーブル定義の一覧](../database/schema/README.md) |
 
 ログの項目は[本番用のイメージ](production-image.md#ログ)にある。
 
