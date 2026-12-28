@@ -41,8 +41,8 @@ function stubApi(...pages: (object | Response)[]) {
   return articleUrls
 }
 
-function stubArticle(attributes: Parameters<typeof article>[1]) {
-  stubApi({ articles: [article(1, attributes)], next_cursor: null })
+function stubArticle(attributes: Parameters<typeof article>[1] & { match_excerpt?: string }) {
+  stubApi({ articles: [{ ...article(1), ...attributes }], next_cursor: null })
 }
 
 function renderBrowser(searchParams = '', onUrlUpdate?: OnUrlUpdateFunction) {
@@ -297,6 +297,38 @@ describe('ArticleBrowser', () => {
     expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
     expect(onUrlUpdate.mock.lastCall?.[0].searchParams.get('query')).toBe('Rails 8')
     expect(urls.at(-1)).toBe('/api/v1/article/articles?query=Rails+8&unread=true')
+  })
+
+  it('検索すると、題名、元の題名、要点、本文の抜き出しで、合った言葉に印を付けること', async () => {
+    stubArticle({
+      title: 'Ruby Released',
+      digest: { title: '<b>Ruby</b> リリース', summary: 'ＲＵＢＹ の新しい版' },
+      match_excerpt: '…手順は ruby の公式の文書にある…',
+    })
+
+    renderBrowser('?query=ruby')
+
+    expect(await screen.findByRole('link', { name: '<b>Ruby</b> リリース' })).toBeInTheDocument()
+    expect(screen.getAllByRole('mark').map(({ textContent }) => textContent)).toEqual([
+      'Ruby',
+      'Ruby',
+      'ＲＵＢＹ',
+      'ruby',
+    ])
+    expect(screen.getByRole('blockquote')).toHaveTextContent('…手順は ruby の公式の文書にある…')
+
+    await userEvent.click(screen.getByRole('radio', { name: '見出しだけ' }))
+    expect(screen.getAllByRole('mark')).toHaveLength(2)
+    expect(screen.queryByRole('blockquote')).not.toBeInTheDocument()
+  })
+
+  it('検索していなければ、印を付けないこと', async () => {
+    stubArticle({ excerpt: '冒頭の文章' })
+
+    renderBrowser('?source=1')
+
+    expect(await screen.findByText('冒頭の文章')).toBeInTheDocument()
+    expect(screen.queryByRole('mark')).not.toBeInTheDocument()
   })
 
   it('検索欄の右端のボタンでも検索できること', async () => {

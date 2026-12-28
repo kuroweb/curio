@@ -12,7 +12,7 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     expect(response.parsed_body["articles"]).to match(
       [include("id" => article.id, "title" => "題名", "url" => "https://example.com/#{article.id}", "published_at" => nil,
                "excerpt" => "冒頭", "digest" => nil, "thumbnail_url" => nil,
-               "kind" => nil, "fields" => [],
+               "kind" => nil, "fields" => [], "match_excerpt" => nil,
                "read" => true, "saved" => false, "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
     )
   end
@@ -38,6 +38,18 @@ RSpec.describe "/api/v1/article/articles", type: :request do
 
     assert_schema_conform(200)
     expect(response.parsed_body["articles"].pluck("id")).to eq([article.id])
+  end
+
+  it "GET は、一覧に出す文章に query の言葉がない記事に、本文の抜き出しを付けること" do
+    in_body, in_title = %w[別の話 全文検索].map { |title| create_article(source, title:) }
+    ArticleContent.create!(article: in_body, body: "索引と検索の話")
+    Article.find_each { |record| Article::SearchText::Writer.call(record) }
+
+    get "/api/v1/article/articles", params: { query: "検索" }
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["articles"].to_h { |item| item.values_at("id", "match_excerpt") })
+      .to eq(in_body.id => "索引と検索の話", in_title.id => nil)
   end
 
   it "GET は、next_cursor で続きを返すこと" do

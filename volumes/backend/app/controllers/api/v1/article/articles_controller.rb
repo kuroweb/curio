@@ -7,7 +7,7 @@ module Api
         def index
           page = ::Article::Search::Timeline.call(**search_params)
           render json: { articles: page.articles.map do |article|
-            article_json(article)
+            article_json(article).merge("match_excerpt" => page.match_excerpts[article.id])
           end, next_cursor: page.next_cursor }
         end
 
