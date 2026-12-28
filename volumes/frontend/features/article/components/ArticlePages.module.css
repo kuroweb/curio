@@ -13,3 +13,12 @@
   margin-bottom: var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-md);
 }
+
+.toolbar {
+  height: 36px;
+  margin: 0 0 var(--mantine-spacing-md) auto;
+
+  @media (pointer: coarse) {
+    height: 44px;
+  }
+}
