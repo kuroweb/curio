@@ -75,7 +75,7 @@ export function StatusPanel() {
   const { data, error, refresh } = usePolledData(loadStatus, REFRESH_INTERVAL_MS)
 
   if (error !== null) {
-    return <ErrorAlert message='API に接続できません' onRetry={() => void refresh()} />
+    return <ErrorAlert message='API に接続できません' onRetry={refresh} />
   }
   if (data === null) return <ListSkeleton />
 
