@@ -33,6 +33,10 @@ enqueue_article_preview_sync:
   class: Article::Crawling::EnqueueSyncPreviewJob
   schedule: every minute
 
+enqueue_article_body_image_sync:
+  class: Article::BodyImage::EnqueueSyncJob
+  schedule: every minute
+
 clean_fetch_results:
   class: FetchResult::CleanJob
   schedule: every day at 3:27am

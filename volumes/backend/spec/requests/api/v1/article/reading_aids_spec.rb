@@ -33,6 +33,17 @@ RSpec.describe "/api/v1/article/articles/:article_id の日本語訳と詳しい
                                        "points" => [], "novelty" => nil, "terms" => [])
   end
 
+  it "GET は、日本語訳の画像に、調べた大きさを足すこと" do
+    article.images.create!(url: "https://example.com/a.png", width: 800, height: 600)
+    add_aid(content: { body: '<figure><img src="https://example.com/a.png" alt=""></figure>' },
+            finished_at: Time.current)
+
+    get path
+
+    expect(response.parsed_body["body"])
+      .to eq('<figure><img src="https://example.com/a.png" alt="" width="800" height="600"></figure>')
+  end
+
   it "GET は、書き終えたものを返すこと" do
     terms = [{ "term" => "語", "description" => "説明" }]
     add_aid(content: { body: "訳" }, finished_at: Time.current)

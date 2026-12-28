@@ -101,6 +101,37 @@ RSpec.describe "/api/v1/article/articles", type: :request do
       expect(article.reload.read_at).to be_nil
     end
 
+    it "調べた画像の大きさを、保存した本文を変えずに、書いていない画像にだけ足すこと" do
+      article = create_article(source)
+      html = '<figure><img src="https://example.com/a.png?w=1&amp;h=2" alt="図"></figure>' \
+             '<figure><img src="https://example.com/b.png" alt=""></figure>'
+      content = ArticleContent.create!(article:, page_body_html: html)
+      article.images.create!(url: "https://example.com/a.png?w=1&h=2", width: 800, height: 600)
+      article.images.create!(url: "https://example.com/b.png")
+
+      get "/api/v1/article/articles/#{article.id}"
+
+      assert_schema_conform(200)
+      expect(response.parsed_body["body"]).to eq(html.sub('alt="図"', 'alt="図" width="800" height="600"'))
+      expect(content.reload.page_body_html).to eq(html)
+    end
+
+    it "調べた画像が小さければ、説明ごと除くこと" do
+      article = create_article(source)
+      figures = %w[icon banner].map do |name|
+        %(<figure><img src="https://example.com/#{name}.png" alt=""><figcaption>#{name}</figcaption></figure>)
+      end
+      ArticleContent.create!(article:, page_body_html: "<p>文</p>#{figures.join}")
+      article.images.create!(url: "https://example.com/icon.png", width: 149, height: 149)
+      article.images.create!(url: "https://example.com/banner.png", width: 150, height: 20)
+
+      get "/api/v1/article/articles/#{article.id}"
+
+      expect(response.parsed_body["body"])
+        .to eq('<p>文</p><figure><img src="https://example.com/banner.png" alt="" width="150" height="20">' \
+               "<figcaption>banner</figcaption></figure>")
+    end
+
     it "本文を取れていなければ、本文に null を返すこと" do
       get "/api/v1/article/articles/#{create_article(source).id}"
 

@@ -14,7 +14,7 @@ module Api
         def show
           article = ::Article.preload(::Article::LISTED_ASSOCIATIONS).find(params.expect(:id))
           content = article.content
-          body = { body: content&.displayed_body, body_truncated: content&.displayed_body_truncated? || false }
+          body = { body: ::Article::BodyImage::Sizer.call(content&.displayed_body, article:), body_truncated: content&.displayed_body_truncated? || false }
           render json: article_json(article).merge(body)
         end
 

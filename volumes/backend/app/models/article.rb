@@ -14,6 +14,7 @@ class Article < ApplicationRecord
   has_many :fields, through: :article_fields
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
+  has_many :images, class_name: "ArticleImage", dependent: :restrict_with_exception
   has_many :reading_aids, class_name: "ArticleReadingAid", dependent: :restrict_with_exception
   has_many :edition_articles, dependent: :restrict_with_exception
 
@@ -23,6 +24,10 @@ class Article < ApplicationRecord
   scope :unread, -> { where(read_at: nil) }
   scope :saved, -> { where.not(saved_at: nil) }
   scope :recent, -> { where(posted_at: RECENT_PERIOD.ago..) }
+  # 休止中の情報源だけに載った記事のためには、相手サイトに取りに行かない。
+  scope :fetchable, lambda {
+    recent.where(id: Entry.joins(:source).where(sources: { enabled: true }).select(:article_id))
+  }
   scope :x_posts, -> { where("articles.normalized_url LIKE ?", "#{Source::XPostUrl::PREFIX}%") }
   scope :in_source, ->(source_id) { where(id: Entry.where(source_id:).select(:article_id)) }
   scope :of_kind, ->(kind) { where(id: ArticleDigest.where(kind:).select(:article_id)) }

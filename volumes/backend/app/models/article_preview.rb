@@ -5,9 +5,7 @@ class ArticlePreview < ApplicationRecord
   belongs_to :article
 
   scope :due, lambda {
-    in_enabled_source = Entry.joins(:source).where(sources: { enabled: true })
-    where(next_fetch_at: ..Time.current)
-      .where(article_id: Article.recent.where(id: in_enabled_source.select(:article_id)).select(:id))
+    where(next_fetch_at: ..Time.current, article_id: Article.fetchable.select(:id))
       .and(where.not(image_url: nil).or(page_allowed))
   }
   scope :page_allowed, lambda {

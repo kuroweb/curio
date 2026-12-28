@@ -49,6 +49,7 @@ class Article
     def save_content(article, item)
       attributes = { article_id: article.id, body: item.body, body_html: item.body_html }
       ArticleContent.upsert(attributes, unique_by: :article_id) # rubocop:disable Rails/SkipsModelValidations -- 別の情報源と同時に保存しても1行にする
+      BodyImage::Writer.call(ArticleContent.find_by!(article_id: article.id))
     end
   end
 end

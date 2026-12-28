@@ -101,6 +101,23 @@ RSpec.describe Source::Crawling::Client do
       certificate.sign(key, "SHA256")
     end
 
+    it "先頭だけを求めたときは、相手サイトが全体を送り続けても、そこで接続を切ること" do
+      closed = Queue.new
+      proxy = start_proxy("HTTP/1.1 200 OK\r\nContent-Length: 100000000\r\n\r\n#{'a' * 1000}") do |socket|
+        closed << socket.wait_readable(2)
+      end
+      stub_proxies(proxy.endpoint)
+
+      response = described_class.call("http://example.com/a.png", proxy: Source::Crawling::Proxy.new,
+                                                                  headers: { "Range" => "bytes=0-499" },
+                                                                  time_limit: 2, max_bytes: 500)
+
+      expect(response).to have_attributes(status: 200, headers: include("content-length" => "100000000"),
+                                          body: start_with("a" * 500))
+      expect(proxy.requests.sole).to include("Range: bytes=0-499\r\n")
+      expect(closed.pop).to be_truthy
+    end
+
     it "http の相手サイトへの要求を、認証情報を付けてプロキシへ送ること" do
       proxy = start_proxy
       stub_proxies(proxy.endpoint)
