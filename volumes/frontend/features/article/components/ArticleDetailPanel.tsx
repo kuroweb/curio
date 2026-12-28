@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { Box, Group } from '@mantine/core'
+import { Box } from '@mantine/core'
 import { notFound, useRouter } from 'next/navigation'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
@@ -13,8 +13,10 @@ import { usePolledData } from '@/lib/usePolledData'
 import { fetchArticle } from '../api/articles'
 import { ARTICLE_PATH, articlePath } from '../lib/path'
 
+import { ArticleContents } from './ArticleContents'
 import { ArticleDetailSkeleton } from './ArticleDetailSkeleton'
 import { ArticleDetailView } from './ArticleDetailView'
+import { ArticleToolbar } from './ArticleToolbar'
 import { OriginalLink } from './OriginalLink'
 
 import type { ChangeArticle } from '../lib/change'
@@ -36,7 +38,7 @@ export function ArticleDetailPanel({ id }: { id: string }) {
 
   return (
     <Box maw={720} mx='auto'>
-      <Group justify='space-between' gap='sm' mb='lg'>
+      <ArticleToolbar>
         <LinkButton
           href={ARTICLE_PATH}
           variant='default'
@@ -52,8 +54,9 @@ export function ArticleDetailPanel({ id }: { id: string }) {
         >
           戻る
         </LinkButton>
+        {/<h[1-6]>/.test(data?.article?.body ?? '') && <ArticleContents />}
         {data?.article && <OriginalLink url={data.article.url} />}
-      </Group>
+      </ArticleToolbar>
       {error !== null && (
         <ErrorAlert message={`記事を読み込めません: ${error}`} onRetry={() => void refresh()} />
       )}

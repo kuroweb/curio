@@ -193,6 +193,15 @@
     vertical-align: top;
   }
 
+  /* 狭い画面では、文の入る列が数文字ごとに折り返して縦に伸びるので、広げて表を横に動かす。幅は、bodyElements.tsx の isLongCell が長いとみなす幅と揃える。 */
+  [data-long] {
+    min-width: 11em;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+      min-width: 6em;
+    }
+  }
+
   th {
     background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
   }

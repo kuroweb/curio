@@ -39,7 +39,7 @@ class Article
         html = parsed_html
         # JSON-LD の script は、prepare で消える。
         published_at = published_at(html)
-        page_html = PageHtml.new(html, base: @document.url)
+        page_html = page_html(html)
         prepare(html)
         Page.new(**image(html), published_at:, lead: lead(html), **body(html, page_html))
       rescue ArgumentError
@@ -52,6 +52,13 @@ class Article
       def parsed_html
         encoding = @document.headers["content-type"][/charset=["']?([\w-]+)/i, 1]
         Nokogiri::HTML5.parse(@document.body, encoding:)
+      end
+
+      def page_html(html)
+        # 押すと説明が開く用語は、文の一部である。ほかの button と一緒に消すと、文が欠ける。
+        html.css("p button[aria-controls]").each { |term| term.replace(term.children) }
+        SideParts.remove(html, base: @document.url)
+        PageHtml.new(html, base: @document.url)
       end
 
       def image(html)
@@ -106,7 +113,8 @@ class Article
       end
 
       def body(html, page_html)
-        body = candidates(html).lazy.filter_map { |bodies| PageBody.call(outermost(bodies)) }.first
+        title = html.at_css("title")&.text.to_s.squish
+        body = candidates(html).lazy.filter_map { |bodies| PageBody.call(outermost(bodies), title:) }.first
         return { text: nil } unless body
 
         { text: body[:text], **page_html.call(body[:nodes]) }

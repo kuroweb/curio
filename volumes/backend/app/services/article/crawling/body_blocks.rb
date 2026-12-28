@@ -66,10 +66,17 @@ class Article
       end
 
       def nested?(node)
-        [*HEADINGS, "p", "pre"].exclude?(node.name) && !node.at_xpath(DATA_TABLE)
+        wrapper?(node) || ([*HEADINGS, "p", "pre"].exclude?(node.name) && !node.at_xpath(DATA_TABLE))
+      end
+
+      # 段落を見出しのタグで包むページがある。
+      def wrapper?(node)
+        HEADINGS.include?(node.name) && node.at_css("p, ul, ol, pre, table").present?
       end
 
       def block_text(node)
+        return if wrapper?(node)
+
         case node.name
         when *HEADINGS, "p" then node.text.squish.presence
         when *ITEMS then item(node)

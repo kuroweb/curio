@@ -208,6 +208,7 @@ export function SourceForm({ source }: { source?: Source }) {
                 { value: 'title', label: '投稿の題名' },
                 { value: 'url', label: 'リンク先の URL' },
               ]}
+              classNames={{ input: classes.input }}
               {...form.getInputProps('searchAttribute')}
             />
             <NumberInput
