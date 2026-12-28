@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-import { Button, Title } from '@mantine/core'
+import { Button, Skeleton, Title } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { readSnapshot, useSnapshot } from '@/lib/returnPosition'
@@ -34,7 +34,8 @@ export function DetailedDigest({ articleId }: { articleId: number }) {
       </div>
     )
   }
-  if (!data?.available) return null
+  if (data === null) return <Skeleton width={108} height={36} aria-hidden='true' />
+  if (!data.available) return null
 
   const { status, points, novelty, terms } = data
   const toggle = () => {

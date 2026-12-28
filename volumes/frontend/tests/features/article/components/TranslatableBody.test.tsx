@@ -201,4 +201,20 @@ describe('TranslatableBody', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('日本語訳を読み込めません')
     expect(screen.getByText('original')).toBeInTheDocument()
   })
+
+  it('訳の状況が分かるまで、切り替えの場所を空けておくこと', async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => promise),
+    )
+    renderBody()
+
+    const tools = screen.getByText('original').closest('[data-article-body]')?.previousSibling
+    expect(tools).toHaveAttribute('data-loading')
+
+    resolve(Response.json(translation()))
+    expect(await screen.findByRole('radio', { name: '日本語' })).toBeInTheDocument()
+    expect(tools).not.toHaveAttribute('data-loading')
+  })
 })

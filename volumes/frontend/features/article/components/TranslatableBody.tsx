@@ -64,7 +64,7 @@ export function TranslatableBody({ articleId, html, children }: Props) {
 
   return (
     <>
-      <div className={classes.tools}>
+      <div className={classes.tools} data-loading={data === null || undefined}>
         {error !== null && (
           <div className={classes.alert}>
             <ErrorAlert
