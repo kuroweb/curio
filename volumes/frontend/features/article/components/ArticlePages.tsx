@@ -3,7 +3,7 @@
 import { useCallback } from 'react'
 import type { ReactNode } from 'react'
 
-import { Title } from '@mantine/core'
+import { Skeleton, Title } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LoadMore } from '@/components/ui/LoadMore'
@@ -59,7 +59,14 @@ export function ArticlePages({
   } = useCursorPages<Article>(name, fetchItems, articleElementId, withLatestChange)
 
   if (articles === null) {
-    if (error === null) return <ArticleListSkeleton />
+    if (error === null) {
+      return (
+        <>
+          {toolbar && <Skeleton height={36} width={160} ml='auto' mb='md' aria-hidden='true' />}
+          <ArticleListSkeleton layout={layout} byDay={byDay} />
+        </>
+      )
+    }
     return <ErrorAlert message={`記事を読み込めません: ${error}`} onRetry={reload} />
   }
   if (articles.length === 0) return empty
