@@ -9,13 +9,30 @@ class Article
         new(...).call
       end
 
-      # 失敗を繰り返す記事が新しい記事を待たせないよう、渡した回数の少ない順に選ぶ。
+      # 紙面より先に使う利用枠を抑えるため、紙面を組む前は、紙面の候補の記事だけを選ぶ。
       def call
-        undigested = choose(Article.recent.where(article_digests: { finished_at: nil }), SIZE)
-        undigested + choose(digested_without_labels, SIZE - undigested.size)
+        groups = [undigested.where(id: edition_article_ids)]
+        groups += [undigested.merge(Article.recent), digested_without_labels] if ::Edition.opened?
+        groups.reduce([]) do |chosen, articles|
+          chosen + choose(articles.where.not(id: chosen), SIZE - chosen.size)
+        end
       end
 
       private
+
+      def undigested
+        Article.where(article_digests: { finished_at: nil })
+      end
+
+      def edition_article_ids
+        issued_on = ::Edition.today
+        if ::Edition.opened?
+          return EditionArticle.joins(:edition).where(editions: { issued_on: }).where.not(edition_topic_id: nil)
+                               .select(:article_id)
+        end
+
+        Edition::CandidateSelector.call(issued_on:, base_time: ::Edition.opening_time(issued_on)).articles.map(&:id)
+      end
 
       # 古い記事にだけ付いた分野は上限に数えないので、数える期間の記事に限る。
       def digested_without_labels
@@ -23,6 +40,7 @@ class Article
                .where(article_digests: { labeled_at: nil })
       end
 
+      # 失敗を繰り返す記事が新しい記事を待たせないよう、渡した回数の少ない順に選ぶ。
       def choose(articles, size)
         articles.left_joins(:digest, :preview, :content)
                 .where("COALESCE(article_digests.attempt_count, 0) < ?", MAX_ATTEMPTS)
