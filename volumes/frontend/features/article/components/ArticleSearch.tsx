@@ -40,6 +40,7 @@ export function ArticleSearch({ query, onSearch }: Props) {
         enterKeyHint='search'
         value={text}
         data-reading-search
+        data-autofocus
         rightSection={
           <ActionIcon type='submit' variant='subtle' color='gray' size={34} aria-label='検索する'>
             <SearchIcon />
