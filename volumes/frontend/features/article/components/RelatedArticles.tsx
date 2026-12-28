@@ -9,20 +9,21 @@ import { ArticleLink } from './ArticleLink'
 import { OriginalTitle } from './OriginalTitle'
 import classes from './RelatedArticles.module.css'
 
-import type { Article } from '../api/types'
+import type { Article, EditionTopic } from '../api/types'
 import type { ChangeArticle } from '../lib/change'
 
 interface ItemProps {
   article: Article
+  readingOrder: EditionTopic[]
   onChange: ChangeArticle
 }
 
-function RelatedArticle({ article, onChange }: ItemProps) {
+function RelatedArticle({ article, readingOrder, onChange }: ItemProps) {
   const { read } = article
 
   return (
     <li className={classes.item} data-read={read || undefined}>
-      <ArticleLink article={article} onChange={onChange}>
+      <ArticleLink article={article} readingOrder={readingOrder} onChange={onChange}>
         {articleTitle(article)}
         {read && <VisuallyHidden>（既読）</VisuallyHidden>}
       </ArticleLink>
@@ -35,10 +36,11 @@ function RelatedArticle({ article, onChange }: ItemProps) {
 interface Props {
   headline: string
   articles: Article[]
+  readingOrder: EditionTopic[]
   onChange: ChangeArticle
 }
 
-export function RelatedArticles({ headline, articles, onChange }: Props) {
+export function RelatedArticles({ headline, articles, readingOrder, onChange }: Props) {
   return (
     <div className={classes.related}>
       <Text size='xs' fw={600} c='dimmed'>
@@ -46,7 +48,12 @@ export function RelatedArticles({ headline, articles, onChange }: Props) {
       </Text>
       <ul aria-label={`同じ話題の記事: ${headline}`} className={classes.list}>
         {articles.map((article) => (
-          <RelatedArticle key={article.id} article={article} onChange={onChange} />
+          <RelatedArticle
+            key={article.id}
+            article={article}
+            readingOrder={readingOrder}
+            onChange={onChange}
+          />
         ))}
       </ul>
     </div>

@@ -16,11 +16,12 @@ const INITIAL_COUNT = 10
 
 interface Props {
   topics: EditionTopic[]
+  readingOrder: EditionTopic[]
   issuedOn: string
   onChange: ChangeArticle
 }
 
-export function BriefList({ topics, issuedOn, onChange }: Props) {
+export function BriefList({ topics, readingOrder, issuedOn, onChange }: Props) {
   const name = `briefs-${issuedOn}`
   const [expanded, setExpanded] = useState(() => readSnapshot<boolean>(name) ?? false)
   useSnapshot(name, expanded)
@@ -41,7 +42,7 @@ export function BriefList({ topics, issuedOn, onChange }: Props) {
       <ul className={classes.grid}>
         {shown.map((topic, index) => (
           <li key={topic.id} ref={index === INITIAL_COUNT ? firstAddedRef : undefined}>
-            <TopicItem topic={topic} onChange={onChange} />
+            <TopicItem topic={topic} readingOrder={readingOrder} onChange={onChange} />
           </li>
         ))}
       </ul>

@@ -7,20 +7,30 @@ import Link from 'next/link'
 import { recordOpenedPath } from '@/lib/returnPosition'
 
 import { articlePath } from '../lib/path'
+import { recordReadingOrder } from '../lib/readingOrder'
 
 import classes from './ArticleLink.module.css'
 
-import type { Article } from '../api/types'
+import type { Article, EditionTopic } from '../api/types'
 import type { ChangeArticle } from '../lib/change'
 
 interface Props {
   article: Article
   stretched?: boolean
+  replace?: boolean
+  readingOrder?: EditionTopic[]
   onChange: ChangeArticle
   children: ReactNode
 }
 
-export function ArticleLink({ article, stretched = false, onChange, children }: Props) {
+export function ArticleLink({
+  article,
+  stretched = false,
+  replace = false,
+  readingOrder = [],
+  onChange,
+  children,
+}: Props) {
   const path = articlePath(article.id)
   // 既読の記録は、開いた先の画面がする。
   const showAsRead = () => onChange(article.id, { read: true })
@@ -28,12 +38,15 @@ export function ArticleLink({ article, stretched = false, onChange, children }: 
   return (
     <Link
       href={path}
+      replace={replace}
       prefetch={false}
       data-reading-link={stretched || undefined}
       className={`${classes.link} ${stretched ? classes.stretched : ''}`}
       onClick={(event) => {
         showAsRead()
-        if (!event.metaKey && !event.ctrlKey && !event.shiftKey) recordOpenedPath(path)
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return
+        recordOpenedPath(path)
+        recordReadingOrder(readingOrder)
       }}
       onAuxClick={(event) => {
         if (event.button === 1) showAsRead()

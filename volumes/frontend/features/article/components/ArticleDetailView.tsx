@@ -14,6 +14,7 @@ import { ArticleFooter } from './ArticleFooter'
 import { ArticleLabels } from './ArticleLabels'
 import { DetailedDigest } from './DetailedDigest'
 import { Excerpt } from './Excerpt'
+import { NextTopic } from './NextTopic'
 import { OriginalLink } from './OriginalLink'
 import { OriginalTitle } from './OriginalTitle'
 import { ReadingKeys } from './ReadingKeys'
@@ -82,6 +83,7 @@ export function ArticleDetailView({ article, onChange }: Props) {
         )}
         <OriginalLink url={url} />
       </footer>
+      <NextTopic articleId={article.id} />
     </article>
   )
 }

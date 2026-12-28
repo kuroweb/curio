@@ -9,13 +9,23 @@ export function rememberChange(id: number, change: ArticleChange) {
   latestChanges.set(id, { ...latestChanges.get(id), ...change })
 }
 
-// 戻った一覧に、記事を読む画面での操作を反映する。
+// 戻った一覧と紙面に、記事を読む画面での操作を反映する。
 export function withLatestChange(article: Article): Article {
   return { ...article, ...latestChanges.get(article.id) }
 }
 
 export function withChange(articles: Article[], id: number, change: ArticleChange): Article[] {
   return articles.map((article) => (article.id === id ? { ...article, ...change } : article))
+}
+
+export function withLatestChangesInEdition(edition: Edition): Edition {
+  return {
+    ...edition,
+    topics: edition.topics.map((topic) => ({
+      ...topic,
+      articles: topic.articles.map(withLatestChange),
+    })),
+  }
 }
 
 export function withChangeInEdition(edition: Edition, id: number, change: ArticleChange): Edition {
