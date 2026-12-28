@@ -9,10 +9,8 @@ class Article
         new(...).call
       end
 
-      # 紙面より先に使う利用枠を抑えるため、紙面を組む前は、紙面の候補の記事だけを選ぶ。
       def call
-        groups = [undigested.where(id: edition_article_ids)]
-        groups += [undigested.merge(Article.recent), digested_without_labels] if ::Edition.opened?
+        groups = ::Edition.opened? ? groups_after_edition : groups_before_edition
         groups.reduce([]) do |chosen, articles|
           chosen + choose(articles.where.not(id: chosen), SIZE - chosen.size)
         end
@@ -20,18 +18,21 @@ class Article
 
       private
 
-      def undigested
-        Article.where(article_digests: { finished_at: nil })
+      # 紙面より先に使う利用枠を抑えるため、紙面の候補の記事だけを選ぶ。
+      def groups_before_edition
+        issued_on = ::Edition.today
+        base_time = ::Edition.opening_time(issued_on)
+        [undigested.where(id: Edition::CandidateSelector.call(issued_on:, base_time:).articles)]
       end
 
-      def edition_article_ids
-        issued_on = ::Edition.today
-        if ::Edition.opened?
-          return EditionArticle.joins(:edition).where(editions: { issued_on: }).where.not(edition_topic_id: nil)
-                               .select(:article_id)
-        end
+      def groups_after_edition
+        placed = EditionArticle.joins(:edition).where(editions: { issued_on: ::Edition.today })
+                               .where.not(edition_topic_id: nil)
+        [undigested.where(id: placed.select(:article_id)), undigested.merge(Article.recent), digested_without_labels]
+      end
 
-        Edition::CandidateSelector.call(issued_on:, base_time: ::Edition.opening_time(issued_on)).articles.map(&:id)
+      def undigested
+        Article.where(article_digests: { finished_at: nil })
       end
 
       # 古い記事にだけ付いた分野は上限に数えないので、数える期間の記事に限る。
