@@ -6,15 +6,15 @@
 
 ## Columns
 
-| Name | Type | Default | Nullable | Parents | Comment |
-| ---- | ---- | ------- | -------- | ------- | ------- |
-| id | bigint | nextval('deep_dives_id_seq'::regclass) | false |  |  |
-| edition_topic_id | bigint |  | false | [public.edition_topics](public.edition_topics.md) | 深掘りした話題 |
-| what_happened | jsonb |  | false |  | LLM が書いた、何が起きたか。段落の配列 |
-| what_changes | jsonb |  | false |  | LLM が書いた、何が変わるか。段落の配列。空は、記事に書かれていない |
-| who_is_affected | jsonb |  | false |  | LLM が書いた、誰に関係するか。段落の配列。空は、記事に書かれていない |
-| differences | jsonb |  | false |  | LLM が書いた、記事ごとの違い。記事の ID（article_id）と文章（text）の組の配列。空は、比べる記事がないか、違いがない |
-| created_at | timestamp(6) with time zone |  | false |  |  |
+| Name | Type | Default | Nullable | Comment |
+| ---- | ---- | ------- | -------- | ------- |
+| id | bigint | nextval('deep_dives_id_seq'::regclass) | false |  |
+| edition_topic_id | bigint |  | false | 深掘りした話題 |
+| what_happened | jsonb |  | false | LLM が書いた、何が起きたか。段落の配列 |
+| what_changes | jsonb |  | false | LLM が書いた、何が変わるか。段落の配列。空は、記事に書かれていない |
+| who_is_affected | jsonb |  | false | LLM が書いた、誰に関係するか。段落の配列。空は、記事に書かれていない |
+| differences | jsonb |  | false | LLM が書いた、記事ごとの違い。記事の ID（article_id）と文章（text）の組の配列。空は、比べる記事がないか、違いがない |
+| created_at | timestamp(6) with time zone |  | false |  |
 
 ## Constraints
 
@@ -28,7 +28,6 @@
 | deep_dives_what_happened_not_null | n | NOT NULL what_happened |
 | deep_dives_who_is_affected_not_null | n | NOT NULL who_is_affected |
 | deep_dives_pkey | PRIMARY KEY | PRIMARY KEY (id) |
-| fk_rails_852109be94 | FOREIGN KEY | FOREIGN KEY (edition_topic_id) REFERENCES edition_topics(id) |
 
 ## Indexes
 
@@ -42,14 +41,8 @@
 ```mermaid
 erDiagram
 
-"public.deep_dives" }o--|| "public.edition_topics" : ""
 
 "public.deep_dives" {
-  bigint edition_topic_id FK
-}
-"public.edition_topics" {
-  bigint id
-  bigint edition_id FK
 }
 ```
 
