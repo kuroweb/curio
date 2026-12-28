@@ -1,0 +1,29 @@
+/* 帯の後ろを本文が通るので、帯の左右に余白を持たせて、画面の端まで地の色で覆う。 */
+.toolbar {
+  --toolbar-padding: var(--mantine-spacing-xs);
+
+  position: sticky;
+  top: 0;
+  z-index: var(--mantine-z-index-app);
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: calc(-1 * var(--toolbar-padding)) calc(-1 * var(--mantine-spacing-md))
+    calc(var(--mantine-spacing-lg) - var(--toolbar-padding));
+  padding: var(--toolbar-padding) var(--mantine-spacing-md);
+  border-bottom: 1px solid transparent;
+  background: var(--mantine-color-body);
+  transition: transform 150ms ease;
+
+  > :last-child:not(:first-child) {
+    margin-left: auto;
+  }
+
+  &[data-floating] {
+    border-bottom-color: var(--mantine-color-default-border);
+  }
+
+  &[data-hidden]:not(:has(:focus-visible, [aria-expanded='true'])) {
+    transform: translateY(-100%);
+  }
+}
