@@ -18,7 +18,7 @@ import { ArticleItem } from './ArticleItem'
 import { ArticleListSkeleton } from './ArticleListSkeleton'
 import classes from './ArticlePages.module.css'
 
-import type { ListedArticle, SavedArticleList } from '../api/types'
+import type { ListedArticle } from '../api/types'
 import type { ArticleLayout } from '../hooks/useArticleLayout'
 
 interface Props {
@@ -28,7 +28,10 @@ interface Props {
   layout: ArticleLayout
   byDay?: boolean
   toolbar?: ReactNode
-  fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<SavedArticleList>
+  fetchPage: (
+    cursor: string | undefined,
+    signal: AbortSignal,
+  ) => Promise<{ articles: ListedArticle[]; nextCursor: string | null }>
   empty: ReactNode
 }
 
