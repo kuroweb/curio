@@ -41,6 +41,7 @@ export function ArticleSearch({ query, onSearch }: Props) {
         enterKeyHint='search'
         value={text}
         data-reading-search
+        data-autofocus
         rightSection={
           <ActionIcon
             type='submit'

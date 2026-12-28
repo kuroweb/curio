@@ -1,17 +1,20 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { ThemeProvider } from '@/components/layouts/ThemeProvider'
+import { ArticleSearch } from '@/features/article/components/ArticleSearch'
 import { recordOpenedPath } from '@/lib/returnPosition'
 import { render } from '@/tests/render'
 
 const usePathname = vi.hoisted(() => vi.fn<() => string>())
-vi.mock('next/navigation', () => ({ usePathname }))
+const push = vi.hoisted(() => vi.fn<(path: string) => void>())
+vi.mock('next/navigation', () => ({ usePathname, useRouter: () => ({ push }) }))
 
 beforeEach(() => {
   localStorage.clear()
+  push.mockClear()
   usePathname.mockReturnValue('/')
 })
 
@@ -62,6 +65,87 @@ describe('AppLayout', () => {
       'aria-current',
       'true',
     )
+  })
+
+  it.each([
+    ['サイドバー', false],
+    ['スマートフォンのタブ', true],
+  ])(
+    '%sの「検索」から言葉を入れると、「すべての記事」の検索の結果へ移ること',
+    async (_, hidden) => {
+      render(<AppLayout>本文</AppLayout>)
+      const [sidebar, tab] = screen.getAllByRole('button', { name: '検索', hidden: true })
+
+      await userEvent.click(hidden ? tab : sidebar)
+      const field = await screen.findByRole('searchbox', { name: '検索' })
+      await waitFor(() => expect(field).toHaveFocus())
+      await userEvent.type(field, ' C++ & 検索 {Enter}')
+
+      expect(push).toHaveBeenCalledExactlyOnceWith(
+        `/article?${new URLSearchParams({ query: 'C++ & 検索' })}`,
+      )
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    },
+  )
+
+  it('/ で検索を開き、言葉を入れなければ移らず、Esc で閉じること', async () => {
+    render(<AppLayout>本文</AppLayout>)
+
+    await userEvent.keyboard('/')
+    const field = await screen.findByRole('searchbox', { name: '検索' })
+    await waitFor(() => expect(field).toHaveFocus())
+    expect(field).toHaveValue('')
+    await userEvent.keyboard(' {Enter}')
+
+    expect(push).not.toHaveBeenCalled()
+    expect(field).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('画面に検索の欄があれば、「検索」でも / でも、その欄へ移ること', async () => {
+    render(
+      <AppLayout>
+        <ArticleSearch query='' onSearch={() => undefined} />
+      </AppLayout>,
+    )
+    const field = screen.getByRole('searchbox', { name: '検索' })
+
+    await userEvent.keyboard('/')
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('')
+    field.blur()
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'メイン' })).getByRole('button', {
+        name: '検索',
+      }),
+    )
+    expect(field).toHaveFocus()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('文字の入力中は、/ が文字として入ること', async () => {
+    render(
+      <AppLayout>
+        <input aria-label='名前' />
+      </AppLayout>,
+    )
+
+    await userEvent.type(screen.getByRole('textbox', { name: '名前' }), 'a/b')
+
+    expect(screen.getByRole('textbox', { name: '名前' })).toHaveValue('a/b')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('検索を開いたまま別の画面へ移ると、閉じること', async () => {
+    const { rerender } = render(<AppLayout>本文</AppLayout>)
+    await userEvent.keyboard('/')
+    await screen.findByRole('dialog')
+
+    usePathname.mockReturnValue('/status')
+    rerender(<AppLayout>本文</AppLayout>)
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('スマートフォンでは、情報源と稼働状況を「その他」から開けること', async () => {

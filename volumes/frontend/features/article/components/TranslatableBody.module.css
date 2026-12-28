@@ -4,8 +4,14 @@
   gap: var(--mantine-spacing-sm);
   align-items: center;
 
-  &:not(:empty) {
+  &:not(:empty),
+  &[data-loading] {
     margin-bottom: var(--mantine-spacing-md);
+  }
+
+  /* 切り替えとボタンが後から出たときに、本文が下がらないようにする。 */
+  &[data-loading] {
+    min-height: 36px;
   }
 
   /* 読み上げのために空でも置いておくので、隙間が2つ分にならないようにする。 */

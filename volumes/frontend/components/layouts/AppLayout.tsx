@@ -9,6 +9,7 @@ import {
   AppShellNavbar,
   Container,
   Divider,
+  Kbd,
   Menu,
   NavLink,
   UnstyledButton,
@@ -21,10 +22,13 @@ import {
   ListIcon,
   MoreIcon,
   SavedIcon,
+  SearchIcon,
   SourceIcon,
   StatusIcon,
   TodayIcon,
 } from '@/components/ui/icons'
+import { ArticleSearchDialog } from '@/features/article/components/ArticleSearchDialog'
+import { useArticleSearch } from '@/features/article/hooks/useArticleSearch'
 import { findOrigin } from '@/lib/returnPosition'
 
 import classes from './AppLayout.module.css'
@@ -52,6 +56,7 @@ function findCurrentHref(pathname: string): string | undefined {
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const currentHref = findCurrentHref(findOrigin(pathname) ?? pathname)
+  const search = useArticleSearch()
   const currentState = (href: string) => {
     if (href !== currentHref) return undefined
     return href === pathname ? 'page' : 'true'
@@ -85,6 +90,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <Link href='/' className={classes.brand}>
           curio
         </Link>
+        <NavLink
+          component='button'
+          type='button'
+          label='検索'
+          leftSection={<SearchIcon />}
+          rightSection={<Kbd aria-hidden='true'>/</Kbd>}
+          aria-keyshortcuts='/'
+          onClick={search.open}
+          className={classes.sidebarLink}
+        />
         {sidebarLinks(READING_ITEMS)}
         <Divider my='sm' />
         {sidebarLinks(MANAGEMENT_ITEMS)}
@@ -98,6 +113,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
               {label}
             </Link>
           ))}
+          <UnstyledButton onClick={search.open} className={classes.tab}>
+            <SearchIcon />
+            検索
+          </UnstyledButton>
           <Menu position='top-end' width={240}>
             <Menu.Target>
               <UnstyledButton
@@ -134,6 +153,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           {children}
         </Container>
       </AppShellMain>
+      <ArticleSearchDialog opened={search.opened} onClose={search.close} />
     </AppShell>
   )
 }
