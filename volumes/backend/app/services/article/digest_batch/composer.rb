@@ -1,7 +1,7 @@
 class Article
   module DigestBatch
     class Composer
-      DAILY_LIMIT = 6
+      DAILY_LIMIT = 8
       # 途中で止まった呼び出しを待つ時間。Llm::Client::TIMEOUT より長くする。
       CALL_LEASE = 10.minutes
 
@@ -9,12 +9,10 @@ class Article
         new(...).call
       end
 
-      # 利用枠を紙面より先に使わないよう、その日の紙面が決まってから書く。
+      # 紙面と利用枠を取り合わないよう、紙面を組む時刻を過ぎたら、その日の紙面が決まるまで書かない。
       def call
         return unless Llm::Client.configured?
-
-        @edition = ::Edition.find_by(issued_on: ::Edition.today)
-        return unless @edition&.settled?
+        return if ::Edition.awaited?
 
         compose if start_call
       end
@@ -23,7 +21,8 @@ class Article
 
       # 同時に2つのジョブが動いても、二重に呼ばない。
       def start_call
-        @edition.with_lock do
+        LlmCall.transaction do
+          lock_calls
           next if calling? || exhausted?
 
           @articles = CandidateSelector.call
@@ -33,6 +32,11 @@ class Article
           @prompt = Prompt.new(@articles, field_names: Field.active.order(:id).pluck(:name))
           @llm_call = calls.create!(model: Llm::Client::MODEL, prompt_version: @prompt.version)
         end
+      end
+
+      # 朝の紙面を組む前は、ロックできる紙面の行がまだない。
+      def lock_calls
+        LlmCall.connection.execute("SELECT pg_advisory_xact_lock(hashtext('article_digest'))")
       end
 
       def calls
