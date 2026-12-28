@@ -29,7 +29,7 @@ CD が成功するのは、タグの更新までである。クラスタへの�
 
 ## production の状態を見る
 
-リリースの確認と不具合の調査では、次の MCP で production を直接見る。MCP では参照だけができ、変更はできない。画面と API の応答は、[Ingress へ直接つないで見る](#画面と-api-の応答を見る)。MCP の登録の仕方と見られる範囲は、[infra リポジトリの MCP サーバーの構築手順](https://github.com/kuroweb/infra/blob/master/docs/setup/ai-viewers.md)にある。
+リリースの確認と不具合の調査では、次の MCP で production を直接見る。MCP では参照だけができ、変更はできない。画面は、[Orca のブラウザで見る](#画面を見る)。MCP の登録の仕方と見られる範囲は、[infra リポジトリの MCP サーバーの構築手順](https://github.com/kuroweb/infra/blob/master/docs/setup/ai-viewers.md)にある。
 
 | MCP | 見るもの | 文書 |
 | --- | --- | --- |
@@ -53,23 +53,14 @@ Application は namespace `argocd` の `curio-production`、ほかはすべて n
 2. Job `backend-migrate-<backend のタグ>` が `Complete` になっている
 3. CD が作ったイメージの Deployment で、イメージのタグがデプロイした curio の SHA になり、Pod がすべて Ready になっている。作らなかったイメージのタグは、前の SHA のまま変わらない
 
-### 画面と API の応答を見る
+### 画面を見る
 
-開発マシンから、Cloudflare Access を通らずに Ingress へ直接つなぐ。使ってよい範囲は[構想](../../concept.md#外からの使い方と守り)で決めている。
+オーナーが Orca のブラウザで Cloudflare Access にログインしたセッションを使い、`orca browser` で見る。Ingress へ直接つなぐ経路は Cloudflare の障害時のためのものなので、この確認には使わない。
 
-**この経路には認証がなく、画面での変更の操作がそのまま production に反映される。** [Orca のワーカー](../../GLOSSARY.md#エージェント)は GET だけを送り、登録、削除、既読、保存などの変更はしない。変更は[コーディネーター](../../GLOSSARY.md#エージェント)だけが行う。
+**ログインしたブラウザでの変更の操作は、そのまま production に反映される。** [Orca のワーカー](../../GLOSSARY.md#エージェント)は読むだけにし、登録、削除、既読、保存などの変更はしない。変更は[コーディネーター](../../GLOSSARY.md#エージェント)だけが行う。
 
-1. **前提**: 自宅ネットワークか Tailscale につながった開発マシンで行う
-2. `ai-k8s-viewer` で namespace `curio-production` の Ingress を見て、ホスト名と IP を調べる
-3. API の応答は、`curl` の `--resolve` でホスト名を向けて読む
-
-   ```bash
-   curl --resolve <host>:443:<ingress-ip> https://<host>/api/v1/source/sources
-   ```
-
-4. 画面は、確認用に別に起動した Chromium に `--host-resolver-rules="MAP <host> <ingress-ip>"` を付けて開く。記事の画面は開くだけで既読になるので、Orca のワーカーは、GET 以外の要求をブラウザで止めてから開く
-
-端末の `hosts` は変えない。ふだんのブラウザまで Access を通らなくなるためである。調べたホスト名と IP は、リポジトリや PR に書かない。
+1. オーナーに、Orca のブラウザの default のプロファイルで curio を開き、Cloudflare Access にログインするよう頼む。ログインが切れているときも同じである
+2. 同じプロファイルのタブで画面を見る。記事の画面は開くだけで既読になるので、Orca のワーカーは開かない
 
 ### 不具合を調べる
 
