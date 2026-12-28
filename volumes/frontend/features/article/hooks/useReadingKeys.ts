@@ -1,16 +1,10 @@
 import { useEffect } from 'react'
 
+import { isShortcut } from '../lib/keyEvent'
+
 const ITEM = '[data-reading-item]'
 const LINK = '[data-reading-link]'
 const PAGE = '[data-reading-page]'
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      target.matches('input:not([type=checkbox], [type=radio]), textarea, select'))
-  )
-}
 
 function currentItem(): HTMLElement | null {
   return document.activeElement?.closest<HTMLElement>(ITEM) ?? null
@@ -41,9 +35,7 @@ function click(selector: string) {
 export function useReadingKeys(onHelp: () => void) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return
-      if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (isTyping(event.target) || document.querySelector('[role=dialog]') !== null) return
+      if (!isShortcut(event)) return
       if (event.repeat && event.key !== 'j' && event.key !== 'k') return
 
       if (event.key === 'j') move(1)
@@ -52,11 +44,7 @@ export function useReadingKeys(onHelp: () => void) {
       else if (event.key === 's') click('[data-reading-save]')
       else if (event.key === 'v') click('[data-reading-original]')
       else if (event.key === '?') onHelp()
-      else if (event.key === '/') {
-        const search = document.querySelector<HTMLElement>('[data-reading-search]')
-        if (search === null) return
-        search.focus()
-      } else return
+      else return
       event.preventDefault()
     }
 

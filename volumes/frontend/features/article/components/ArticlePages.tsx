@@ -3,7 +3,7 @@
 import { useCallback } from 'react'
 import type { ReactNode } from 'react'
 
-import { Title } from '@mantine/core'
+import { Skeleton, Title } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LoadMore } from '@/components/ui/LoadMore'
@@ -18,22 +18,27 @@ import { ArticleItem } from './ArticleItem'
 import { ArticleListSkeleton } from './ArticleListSkeleton'
 import classes from './ArticlePages.module.css'
 
-import type { Article, ArticleList } from '../api/types'
+import type { ListedArticle } from '../api/types'
 import type { ArticleLayout } from '../hooks/useArticleLayout'
 
 interface Props {
   name: string
   label: string
+  query?: string
   layout: ArticleLayout
   byDay?: boolean
   toolbar?: ReactNode
-  fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<ArticleList>
+  fetchPage: (
+    cursor: string | undefined,
+    signal: AbortSignal,
+  ) => Promise<{ articles: ListedArticle[]; nextCursor: string | null }>
   empty: ReactNode
 }
 
 export function ArticlePages({
   name,
   label,
+  query,
   layout,
   byDay = false,
   toolbar,
@@ -56,20 +61,28 @@ export function ArticlePages({
     reload,
     loadMore,
     update,
-  } = useCursorPages<Article>(name, fetchItems, articleElementId, withLatestChange)
+  } = useCursorPages<ListedArticle>(name, fetchItems, articleElementId, withLatestChange)
 
   if (articles === null) {
-    if (error === null) return <ArticleListSkeleton />
+    if (error === null) {
+      return (
+        <>
+          {toolbar && <Skeleton width={174} className={classes.toolbar} aria-hidden='true' />}
+          <ArticleListSkeleton layout={layout} byDay={byDay} />
+        </>
+      )
+    }
     return <ErrorAlert message={`記事を読み込めません: ${error}`} onRetry={reload} />
   }
   if (articles.length === 0) return empty
 
-  const list = (listLabel: string, shown: Article[]) => (
+  const list = (listLabel: string, shown: ListedArticle[]) => (
     <ul aria-label={listLabel} className={classes.list}>
       {shown.map((article) => (
         <ArticleItem
           key={article.id}
           article={article}
+          query={query}
           layout={layout}
           dateFormat={byDay ? 'time' : 'date'}
           onChange={(id, change) => update((current) => withChange(current, id, change))}

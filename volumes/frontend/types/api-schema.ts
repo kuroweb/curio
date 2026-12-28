@@ -483,7 +483,7 @@ export interface components {
     /** @description 条件に合う記事の、1回分 */
     'Article.ArticleList': {
       /** @description posted_at の新しい順。50件まで */
-      articles: components['schemas']['Article.Article'][]
+      articles: components['schemas']['Article.FoundArticle'][]
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
@@ -669,6 +669,46 @@ export interface components {
     'Article.FieldList': {
       /** @description 公開から30日以内の記事に付いた分野。名前の順 */
       fields: components['schemas']['Article.Field'][]
+    }
+    /** @description 条件に合う記事 */
+    'Article.FoundArticle': {
+      /**
+       * Format: int64
+       * @description 記事の ID。記事1件、既読、「あとで読む」、サムネイルの API に渡す
+       */
+      id: number
+      /** @description 元の題名。最後に取得したときのもの */
+      title: string
+      /** @description 元のページの URL。null は URL のない記事 */
+      url: string | null
+      /** @description 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない */
+      excerpt: string | null
+      /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
+      digest: components['schemas']['Article.ArticleDigest'] | null
+      /** @description LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない */
+      kind: components['schemas']['Article.ArticleKind'] | null
+      /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
+      fields: components['schemas']['Article.Field'][]
+      /** @description サムネイルのパス。null は画像がない */
+      thumbnail_url: string | null
+      /**
+       * Format: date-time
+       * @description 相手サイトが示した公開日時。間違っていることもある。null は不明
+       */
+      published_at: string | null
+      /**
+       * Format: date-time
+       * @description 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時
+       */
+      posted_at: string
+      /** @description 最後の反応が opened か read か。反応がなければ false */
+      read: boolean
+      /** @description 「あとで読む」に取っておいているか。既読とは関係しない */
+      saved: boolean
+      /** @description この記事を載せた情報源。先に載せた順 */
+      sources: components['schemas']['Article.ArticleSource'][]
+      /** @description query の言葉のうち、題名、訳した題名、要点（要点がなければ冒頭の文章）のどれにもない最初の1つの前後を、取得した応答にあった本文から抜き出した100文字までのテキスト。本文になければ、冒頭の文章から抜き出す。続きがある側に「…」を付ける。null は、query がないか、すべての言葉が題名か要点か冒頭の文章にある */
+      match_excerpt: string | null
     }
     /** @description 最新の紙面 */
     'Article.LatestEdition': {

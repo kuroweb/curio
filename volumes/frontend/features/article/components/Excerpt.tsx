@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react'
+
 import { Text } from '@mantine/core'
 
 import classes from './Excerpt.module.css'
 
 interface Props {
   full?: boolean
-  children: string
+  children: ReactNode
 }
 
 export function Excerpt({ full = false, children }: Props) {

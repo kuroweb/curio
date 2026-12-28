@@ -11,7 +11,7 @@ function Page({ onToggle = noop, onSave = noop, onHelp = noop, dialog = false })
 
   return (
     <>
-      <input aria-label='検索' data-reading-search />
+      <input aria-label='検索' />
       <ul>
         {['記事1', '記事2'].map((title) => (
           <li key={title} data-reading-item>
@@ -88,16 +88,13 @@ describe('useReadingKeys', () => {
     for (const handler of [onRead, onSave, onOriginal]) expect(handler).toHaveBeenCalledTimes(1)
   })
 
-  it('/ で検索の欄へ移り、? でキーの一覧を開くこと', async () => {
+  it('? でキーの一覧を開くこと', async () => {
     const user = userEvent.setup()
     const onHelp = vi.fn()
     render(<Page onHelp={onHelp} />)
 
     await user.keyboard('?')
     expect(onHelp).toHaveBeenCalledTimes(1)
-    await user.keyboard('/')
-    expect(screen.getByRole('textbox', { name: '検索' })).toHaveFocus()
-    expect(screen.getByRole('textbox', { name: '検索' })).toHaveValue('')
   })
 
   it('入力中は、文字として入ること', async () => {

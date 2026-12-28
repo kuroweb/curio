@@ -34,14 +34,22 @@ export function ArticleSearch({ query, onSearch }: Props) {
     >
       <TextInput
         type='search'
+        classNames={{ wrapper: classes.field }}
         aria-label='検索'
         placeholder='題名や本文の言葉'
         maxLength={MAX_LENGTH}
         enterKeyHint='search'
         value={text}
         data-reading-search
+        data-autofocus
         rightSection={
-          <ActionIcon type='submit' variant='subtle' color='gray' size={34} aria-label='検索する'>
+          <ActionIcon
+            type='submit'
+            variant='subtle'
+            color='gray'
+            aria-label='検索する'
+            className={classes.submit}
+          >
             <SearchIcon />
           </ActionIcon>
         }

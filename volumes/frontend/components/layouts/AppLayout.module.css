@@ -24,7 +24,8 @@
 
 .tab {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 44px;
   flex-direction: column;
   align-items: center;
   justify-content: center;

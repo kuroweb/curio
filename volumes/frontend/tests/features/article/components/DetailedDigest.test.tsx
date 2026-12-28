@@ -148,6 +148,21 @@ describe('DetailedDigest', () => {
     expect(screen.getByText('a')).toBeInTheDocument()
   })
 
+  it('状況が分かるまで、ボタンの場所に読み込み中の印を出すこと', async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => promise),
+    )
+    const { container } = render(<DetailedDigest articleId={7} />)
+
+    expect(container.querySelector('.mantine-Skeleton-root')).toBeInTheDocument()
+
+    resolve(Response.json(digest()))
+    expect(await screen.findByRole('button', { name: '詳しい要点' })).toBeInTheDocument()
+    expect(container.querySelector('.mantine-Skeleton-root')).not.toBeInTheDocument()
+  })
+
   it('作れない記事では、何も表示しないこと', async () => {
     const fetchMock = stubApi(() => Response.json(digest({ available: false })))
     render(<DetailedDigest articleId={7} />)
