@@ -9,11 +9,11 @@ RSpec.describe Article::BodyImage::Writer do
     ArticleImage.order(:id).pluck(:url)
   end
 
-  it "画面に出す本文の、大きさの分からない画像だけを、1回ずつ選ぶこと" do
+  it "画面に出す本文の、大きさの分からない画像だけを、SVG を除いて1回ずつ選ぶこと" do
     content = ArticleContent.create!(
       article:, body_html: figure("https://example.com/rss.png"),
       page_body_html: "<p>長い本文</p>#{figure('https://example.com/a.png?w=1&amp;h=2')}" \
-                      "#{figure('https://example.com/b.png', ' width="800" height="600"')}"
+                      "#{figure('https://example.com/c.SVG?v=1')}#{figure('https://example.com/b.png', ' width="800" height="600"')}"
     )
 
     2.times { described_class.call(content) }

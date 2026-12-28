@@ -4,6 +4,8 @@ class Article
     class Writer
       # 画像の配信元に、1つの記事のために何十回も取りに行かない。
       MAX_COUNT = 20
+      # 取りに行っても、Syncer は大きさを使わない。
+      SVG = /\.svg(?:[?#]|\z)/i
 
       def self.call(...)
         new(...).call
@@ -30,7 +32,7 @@ class Article
 
       def unsized_urls
         @unsized_urls ||= Nokogiri::HTML5.fragment(@content.displayed_body.to_s).css("img:not([width])")
-                                         .pluck("src").uniq
+                                         .pluck("src").uniq.grep_v(SVG)
       end
     end
   end
