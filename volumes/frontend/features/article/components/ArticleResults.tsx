@@ -48,16 +48,17 @@ export function ArticleResults({ query, sourceId, kind, fieldId, unread, layout,
       ),
     [query, sourceId, kind, fieldId, unread],
   )
-  const filtered = query !== '' || sourceId !== null || kind !== null || fieldId !== null || unread
+  const narrowed = query !== '' || sourceId !== null || kind !== null || fieldId !== null
 
   return (
     <ArticlePages
       name={`articles-${sourceId}-${kind}-${fieldId}-${unread}-${query}`}
       label='記事'
       layout={layout}
+      byDay={!narrowed}
       fetchPage={fetchPage}
       empty={
-        filtered ? (
+        narrowed || unread ? (
           <Notice title={emptyTitle({ query, kind, fieldId, unread })}>
             <Button variant='default' onClick={onClear}>
               絞り込みを外す

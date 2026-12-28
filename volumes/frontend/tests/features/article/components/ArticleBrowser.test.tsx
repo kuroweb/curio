@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
 import { rememberChange } from '@/features/article/lib/change'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDay, formatTime } from '@/lib/format'
 import { render } from '@/tests/render'
 
 import { apiError, article } from '../articles'
@@ -117,7 +117,7 @@ describe('ArticleBrowser', () => {
   it('題名、情報源、公開日を表示すること', async () => {
     stubArticle({})
 
-    renderBrowser()
+    renderBrowser('?source=1')
 
     const item = within(await screen.findByRole('listitem'))
     expect(item.getByRole('link', { name: /記事1/ })).toHaveAttribute('href', '/article/1')
@@ -126,6 +126,38 @@ describe('ArticleBrowser', () => {
       'datetime',
       '2026-01-02T00:00:00.000Z',
     )
+  })
+
+  it('日ごとに区切り、行には時刻だけを出し、日付しか分からない記事には時刻を出さないこと', async () => {
+    const posted = [
+      '2026-01-03T10:20:00.000Z',
+      '2026-01-02T12:34:00.000Z',
+      '2026-01-02T00:00:00.000Z',
+    ].map((date) => ({ published_at: date, posted_at: date }))
+    stubApi({
+      articles: posted.map((attributes, index) => article(index + 1, attributes)),
+      next_cursor: null,
+    })
+
+    renderBrowser('?unread=true')
+
+    const first = within(await screen.findByRole('region', { name: formatDay('2026-01-03') }))
+    expect(first.getAllByRole('listitem')).toHaveLength(1)
+    expect(first.getByText(formatTime('2026-01-03T10:20:00.000Z'))).toBeInTheDocument()
+    const [second, third] = within(
+      screen.getByRole('region', { name: formatDay('2026-01-02') }),
+    ).getAllByRole('listitem')
+    expect(within(second).getByText(formatTime('2026-01-02T12:34:00.000Z'))).toBeInTheDocument()
+    expect(within(third).queryByRole('time')).not.toBeInTheDocument()
+  })
+
+  it('情報源で絞り込むと、日ごとに区切らず、行に日付を出すこと', async () => {
+    stubArticle({})
+
+    renderBrowser('?source=1')
+
+    expect(await screen.findByText(formatDate('2026-01-02T00:00:00.000Z'))).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
   })
 
   it('冒頭の文章と画像を表示すること', async () => {
@@ -205,7 +237,7 @@ describe('ArticleBrowser', () => {
   it('公開日を並びに使えない記事は、取得した日として表示すること', async () => {
     stubArticle({ published_at: null })
 
-    renderBrowser()
+    renderBrowser('?source=1')
 
     expect(
       await screen.findByText(`${formatDate('2026-01-02T00:00:00.000Z')}に取得`),

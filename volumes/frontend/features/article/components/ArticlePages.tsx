@@ -3,11 +3,14 @@
 import { useCallback } from 'react'
 import type { ReactNode } from 'react'
 
+import { Title } from '@mantine/core'
+
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LoadMore } from '@/components/ui/LoadMore'
 import { useCursorPages } from '@/lib/useCursorPages'
 
 import { withChange, withLatestChange } from '../lib/change'
+import { dayLabel, groupByDay } from '../lib/day'
 import { articleElementId } from '../lib/elementId'
 
 import { ArticleItem } from './ArticleItem'
@@ -21,11 +24,12 @@ interface Props {
   name: string
   label: string
   layout: ArticleLayout
+  byDay?: boolean
   fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<ArticleList>
   empty: ReactNode
 }
 
-export function ArticlePages({ name, label, layout, fetchPage, empty }: Props) {
+export function ArticlePages({ name, label, layout, byDay = false, fetchPage, empty }: Props) {
   const fetchItems = useCallback(
     async (cursor: string | undefined, signal: AbortSignal) => {
       const { articles, nextCursor } = await fetchPage(cursor, signal)
@@ -49,18 +53,32 @@ export function ArticlePages({ name, label, layout, fetchPage, empty }: Props) {
   }
   if (articles.length === 0) return empty
 
+  const list = (listLabel: string, shown: Article[]) => (
+    <ul aria-label={listLabel} className={classes.list}>
+      {shown.map((article) => (
+        <ArticleItem
+          key={article.id}
+          article={article}
+          layout={layout}
+          dateFormat={byDay ? 'time' : 'date'}
+          onChange={(id, change) => update((current) => withChange(current, id, change))}
+        />
+      ))}
+    </ul>
+  )
+
   return (
     <>
-      <ul aria-label={label} className={classes.list}>
-        {articles.map((article) => (
-          <ArticleItem
-            key={article.id}
-            article={article}
-            layout={layout}
-            onChange={(id, change) => update((current) => withChange(current, id, change))}
-          />
-        ))}
-      </ul>
+      {byDay
+        ? groupByDay(articles).map(({ day, articles }) => (
+            <section key={day} aria-label={dayLabel(day)} className={classes.day}>
+              <Title order={2} className={classes.dayTitle}>
+                {dayLabel(day)}
+              </Title>
+              {list(`${dayLabel(day)}の${label}`, articles)}
+            </section>
+          ))
+        : list(label, articles)}
       <LoadMore hasMore={hasMore} loading={loading} error={error} onLoad={loadMore} />
     </>
   )

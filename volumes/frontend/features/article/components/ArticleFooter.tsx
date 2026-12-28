@@ -8,12 +8,13 @@ import { ArticleOrigin } from './ArticleOrigin'
 import { ReadIcon } from './ReadIcon'
 
 import type { Article } from '../api/types'
+import type { DateFormat } from './ArticleOrigin'
 
 interface Props {
   title: string
   article: Article
   labeled: boolean
-  withTime?: boolean
+  dateFormat?: DateFormat
   onToggleRead: () => void
   onToggleSaved: () => void
 }
@@ -22,7 +23,7 @@ export function ArticleFooter({
   title,
   article,
   labeled,
-  withTime = false,
+  dateFormat,
   onToggleRead,
   onToggleSaved,
 }: Props) {
@@ -34,7 +35,7 @@ export function ArticleFooter({
     <div className={classes.footer}>
       <div className={classes.meta}>
         {labeled && <ArticleLabels article={article} />}
-        <ArticleOrigin article={article} withTime={withTime} />
+        <ArticleOrigin article={article} dateFormat={dateFormat} />
       </div>
       <div className={classes.actions}>
         <ActionIcon

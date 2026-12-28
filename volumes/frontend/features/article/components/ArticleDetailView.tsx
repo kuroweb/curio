@@ -54,7 +54,7 @@ export function ArticleDetailView({ article, onChange }: Props) {
           title={title}
           article={article}
           labeled={false}
-          withTime
+          dateFormat='dateTime'
           onToggleRead={toggleRead}
           onToggleSaved={toggleSaved}
         />

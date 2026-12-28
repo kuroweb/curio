@@ -12,6 +12,14 @@ export function formatDate(value: string): string {
   })
 }
 
+export function formatTime(value: string): string {
+  return new Date(value).toLocaleTimeString('ja-JP', { hour: 'numeric', minute: '2-digit' })
+}
+
+export function localDay(date: Date): string {
+  return date.toLocaleDateString('en-CA')
+}
+
 export function isDate(date: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date))
 }

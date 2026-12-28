@@ -17,14 +17,16 @@ import { Summary } from './Summary'
 import type { Article } from '../api/types'
 import type { ArticleLayout } from '../hooks/useArticleLayout'
 import type { ChangeArticle } from '../lib/change'
+import type { DateFormat } from './ArticleOrigin'
 
 interface Props {
   article: Article
   layout: ArticleLayout
+  dateFormat?: DateFormat
   onChange: ChangeArticle
 }
 
-export function ArticleItem({ article, layout, onChange }: Props) {
+export function ArticleItem({ article, layout, dateFormat, onChange }: Props) {
   const { errors, toggleRead, toggleSaved } = useArticleActions(article, onChange)
   const { read, excerpt } = article
   const title = articleTitle(article)
@@ -66,6 +68,7 @@ export function ArticleItem({ article, layout, onChange }: Props) {
             title={title}
             article={article}
             labeled={!detail}
+            dateFormat={dateFormat}
             onToggleRead={toggleRead}
             onToggleSaved={toggleSaved}
           />
