@@ -37,7 +37,7 @@ class Article
         return unless position
 
         from = head_of(text, position)
-        "#{'…' if from.positive?}#{text[from, LENGTH]}#{'…' if from + LENGTH < text.length}"
+        "#{'…' if from.positive?}#{text[from, LENGTH].lstrip}#{'…' if from + LENGTH < text.length}"
       end
 
       # 検索の言葉は空白をまたがないので、空白で区切った範囲ごとに探す。本文の全体で探し直すと、長い本文では遅い。

@@ -29,7 +29,7 @@ RSpec.describe Article::Search::MatchExcerpts do
   it "英数字の言葉は、単語の先頭に合ったところを抜き出し、前の単語を途中で切らないこと" do
     ArticleContent.create!(article:, body: "He said #{'a' * 20} maintained the available AI tools")
 
-    expect(excerpt_of("ai")).to eq("… maintained the available AI tools")
+    expect(excerpt_of("ai")).to eq("…maintained the available AI tools")
   end
 
   it "要点があって一覧に出ない冒頭の文章だけに合ったら、冒頭の文章から抜き出すこと" do
