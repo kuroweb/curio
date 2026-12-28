@@ -132,9 +132,10 @@ price-monitoringと同じく、Deploymentで1台動かし、Longhornのボリュ
 
 curioには認証を作らず、手前のCloudflare Accessを唯一の認証にする（2026-12-28から）。オーナー本人だけが、Tailscaleを入れていない端末からも使える。
 
-- `curio.kuroweb.net` への要求は、自宅ネットワークやTailscaleの端末からも、Cloudflareを経由する
+- curioのホスト名は、自宅ネットワークやTailscaleの端末からも、Cloudflareを経由する
 - 未ログインの要求は、Accessのログインへ飛ばされる。通れるのはオーナーのメールアドレスだけで、メールで届くワンタイムコードでログインする。ログインは1週間続く
 - クラスタ内のcloudflaredでもAccessのJWTを検証し、Accessを通っていない要求を拒否する
+- Ingressへ直接つなぐ経路は、Cloudflareの障害時のために残す。自宅ネットワークとTailscaleからだけ届き、Accessを通らない
 
 構成と手順書は、[k8sリポジトリの説明](https://github.com/kuroweb/k8s/blob/master/docs/cloudflared.md)にある。
 
