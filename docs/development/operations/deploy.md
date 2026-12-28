@@ -29,9 +29,9 @@ CD が成功するのは、タグの更新までである。クラスタへの�
 
 ## production の状態を見る
 
-リリースの確認と不具合の調査では、次の MCP で production を直接見る。参照だけができ、変更はできない。登録の仕方と見られる範囲は、k8s リポジトリの各手順書にある。
+リリースの確認と不具合の調査では、次の MCP で production を直接見る。参照だけができ、変更はできない。登録の仕方は [infra リポジトリの MCP サーバーの構築手順](https://github.com/kuroweb/infra/blob/master/docs/setup/ai-viewers.md)に、見られる範囲は k8s リポジトリの各文書にある。
 
-| MCP | 見るもの | 手順書 |
+| MCP | 見るもの | 文書 |
 | --- | --- | --- |
 | `ai-k8s-viewer` | Pod、直前のログ、Event、Argo CD の同期状態 | [ai-k8s-viewer.md](https://github.com/kuroweb/k8s/blob/master/docs/ai-k8s-viewer.md) |
 | `ai-logs-viewer` | VictoriaLogs にある過去のログ | [ai-logs-viewer.md](https://github.com/kuroweb/k8s/blob/master/docs/ai-logs-viewer.md) |
@@ -66,7 +66,7 @@ Application は namespace `argocd` の `curio-production`、ほかはすべて n
 
 ## 準備
 
-Settings → Secrets and variables → Actions に、次の5つを登録する。k8s 側の準備は、[k8s リポジトリの初回の導入](https://github.com/kuroweb/k8s/blob/master/docs/curio.md#初回の導入)に従う。
+Settings → Secrets and variables → Actions に、次の5つを登録する。k8s 側の準備は、[infra リポジトリの curio の構築手順](https://github.com/kuroweb/infra/blob/master/docs/setup/curio.md)に従う。
 
 | 名前 | 内容 |
 | --- | --- |
@@ -97,7 +97,7 @@ gh run view <run の ID> --repo kuroweb/curio --log-failed
 | `tailscale/github-action` | Tailscale の OAuth クライアントの期限と、`tag:ci` の権限 |
 | `Build and push images` | ビルドのエラーか、レジストリへの接続。接続なら、レジストリと自宅側の Tailscale が動いているか |
 | `webfactory/ssh-agent`、`Update image tags` | `K8S_DEPLOY_KEY` の登録と書き込みの権限、`GIT_COMMIT_USER` と `GIT_COMMIT_EMAIL` の登録。k8s リポジトリへの push の競合は、5回まで自動でやり直す |
-| CD は成功したが、画面に反映されない | [反映の確認](#リリースが反映されたか確かめる)で止まっている所を探し、[不具合の調べ方](#不具合を調べる)で原因を見る。Sync のやり直しは [k8s リポジトリの失敗したときの手順](https://github.com/kuroweb/k8s/blob/master/docs/curio.md#リリースが失敗したとき)に従う |
+| CD は成功したが、画面に反映されない | [反映の確認](#リリースが反映されたか確かめる)で止まっている所を探し、[不具合の調べ方](#不具合を調べる)で原因を見る。Sync のやり直しは [infra リポジトリの復旧手順](https://github.com/kuroweb/infra/blob/master/docs/operations/curio-release-recovery.md#3-sync-し直す)に従う |
 
 - 一時的な失敗なら、`gh run rerun <run の ID> --repo kuroweb/curio --failed` でやり直す。次の push を待たずに反映したいときも、やり直すか、手で起動する
 - **やり直すときに、デバッグログを有効にしない。** ログは公開されていて、Tailscale の端末名と IP が出る
