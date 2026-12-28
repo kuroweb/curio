@@ -43,8 +43,11 @@ export function ArticleLink({
       data-reading-link={stretched || undefined}
       className={`${classes.link} ${stretched ? classes.stretched : ''}`}
       onClick={(event) => {
-        showAsRead()
-        if (event.metaKey || event.ctrlKey || event.shiftKey) return
+        // 同じタブで開くときに変えると、画面が移る前に題名が動いて見える。戻ったときに既読で出す。
+        if (event.metaKey || event.ctrlKey || event.shiftKey) {
+          showAsRead()
+          return
+        }
         recordOpenedPath(path)
         recordReadingOrder(readingOrder)
       }}

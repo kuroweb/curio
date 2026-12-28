@@ -26,6 +26,11 @@
   > a {
     text-decoration: underline;
     text-decoration-color: var(--mantine-color-dimmed);
+    text-underline-offset: 0.25em;
+
+    @mixin hover {
+      text-decoration-color: currentColor;
+    }
 
     @media (pointer: coarse) {
       padding-block: 12px;
