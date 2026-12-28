@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { TodayPanel } from '@/features/article/components/TodayPanel'
+import { rememberChange } from '@/features/article/lib/change'
 import { formatDay } from '@/lib/format'
 import { render } from '@/tests/render'
 
@@ -207,6 +208,25 @@ describe('TodayPanel', () => {
     await userEvent.click(screen.getByRole('link', { name: /記事2/ }))
     expect(screen.getByText('（既読）')).toBeInTheDocument()
     expect(reactions(fetchMock)).toEqual([])
+  })
+
+  it('紙面に戻ると、読み込み直す前から、記事を読む画面での変更を出すこと', async () => {
+    stubApi({ topics: [topic(1, [article(1)]), topic(2, [article(2)])] })
+    const { unmount } = render(<TodayPanel />)
+    await screen.findByRole('button', { name: '既読にする: 見出し2' })
+    unmount()
+    rememberChange(2, { read: true })
+    window.history.replaceState(
+      { curioReturn: { names: ['today'], scrollY: 0, itemIndex: -1 } },
+      '',
+    )
+    vi.stubGlobal('fetch', () => new Promise(() => {}))
+
+    render(<TodayPanel />)
+
+    expect(screen.getByRole('button', { name: '未読に戻す: 見出し2' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '既読にする: 見出し1' })).toBeInTheDocument()
+    window.history.replaceState(null, '')
   })
 
   it('開かずに既読にし、未読に戻せること', async () => {

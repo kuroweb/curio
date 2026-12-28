@@ -8,10 +8,12 @@ export function usePolledData<T>(
   load: (signal: AbortSignal) => Promise<T>,
   intervalMs: number,
   name?: string,
+  onRestore: (data: T) => T = (data) => data,
 ) {
-  const [data, setData] = useState<T | null>(() =>
-    name === undefined ? null : readSnapshot<T>(name),
-  )
+  const [data, setData] = useState<T | null>(() => {
+    const restored = name === undefined ? null : readSnapshot<T>(name)
+    return restored && onRestore(restored)
+  })
   useSnapshot(name, data)
   const [error, setError] = useState<string | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
