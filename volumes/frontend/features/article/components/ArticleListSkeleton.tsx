@@ -1,4 +1,4 @@
-import { Skeleton, Stack, VisuallyHidden } from '@mantine/core'
+import { Group, Skeleton, Stack, VisuallyHidden } from '@mantine/core'
 
 import classes from './ArticleItem.module.css'
 import pagesClasses from './ArticlePages.module.css'
@@ -20,9 +20,9 @@ export function ArticleListSkeleton({ layout = 'detail', byDay = false }: Props)
       <VisuallyHidden>読み込み中</VisuallyHidden>
       <div aria-hidden='true'>
         {byDay && (
-          <div className={pagesClasses.dayTitle}>
-            <Skeleton height={16} width={144} my={8} />
-          </div>
+          <Group h={22} className={pagesClasses.dayTitle}>
+            <Skeleton height={16} width={144} />
+          </Group>
         )}
         <ul className={pagesClasses.list}>
           {WIDTHS.map((width) => (
@@ -30,7 +30,7 @@ export function ArticleListSkeleton({ layout = 'detail', byDay = false }: Props)
               <div className={`${classes.body} ${detail ? '' : classes.titleOnly}`}>
                 <div className={classes.heading}>
                   {detail && <Skeleton height={16} width={96} my={2} />}
-                  <Skeleton height={16} my={4} />
+                  {detail && <Skeleton height={16} my={4} />}
                   <Skeleton height={16} width={width} my={4} />
                 </div>
                 {detail && (
