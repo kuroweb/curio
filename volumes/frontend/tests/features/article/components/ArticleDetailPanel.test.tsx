@@ -250,6 +250,47 @@ describe('ArticleDetailPanel', () => {
     expect(screen.queryByRole('region', { name: '次の話題' })).not.toBeInTheDocument()
   })
 
+  it('目次に、表示している本文の見出しを並べ、選んだ見出しへ移ること', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    stubApi(
+      () => Response.json(articleDetail(1, { body: '<h1>Section</h1><p>段落</p>' })),
+      undefined,
+      true,
+    )
+    renderWithRouter()
+    const heading = await screen.findByRole('heading', { level: 2, name: '訳した節' })
+
+    await userEvent.click(screen.getByRole('button', { name: '目次' }))
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('menuitem', { name: '訳した節' }))
+
+    expect(scrollIntoView.mock.contexts).toEqual([heading])
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    expect(heading).toHaveFocus()
+  })
+
+  it('折りたたんだ中の見出しを目次で選ぶと、開いて移ること', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    renderPanel({
+      body: '<details><summary>外</summary><details><summary>内</summary><h2>節</h2></details></details><details><summary>別</summary><p>段落</p></details>',
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: '目次' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '節' }))
+
+    const isOpen = (name: string) => screen.getByText(name).closest('details')!.open
+    expect([isOpen('外'), isOpen('内'), isOpen('別')]).toEqual([true, true, false])
+    expect(screen.getByText('節')).toHaveFocus()
+  })
+
+  it('本文に見出しがなければ、目次を出さないこと', async () => {
+    renderPanel({ body: '<p>段落</p>' })
+
+    await screen.findByText('段落')
+    expect(screen.queryByRole('button', { name: '目次' })).not.toBeInTheDocument()
+  })
+
   it('読み込めなければ、そのことを表示すること', async () => {
     stubApi(() => apiError('失敗'))
     renderWithRouter()

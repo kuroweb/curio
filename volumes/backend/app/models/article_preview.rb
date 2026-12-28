@@ -35,9 +35,10 @@ class ArticlePreview < ApplicationRecord
     next_page_url.present? && page_readable?
   end
 
-  # ページを1つ読み終えたあとの予定。
+  # ページを1つ読み終えたあとの予定。ページを読み直したときは、サムネイルを取り直さない。
   def plan_next_fetch
-    assign_attributes(next_fetch_at: target_url && Time.current)
+    needed = next_page_needed? || (image_url && article.thumbnail.nil?)
+    assign_attributes(next_fetch_at: (Time.current if needed))
   end
 
   private

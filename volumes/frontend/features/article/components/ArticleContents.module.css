@@ -1,0 +1,24 @@
+.dropdown {
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+.item {
+  overflow-wrap: anywhere;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  &[data-level='h2'] {
+    font-weight: 600;
+  }
+
+  &[data-level='h3'] {
+    padding-left: 1.5rem;
+  }
+
+  &:is([data-level='h4'], [data-level='h5'], [data-level='h6']) {
+    padding-left: 2.5rem;
+  }
+}

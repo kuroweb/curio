@@ -185,6 +185,18 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     expect(a_request(:get, article.url)).to have_been_made.once
   end
 
+  it "サムネイルのある記事のページを読み直したら、本文だけを入れ替え、画像を取り直さないこと" do
+    ArticleContent.create!(article:, page_body: "前の本文", page_body_html: "<p>前の本文</p>")
+    ArticleThumbnail.create!(article:, image: "前の画像")
+    preview.update!(image_url:)
+    stub_page
+
+    described_class.perform_now(preview.id)
+
+    expect(ArticleContent.sole).to have_attributes(page_body: "本文" * 30, page_body_html: "<p>#{'本文' * 30}</p>")
+    expect(preview.reload).to have_attributes(page_read_at: be_present, next_fetch_at: nil)
+  end
+
   it "取れなければ理由だけを残し、情報源の取得の状況を変えないこと" do
     stub_page(status: 404)
 
