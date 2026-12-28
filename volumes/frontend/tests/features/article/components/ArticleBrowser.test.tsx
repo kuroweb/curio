@@ -267,6 +267,21 @@ describe('ArticleBrowser', () => {
     expect(urls.at(-1)).toBe('/api/v1/article/articles?query=Rails+8&unread=true')
   })
 
+  it('検索欄の右端のボタンでも検索できること', async () => {
+    const urls = stubApi(
+      { articles: [article(1)], next_cursor: null },
+      { articles: [article(2)], next_cursor: null },
+    )
+    renderBrowser()
+    await screen.findByRole('link', { name: /記事1/ })
+
+    await userEvent.type(screen.getByRole('searchbox', { name: '検索' }), 'Rails')
+    await userEvent.click(screen.getByRole('button', { name: '検索する' }))
+
+    expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+    expect(urls.at(-1)).toContain('query=Rails')
+  })
+
   it('検索して0件なら、そのことを表示し、検索の欄も含めて絞り込みを外せること', async () => {
     stubApi({ articles: [], next_cursor: null }, { articles: [article(1)], next_cursor: null })
     renderBrowser('?query=Rails')

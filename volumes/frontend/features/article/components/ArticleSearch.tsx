@@ -41,7 +41,7 @@ export function ArticleSearch({ query, onSearch }: Props) {
         value={text}
         data-reading-search
         rightSection={
-          <ActionIcon type='submit' variant='subtle' color='gray' aria-label='検索する'>
+          <ActionIcon type='submit' variant='subtle' color='gray' size={34} aria-label='検索する'>
             <SearchIcon />
           </ActionIcon>
         }
