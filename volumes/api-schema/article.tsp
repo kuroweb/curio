@@ -111,11 +111,20 @@ model ArticleDetail {
   body_truncated: boolean;
 }
 
+@doc("条件に合う記事")
+@extension("additionalProperties", false)
+model FoundArticle {
+  ...Article;
+
+  @doc("query の言葉のうち、題名、訳した題名、要点（要点がなければ冒頭の文章）のどれにもない最初の1つの前後を、取得した応答にあった本文から抜き出した100文字までのテキスト。本文になければ、冒頭の文章から抜き出す。続きがある側に「…」を付ける。null は、query がないか、すべての言葉が題名か要点か冒頭の文章にある")
+  match_excerpt: string | null;
+}
+
 @doc("条件に合う記事の、1回分")
 @extension("additionalProperties", false)
 model ArticleList {
   @doc("posted_at の新しい順。50件まで")
-  articles: Article[];
+  articles: FoundArticle[];
 
   @doc("続きを読むときに cursor に渡す値。null は続きがない")
   next_cursor: string | null;

@@ -533,7 +533,7 @@ release はリリース、incident は障害・脆弱性、news はニュース�
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| articles | [ [Article.Article](#articlearticle-schema) ] | posted_at の新しい順。50件まで | Yes |
+| articles | [ [Article.FoundArticle](#articlefoundarticle-schema) ] | posted_at の新しい順。50件まで | Yes |
 | next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
 
 #### Article.ArticleReadingAid Schema
@@ -706,6 +706,27 @@ front は一面、main は主な話題、brief はその他の話題
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いた分野。名前の順 | Yes |
+
+#### Article.FoundArticle Schema
+
+条件に合う記事
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long | 記事の ID。記事1件、既読、「あとで読む」、サムネイルの API に渡す | Yes |
+| title | string | 元の題名。最後に取得したときのもの | Yes |
+| url | string or null | 元のページの URL。null は URL のない記事 | Yes |
+| excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
+| digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
+| kind | [Article.ArticleKind](#articlearticlekind-schema) or null | LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
+| thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
+| published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
+| posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
+| read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
+| saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
+| sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
+| match_excerpt | string or null | query の言葉のうち、題名、訳した題名、要点（要点がなければ冒頭の文章）のどれにもない最初の1つの前後を、取得した応答にあった本文から抜き出した100文字までのテキスト。本文になければ、冒頭の文章から抜き出す。続きがある側に「…」を付ける。null は、query がないか、すべての言葉が題名か要点か冒頭の文章にある | Yes |
 
 #### Article.LatestEdition Schema
 
