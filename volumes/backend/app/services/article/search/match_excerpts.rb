@@ -15,6 +15,8 @@ class Article
       end
 
       def call
+        return {} if @words.empty?
+
         hidden_words = @articles.index_with { |article| hidden_word(article) }.compact
         bodies = ArticleContent.where(article: hidden_words.keys).pluck(:article_id, :body).to_h
         hidden_words.to_h do |article, word|
