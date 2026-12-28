@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { ThemeProvider } from '@/components/layouts/ThemeProvider'
+import { recordOpenedPath } from '@/lib/returnPosition'
 import { render } from '@/tests/render'
 
 const usePathname = vi.hoisted(() => vi.fn<() => string>())
@@ -32,6 +33,35 @@ describe('AppLayout', () => {
       current,
     )
     expect(sidebar.querySelectorAll('[aria-current]')).toHaveLength(1)
+  })
+
+  it('記事の画面では、開いた元の画面を現在地として示し、記事から記事へ進んでも変えないこと', () => {
+    recordOpenedPath('/article/1')
+    window.history.replaceState(null, '', '/article/1')
+    recordOpenedPath('/article/2')
+    window.history.replaceState(null, '', '/')
+    usePathname.mockReturnValue('/article/2')
+
+    render(<AppLayout>本文</AppLayout>)
+
+    const sidebar = screen.getByRole('navigation', { name: 'メイン' })
+    expect(within(sidebar).getByRole('link', { name: '今日' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    expect(sidebar.querySelectorAll('[aria-current]')).toHaveLength(1)
+  })
+
+  it('直接開いた記事の画面では、「すべての記事」を現在地として示すこと', () => {
+    usePathname.mockReturnValue('/article/3')
+
+    render(<AppLayout>本文</AppLayout>)
+
+    const sidebar = screen.getByRole('navigation', { name: 'メイン' })
+    expect(within(sidebar).getByRole('link', { name: 'すべての記事' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
   })
 
   it('スマートフォンでは、情報源と稼働状況を「その他」から開けること', async () => {
