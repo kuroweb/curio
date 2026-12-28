@@ -68,21 +68,6 @@ describe('PastEditionPanel', () => {
     expect(screen.getByRole('button', { name: '未読に戻す: 見出し1' })).toBeInTheDocument()
   })
 
-  it('深掘りのある話題だけ、深掘りへ移れること', async () => {
-    stubApi(() =>
-      Response.json(
-        edition([topic(1, [article(1)], { has_deep_dive: true }), topic(2, [article(2)])]),
-      ),
-    )
-    render(<PastEditionPanel date='2026-01-02' />)
-
-    const links = await screen.findAllByRole('link', { name: /深掘りを読む/ })
-
-    expect(links).toHaveLength(1)
-    expect(links[0]).toHaveAccessibleName('深掘りを読む: 見出し1')
-    expect(links[0]).toHaveAttribute('href', '/article/edition/2026-01-02/topic/1')
-  })
-
   it('話題がなければそのことを表示し、前後の紙面へは移れること', async () => {
     stubApi(() => Response.json(edition([], { previous_issued_on: '2025-12-30' })))
 

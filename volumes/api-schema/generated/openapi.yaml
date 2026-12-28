@@ -5,7 +5,7 @@ info:
   description: 登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。403 の本文は Common.Error ではなく、error に文字列の cross_site_request だけを入れる。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す
 tags:
   - name: Article
-    description: 集めた記事、分野、紙面、話題の深掘りを読む。記事を「あとで読む」に取っておく
+    description: 集めた記事、分野、紙面を読む。記事を「あとで読む」に取っておく
   - name: Feedback
     description: 記事への反応を記録し、既読と未読を切り替える
   - name: Source
@@ -386,40 +386,6 @@ paths:
                 $ref: '#/components/schemas/Article.EditionCandidateList'
         '400':
           description: 組めない日付
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Common.Error'
-      tags:
-        - Article
-  /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive:
-    get:
-      operationId: DeepDiveOperations_show
-      description: 話題と、その深掘りを返す
-      parameters:
-        - name: issued_on
-          in: path
-          required: true
-          description: 紙面の日付。日本時間
-          schema:
-            type: string
-            format: date
-        - name: topic_id
-          in: path
-          required: true
-          description: その日の紙面に載せた話題の ID
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: 話題の深掘り
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Article.DeepDive'
-        '404':
-          description: その日の紙面に話題がないか、話題に深掘りがない
           content:
             application/json:
               schema:
@@ -1012,21 +978,6 @@ components:
           description: 前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない
       description: LLM が本文から書いた詳しい要点と、その状況。available の false は、本文がないか短い
       additionalProperties: false
-    Article.ArticleDifference:
-      type: object
-      required:
-        - article_id
-        - text
-      properties:
-        article_id:
-          type: integer
-          format: int64
-          description: topic の articles にある記事の id
-        text:
-          type: string
-          description: LLM が書いた、ほかの記事との違い
-      description: 話題の記事のうち、1つの記事だけに書いてあることや、結論の違い
-      additionalProperties: false
     Article.ArticleDigest:
       type: object
       required:
@@ -1165,56 +1116,6 @@ components:
           format: date
           description: 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
       description: 組み直しの始め方
-      additionalProperties: false
-    Article.DeepDive:
-      type: object
-      required:
-        - topic
-        - what_happened
-        - what_changes
-        - who_is_affected
-        - differences
-      properties:
-        topic:
-          $ref: '#/components/schemas/Article.EditionTopic'
-        what_happened:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.DeepDiveParagraph'
-          description: 何が起きたか。1段落以上ある
-        what_changes:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.DeepDiveParagraph'
-          description: 何が変わるか。空は、記事に書かれていない
-        who_is_affected:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.DeepDiveParagraph'
-          description: 誰に関係するか。空は、記事に書かれていない
-        differences:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.ArticleDifference'
-          description: 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない
-      description: 話題の記事を LLM が読み比べて書いた深掘り
-      additionalProperties: false
-    Article.DeepDiveParagraph:
-      type: object
-      required:
-        - text
-        - article_ids
-      properties:
-        text:
-          type: string
-          description: LLM が書いた文章
-        article_ids:
-          type: array
-          items:
-            type: integer
-            format: int64
-          description: もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた
-      description: 深掘りの1段落
       additionalProperties: false
     Article.Edition:
       type: object
@@ -1372,13 +1273,12 @@ components:
         - headline
         - summary
         - reason
-        - has_deep_dive
         - articles
       properties:
         id:
           type: integer
           format: int64
-          description: 話題の ID。深掘りの API の topic_id に渡す
+          description: 話題の ID。紙面を組み直すと変わる
         section:
           $ref: '#/components/schemas/Article.EditionSection'
         headline:
@@ -1392,9 +1292,6 @@ components:
           type: string
           nullable: true
           description: LLM が書いた、重要と見た理由。null はその他の話題
-        has_deep_dive:
-          type: boolean
-          description: 深掘りを読めるか。その他の話題はいつも false
         articles:
           type: array
           items:
@@ -1412,7 +1309,7 @@ components:
         id:
           type: integer
           format: int64
-          description: 話題の ID。深掘りの API の topic_id に渡す
+          description: 話題の ID。紙面を組み直すと変わる
         section:
           $ref: '#/components/schemas/Article.EditionSection'
         headline:

@@ -46,29 +46,17 @@ RSpec.describe Article::Edition::Publisher do
     expect(edition.topics.sole).to have_attributes(section: "main", position: 1, articles: [kept])
   end
 
-  it "一面と主な話題だけ、深掘りのジョブを積むこと" do
-    articles = Array.new(3) { create_article(source) }
-    topics = %w[front main brief].zip(articles).map { |section, article| topic(article, section:) }
-
-    described_class.call(edition, selection(*articles), topics:)
-
-    jobs = SolidQueue::Job.where(class_name: "Article::DeepDive::ComposeJob", queue_name: "llm")
-    expect(jobs.map { |job| job.arguments["arguments"] })
-      .to match_array(edition.topics.where(section: %w[front main]).ids.zip)
-  end
-
   it "組み終えた紙面を変えないこと" do
     described_class.call(edition, selection)
 
     expect { described_class.call(edition, selection(create_article(source))) }.not_to change(EditionArticle, :count)
   end
 
-  it "置き換えるときは、その紙面の話題、候補、深掘りだけを消し、深掘りの呼び出しの記録は残すこと" do
+  it "置き換えるときは、その紙面の話題と候補だけを消し、話題に付いた呼び出しの記録は残すこと" do
     article = create_article(source)
     replaced = create_edition_topic(article)
     kept = create_edition_topic(article, issued_on: Edition.today + 1)
     [replaced, kept].each do |edition_topic|
-      edition_topic.create_deep_dive!(what_happened: [], what_changes: [], who_is_affected: [], differences: [])
       edition_topic.create_llm_call!(purpose: :topic_deep_dive, model: "a", prompt_version: "a")
     end
 
@@ -76,17 +64,7 @@ RSpec.describe Article::Edition::Publisher do
 
     expect(replaced.edition.topics.reload.sole.id).not_to eq(replaced.id)
     expect(replaced.edition.edition_articles.reload.sole.edition_topic).to eq(replaced.edition.topics.sole)
-    expect(DeepDive.sole.edition_topic).to eq(kept)
     expect(kept.edition.edition_articles.sole.edition_topic).to eq(kept)
     expect(LlmCall.pluck(:edition_topic_id)).to contain_exactly(nil, kept.id)
-  end
-
-  it "置き換えた紙面の深掘りのジョブには、組み直した紙面の話題であることを渡すこと" do
-    article = create_article(source)
-
-    described_class.call(edition, selection(article), topics: [topic(article)], replace: true)
-
-    arguments = SolidQueue::Job.sole.arguments["arguments"]
-    expect(ActiveJob::Arguments.deserialize(arguments)).to eq([edition.topics.sole.id, { recomposed: true }])
   end
 end

@@ -77,7 +77,6 @@ erDiagram
 "public.article_reading_aids" }o--|| "public.articles" : ""
 "public.article_search_texts" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
-"public.deep_dives" }o--|| "public.edition_topics" : ""
 "public.edition_articles" }o--|| "public.articles" : ""
 "public.edition_articles" }o--o| "public.edition_topics" : ""
 "public.edition_articles" }o--|| "public.editions" : ""
@@ -116,7 +115,6 @@ erDiagram
   bigint id
 }
 "public.deep_dives" {
-  bigint edition_topic_id FK
 }
 "public.edition_articles" {
   bigint edition_id FK

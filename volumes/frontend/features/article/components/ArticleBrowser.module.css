@@ -1,0 +1,26 @@
+/* 狭い画面では折り返さず、横に動かす。折り返すと、記事が画面の下へ押し出される。 */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-inline: calc(-1 * var(--mantine-spacing-md));
+  padding: 4px var(--mantine-spacing-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  > * {
+    flex: none;
+  }
+
+  select {
+    max-width: 220px;
+    field-sizing: content;
+  }
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}

@@ -37,7 +37,7 @@
   text-align: center;
 
   @media (min-width: $mantine-breakpoint-sm) {
-    font-size: var(--mantine-font-size-sm);
+    font-size: var(--tile-font-size, var(--mantine-font-size-sm));
   }
 }
 

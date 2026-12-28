@@ -2,6 +2,7 @@ class LlmCall < ApplicationRecord
   belongs_to :edition, optional: true
   belongs_to :edition_topic, optional: true
 
+  # topic_deep_dive と recomposed_topic_deep_dive は、いまは呼び出さないが、過去の行の用途を読めるように残す。
   enum :purpose, { edition: "edition", article_digest: "article_digest", topic_deep_dive: "topic_deep_dive",
                    edition_recomposition: "edition_recomposition",
                    recomposed_topic_deep_dive: "recomposed_topic_deep_dive",

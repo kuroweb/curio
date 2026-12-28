@@ -5,7 +5,7 @@
 
 ---
 ## Article
-集めた記事、分野、紙面、話題の深掘りを読む。記事を「あとで読む」に取っておく
+集めた記事、分野、紙面を読む。記事を「あとで読む」に取っておく
 
 ### [GET] /api/v1/article/articles
 集めた記事を新着順に返す。条件を組み合わせると、すべてに当てはまる記事に絞る
@@ -208,23 +208,6 @@
 | ---- | ----------- | ------ |
 | 200 | 候補の記事 | **application/json**: [Article.EditionCandidateList](#articleeditioncandidatelist-schema)<br> |
 | 400 | 組めない日付 | **application/json**: [Common.Error](#commonerror-schema)<br> |
-
-### [GET] /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive
-話題と、その深掘りを返す
-
-#### Parameters
-
-| Name | Located in | Description | Required | Schema |
-| ---- | ---------- | ----------- | -------- | ------ |
-| issued_on | path | 紙面の日付。日本時間 | Yes | date |
-| topic_id | path | その日の紙面に載せた話題の ID | Yes | long |
-
-#### Responses
-
-| Code | Description | Schema |
-| ---- | ----------- | ------ |
-| 200 | 話題の深掘り | **application/json**: [Article.DeepDive](#articledeepdive-schema)<br> |
-| 404 | その日の紙面に話題がないか、話題に深掘りがない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/fields
 記事の絞り込みに使う分野をすべて返す
@@ -527,15 +510,6 @@ LLM が本文から書いた詳しい要点と、その状況。available の fa
 | novelty | string or null | 何が新しいか。null は、書き終えていないか、記事に書かれていない | Yes |
 | terms | [ [Article.ArticleTerm](#articlearticleterm-schema) ] | 前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない | Yes |
 
-#### Article.ArticleDifference Schema
-
-話題の記事のうち、1つの記事だけに書いてあることや、結論の違い
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| article_id | long | topic の articles にある記事の id | Yes |
-| text | string | LLM が書いた、ほかの記事との違い | Yes |
-
 #### Article.ArticleDigest Schema
 
 LLM が書いた要点と、日本語に訳した題名
@@ -616,27 +590,6 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる | Yes |
-
-#### Article.DeepDive Schema
-
-話題の記事を LLM が読み比べて書いた深掘り
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| topic | [Article.EditionTopic](#articleeditiontopic-schema) |  | Yes |
-| what_happened | [ [Article.DeepDiveParagraph](#articledeepdiveparagraph-schema) ] | 何が起きたか。1段落以上ある | Yes |
-| what_changes | [ [Article.DeepDiveParagraph](#articledeepdiveparagraph-schema) ] | 何が変わるか。空は、記事に書かれていない | Yes |
-| who_is_affected | [ [Article.DeepDiveParagraph](#articledeepdiveparagraph-schema) ] | 誰に関係するか。空は、記事に書かれていない | Yes |
-| differences | [ [Article.ArticleDifference](#articlearticledifference-schema) ] | 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない | Yes |
-
-#### Article.DeepDiveParagraph Schema
-
-深掘りの1段落
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| text | string | LLM が書いた文章 | Yes |
-| article_ids | [ long ] | もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた | Yes |
 
 #### Article.Edition Schema
 
@@ -720,12 +673,11 @@ front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long | 話題の ID。深掘りの API の topic_id に渡す | Yes |
+| id | long | 話題の ID。紙面を組み直すと変わる | Yes |
 | section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
 | headline | string | LLM が書いた見出し | Yes |
 | summary | string or null | LLM が書いた要約。null はその他の話題 | Yes |
 | reason | string or null | LLM が書いた、重要と見た理由。null はその他の話題 | Yes |
-| has_deep_dive | boolean | 深掘りを読めるか。その他の話題はいつも false | Yes |
 | articles | [ [Article.Article](#articlearticle-schema) ] | 話題にまとめた記事。先頭が代表の記事で、1件以上ある | Yes |
 
 #### Article.EditionTopicSummary Schema
@@ -734,7 +686,7 @@ front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long | 話題の ID。深掘りの API の topic_id に渡す | Yes |
+| id | long | 話題の ID。紙面を組み直すと変わる | Yes |
 | section | [Article.EditionSection](#articleeditionsection-schema) |  | Yes |
 | headline | string | LLM が書いた見出し | Yes |
 

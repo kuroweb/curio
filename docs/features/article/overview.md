@@ -22,8 +22,8 @@ flowchart LR
     browser -->|"API を呼ぶ"| api
     browser -->|"元の記事を開く"| page
     api -->|"記事を読み、既読と「あとで読む」を記録する"| db
-    worker -->|"紙面、深掘り、日本語訳、詳しい要点、要点、ラベル、冒頭の文章、本文、サムネイルを保存する"| db
-    worker -->|"Claude Code で記事を渡し、紙面、深掘り、日本語訳、詳しい要点、要点、ラベルを受け取る"| llm
+    worker -->|"紙面、日本語訳、詳しい要点、要点、ラベル、冒頭の文章、本文、サムネイルを保存する"| db
+    worker -->|"Claude Code で記事を渡し、紙面、日本語訳、詳しい要点、要点、ラベルを受け取る"| llm
     worker -->|"記事のページと画像を取る"| proxy
     proxy --> page
 ```
@@ -39,10 +39,6 @@ flowchart LR
 - [LLM の呼び出し](edition.md#llm-の呼び出し)
 - [回数の上限](edition.md#回数の上限)
 - [組めないとき](edition.md#組めないとき)
-- [話題のページ](deep-dive.md#話題のページ)
-- [深掘りを書く話題](deep-dive.md#深掘りを書く話題)
-- [深掘りの LLM の呼び出し](deep-dive.md#llm-の呼び出し)
-- [深掘りの回数の上限](deep-dive.md#回数の上限)
 - [詳しい要点](reading-aid.md#詳しい要点)
 - [日本語訳](reading-aid.md#日本語訳)
 - [日本語訳と詳しい要点の状況](reading-aid.md#状況)
@@ -82,6 +78,7 @@ flowchart LR
 
 - 集めた記事を新着順に表示する。50件ずつ、「続きを読み込む」で足す。
 - 言葉、情報源、[種類と分野](label.md#絞り込み)、「未読だけ」で絞り込める。条件は組み合わせられ、URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。
+- 狭い画面では、絞り込みの欄を折り返さずに1行に並べ、横に動かして選ぶ。記事を画面の下へ押し出さないためである。
 - [言葉で探す](#言葉で探す)ときは、100文字まで入力できる。
 - 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、ラベル、情報源、日付だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
 - 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
@@ -99,7 +96,7 @@ flowchart LR
 
 ### 言葉で探す
 
-- 「すべての記事」の検索欄に言葉を入れ、Enter か「検索」を押す。ほかの絞り込み、続きの読み込みと組み合わせられる。
+- 「すべての記事」の検索欄に言葉を入れ、Enter か、欄の右端の虫めがねの印を押す。ほかの絞り込み、続きの読み込みと組み合わせられる。
 - 題名、冒頭の文章、取得した応答にあった本文、[要点](digest.md)と訳した題名のどれかに含む記事を返す。英語の記事も、要点があれば日本語の言葉で見つかる。[記事のページの本文](preview.md#記事のページと画像の取得)は探さない。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
 - 英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。
 - 日本語は、語の途中からでも一致する。英数字は、単語の先頭からの一致だけを数える。「ai」で「said」や「available」を拾わないためである。「rail」は「rails」に一致し、「sql」は「postgresql」に一致しない。
@@ -124,7 +121,7 @@ flowchart LR
 
 ### キーボードの操作
 
-「今日」、日付ごとの紙面、話題のページ、紙面一覧、「すべての記事」、「あとで読む」と、[記事の画面](reader.md)で使える。
+「今日」、日付ごとの紙面、紙面一覧、「すべての記事」、「あとで読む」と、[記事の画面](reader.md)で使える。
 
 | キー | 動き |
 | --- | --- |
@@ -145,7 +142,6 @@ flowchart LR
 | 今日 | `/` | 最新の紙面を読む |
 | 紙面一覧 | `/article/edition` | 組み終えた紙面を、その日の話題とともに日付の新しい順に並べる |
 | 日付ごとの紙面 | `/article/edition/<日付>` | その日の紙面を読む。前後の紙面へ移る |
-| 話題のページ | `/article/edition/<日付>/topic/<話題の ID>` | 話題の[深掘り](deep-dive.md)を読む |
 | すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、種類、分野、未読で絞り込む |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
 | 記事の画面 | `/article/<記事の ID>` | 記事1件の[本文](reader.md)を読む |
@@ -160,7 +156,6 @@ flowchart LR
     archive["紙面一覧"]
     saved["あとで読む"]
     past["日付ごとの紙面"]
-    topic["話題のページ"]
     detail["記事の画面"]
     page(["元の記事"])
     source(["情報源"])
@@ -175,10 +170,6 @@ flowchart LR
     archive -->|"紙面"| past
     past -->|"前後の紙面の日付"| past
     past -->|"記事"| detail
-    today -->|"深掘りを読む"| topic
-    past -->|"深掘りを読む"| topic
-    topic -->|"その日の紙面"| past
-    topic -->|"記事"| detail
     all -->|"記事"| detail
     saved -->|"記事"| detail
     saved -->|"記事がないとき「すべての記事を見る」"| all
@@ -207,7 +198,6 @@ flowchart LR
 | [`GET /api/v1/article/editions/latest`](../../development/api/schema/README.md#get-apiv1articleeditionslatest) | 「今日」で、最新の紙面を読む |
 | [`GET /api/v1/article/editions`](../../development/api/schema/README.md#get-apiv1articleeditions) | 「紙面一覧」で、紙面の日付、先頭から最大5件の話題、先頭の話題の代表の記事を、50件ずつ読む |
 | [`GET /api/v1/article/editions/{issued_on}`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_on) | その日の紙面と、前後の紙面の日付を読む |
-| [`GET /api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_ontopicstopic_iddeep_dive) | 話題のページで、話題とその深掘りを読む |
 | [`GET /api/v1/article/editions/{issued_on}/candidates`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_oncandidates) | 「稼働状況」で、その日付の紙面を手動で組むときの候補を読む |
 | [`GET /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#get-apiv1articleedition_recompositions) | 「稼働状況」で、組み直しの状況と、今日の残りの回数を読む |
 | [`POST /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#post-apiv1articleedition_recompositions) | 紙面の組み直しを始める |
@@ -241,7 +231,6 @@ flowchart LR
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
 | [`edition_recompositions`](../../development/database/schema/public.edition_recompositions.md) | 紙面の手動の組み直しごとの、日付、始まりと終わりの日時、失敗の理由を持つ |
-| [`deep_dives`](../../development/database/schema/public.deep_dives.md) | 話題の深掘りの文章と、段落ごとのもとになった記事の ID を持つ。記事の ID は外部キーではない |
 | [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、用途、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、紙面の候補の選び方が読む |
@@ -299,10 +288,6 @@ erDiagram
   edition_recompositions {
     bigint id PK
   }
-  deep_dives {
-    bigint id PK
-    bigint edition_topic_id FK
-  }
   llm_calls {
     bigint id PK
     bigint edition_id FK
@@ -333,7 +318,6 @@ erDiagram
   editions ||--o{ edition_articles : "has many"
   editions |o--o{ llm_calls : "has many"
   edition_topics |o--o{ edition_articles : "has many"
-  edition_topics ||--o| deep_dives : "has one"
   edition_topics |o--o| llm_calls : "has one"
   articles ||--o{ reactions : "has many"
   articles ||--o{ entries : "has many"
