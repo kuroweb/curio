@@ -25,6 +25,10 @@ export function formatTime(value: string): string {
   })
 }
 
+export function formatCount(value: number): string {
+  return value.toLocaleString('ja-JP')
+}
+
 export function dayInJapan(date: Date): string {
   return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
 }

@@ -1,0 +1,22 @@
+.counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px var(--mantine-spacing-sm);
+}
+
+.count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+}
+
+.service {
+  color: var(--mantine-color-dimmed);
+}
+
+.number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
