@@ -43,7 +43,7 @@ export function SourceList() {
   return (
     <Stack gap='sm'>
       {error !== null && (
-        <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={() => void refresh()} />
+        <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={refresh} />
       )}
       {deletedName !== null && (
         <Alert

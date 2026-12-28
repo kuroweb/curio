@@ -69,10 +69,7 @@ export function EditionRecomposePanel() {
         )}
       </Group>
       {error !== null && (
-        <ErrorAlert
-          message={`組み直しの状況を読み込めません: ${error}`}
-          onRetry={() => void refresh()}
-        />
+        <ErrorAlert message={`組み直しの状況を読み込めません: ${error}`} onRetry={refresh} />
       )}
       {data && <EditionRecompositionList recompositions={data.recompositions} />}
       <EditionCandidates date={date} state={candidates.state} onChange={candidates.update} />

@@ -67,10 +67,7 @@ export function TranslatableBody({ articleId, html, children }: Props) {
       <div className={classes.tools}>
         {error !== null && (
           <div className={classes.alert}>
-            <ErrorAlert
-              message={`日本語訳を読み込めません: ${error}`}
-              onRetry={() => void refresh()}
-            />
+            <ErrorAlert message={`日本語訳を読み込めません: ${error}`} onRetry={refresh} />
           </div>
         )}
         {data?.available && (

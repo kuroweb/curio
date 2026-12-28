@@ -1,11 +1,25 @@
-import { Alert, Button, Group, Text } from '@mantine/core'
+'use client'
+
+import { useState } from 'react'
+
+import { Alert, Group, Text } from '@mantine/core'
+
+import { PendingButton } from './PendingButton'
 
 interface Props {
   message: string
-  onRetry?: () => void
+  onRetry?: () => Promise<void>
 }
 
 export function ErrorAlert({ message, onRetry }: Props) {
+  const [retrying, setRetrying] = useState(false)
+
+  const retry = async () => {
+    setRetrying(true)
+    await onRetry?.()
+    setRetrying(false)
+  }
+
   return (
     <Alert color='red'>
       <Group justify='space-between' gap='sm'>
@@ -13,9 +27,14 @@ export function ErrorAlert({ message, onRetry }: Props) {
           {message}
         </Text>
         {onRetry && (
-          <Button variant='default' size='xs' onClick={onRetry}>
-            もう一度読み込む
-          </Button>
+          <PendingButton
+            variant='default'
+            size='xs'
+            pending={retrying}
+            onClick={() => void retry()}
+          >
+            {retrying ? '読み込み中' : 'もう一度読み込む'}
+          </PendingButton>
         )}
       </Group>
     </Alert>

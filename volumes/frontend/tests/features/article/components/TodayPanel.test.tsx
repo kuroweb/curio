@@ -315,4 +315,21 @@ describe('TodayPanel', () => {
     expect(await screen.findByRole('link', { name: /見出し1/ })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('もう一度読み込んでいる間は、そのことをボタンに表示し、また失敗すれば押し直せること', async () => {
+    const fetchMock = stubApi({})
+    fetchMock.mockResolvedValueOnce(apiError('失敗'))
+    render(<TodayPanel />)
+    const button = await screen.findByRole('button', { name: 'もう一度読み込む' })
+    const { promise, resolve } = Promise.withResolvers<Response>()
+    fetchMock.mockReturnValueOnce(promise)
+
+    await userEvent.click(button)
+
+    expect(button).toHaveAccessibleName('読み込み中')
+    expect(button).toHaveFocus()
+    resolve(apiError('また失敗'))
+    expect(await screen.findByRole('button', { name: 'もう一度読み込む' })).toHaveFocus()
+    expect(screen.getByRole('alert')).toHaveTextContent('また失敗')
+  })
 })

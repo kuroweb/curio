@@ -27,10 +27,7 @@ export function DetailedDigest({ articleId }: { articleId: number }) {
   if (error !== null) {
     return (
       <div className={classes.section}>
-        <ErrorAlert
-          message={`詳しい要点を読み込めません: ${error}`}
-          onRetry={() => void refresh()}
-        />
+        <ErrorAlert message={`詳しい要点を読み込めません: ${error}`} onRetry={refresh} />
       </div>
     )
   }
