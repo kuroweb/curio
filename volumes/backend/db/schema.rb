@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_500101) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_500131) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -46,6 +46,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500101) do
     t.datetime "created_at", null: false
     t.index ["article_id", "field_id"], name: "index_article_fields_on_article_id_and_field_id", unique: true
     t.index ["field_id"], name: "index_article_fields_on_field_id"
+  end
+
+  create_table "article_images", comment: "本文の画像のうち、元のページに大きさが書かれていないものと、調べた大きさ", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "本文にこの画像がある記事"
+    t.text "url", null: false, comment: "本文の HTML に書いてある画像の URL"
+    t.integer "width", comment: "画像の幅（ピクセル）。NULL は、調べていないか、分からなかった"
+    t.integer "height", comment: "画像の高さ（ピクセル）。NULL は、調べていないか、分からなかった"
+    t.datetime "next_fetch_at", comment: "次に大きさを調べに行く時刻。NULL は調べに行く予定がない"
+    t.integer "attempt_count", default: 0, null: false, comment: "調べに行った回数"
+    t.text "last_error", comment: "最後に調べられなかった理由。NULL は失敗していない"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "article_id, md5(url)", name: "index_article_images_on_article_id_and_url", unique: true
+    t.index ["next_fetch_at"], name: "index_article_images_on_next_fetch_at"
   end
 
   create_table "article_previews", comment: "記事の冒頭の文章と、サムネイルを取るための状況", force: :cascade do |t|
@@ -432,6 +446,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500101) do
   add_foreign_key "article_digests", "articles", on_delete: :cascade
   add_foreign_key "article_fields", "articles", on_delete: :cascade
   add_foreign_key "article_fields", "fields"
+  add_foreign_key "article_images", "articles", on_delete: :cascade
   add_foreign_key "article_previews", "articles", on_delete: :cascade
   add_foreign_key "article_reading_aids", "articles"
   add_foreign_key "article_search_texts", "articles", on_delete: :cascade

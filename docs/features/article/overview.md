@@ -271,6 +271,7 @@ flowchart LR
 | [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存が足す |
 | [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けた分野と、その順番を持つ |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
+| [`article_images`](../../development/database/schema/public.article_images.md) | 本文の画像のうち元のページに大きさがないものと、[調べた大きさ](reader.md#本文の画像の大きさ)を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
 | [`editions`](../../development/database/schema/public.editions.md) | 日ごとの紙面と、その状態を持つ |
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |

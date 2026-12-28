@@ -1,0 +1,31 @@
+class Article
+  module BodyImage
+    # 記事の画面に出す本文から、大きさの分からない画像を選び、調べる予定を入れる。
+    class Writer
+      # 画像の配信元に、1つの記事のために何十回も取りに行かない。
+      MAX_COUNT = 20
+
+      def self.call(...)
+        new(...).call
+      end
+
+      def initialize(content)
+        @content = content
+      end
+
+      # 取得のたびに URL の変わる画像があっても増え続けないよう、前に選んだ分も数える。
+      def call
+        listed = ArticleImage.where(article_id: @content.article_id).pluck(:url)
+        urls = (unsized_urls - listed).first([MAX_COUNT - listed.size, 0].max)
+        rows = urls.map { |url| { article_id: @content.article_id, url:, next_fetch_at: Time.current } }
+        ArticleImage.insert_all(rows) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- 同時に保存しても1行にする
+      end
+
+      private
+
+      def unsized_urls
+        Nokogiri::HTML5.fragment(@content.displayed_body.to_s).css("img:not([width])").pluck("src").uniq
+      end
+    end
+  end
+end

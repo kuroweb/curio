@@ -19,10 +19,13 @@ class Source
         new(...).call
       end
 
-      def initialize(url, etag: nil, last_modified: nil, accept: Client::ACCEPT, max_bytes: Client::MAX_BYTES,
-                     &check_headers)
+      # range を渡すと、応答が max_bytes を超えても失敗とせず、そこで読むのをやめる。
+      def initialize(url, etag: nil, last_modified: nil, accept: Client::ACCEPT, range: nil, # rubocop:disable Metrics/ParameterLists -- 要求のヘッダーと揃える
+                     max_bytes: Client::MAX_BYTES, &check_headers)
         @url = url
         @validators = { "If-None-Match" => etag, "If-Modified-Since" => last_modified }.compact
+        # 圧縮した応答は、途中までしか読まないと展開できない。
+        @range = range ? { "Range" => range, "Accept-Encoding" => "identity" } : {}
         @accept = accept
         @max_bytes = max_bytes
         @check_headers = check_headers
@@ -57,7 +60,7 @@ class Source
       end
 
       def request(url)
-        headers = { "Accept" => @accept, **@validators }
+        headers = { "Accept" => @accept, **@validators, **@range }
         Client.call(url, proxy: @proxy, headers:, time_limit: @remaining_time, max_bytes: @max_bytes, &@check_headers)
       end
 

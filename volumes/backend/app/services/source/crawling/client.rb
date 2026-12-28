@@ -78,17 +78,22 @@ class Source
 
       # リダイレクト先にも相手サイトごとの制限を通すため、ssrf_filter にはたどらせない。
       def request(endpoint)
-        body = nil
-        options = { headers: @headers, http_options: http_options(endpoint), resolver: method(:resolve),
-                    max_redirects: 0, allow_unfollowed_redirects: true }
-        response = SsrfFilter.get(@url, options) do |res|
+        body = +"".b
+        response = get(endpoint) do |res|
           @check_headers&.call(response_headers(res, endpoint)) if res.is_a?(Net::HTTPSuccess)
-          body = read_body(res)
+          read_body(res, body)
         end
         status = response.code.to_i
         reject_authentication if status == PROXY_AUTHENTICATION_REQUIRED && URI(@url).scheme == "http"
 
         Response.new(status:, headers: response_headers(response, endpoint), body:)
+      end
+
+      # read_body は、throw で読むのをやめる。ブロックを普通に終えると、Net::HTTP は残りの本文も読む。
+      def get(endpoint, &)
+        options = { headers: @headers, http_options: http_options(endpoint), resolver: method(:resolve),
+                    max_redirects: 0, allow_unfollowed_redirects: true }
+        catch(:read_enough) { SsrfFilter.get(@url, options, &) }
       end
 
       # Net::HTTP は失敗した GET を黙って送り直すので、止める。
@@ -115,13 +120,13 @@ class Source
         ranges.any? { |range| range.include?(address) }
       end
 
-      def read_body(response)
-        body = +"".b
+      def read_body(response, body)
         response.read_body do |chunk|
           body << chunk
+          # 先頭だけを求めても、全体を返すサイトがある。
+          throw :read_enough, response if @headers.key?("Range") && body.bytesize >= @max_bytes
           raise Error, "応答が上限の#{@max_bytes / 1.megabyte}MBを超えました" if body.bytesize > @max_bytes
         end
-        body
       end
 
       # http の相手サイトの応答には、プロキシが自分の名前を足すことがある。

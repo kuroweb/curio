@@ -11,7 +11,7 @@ module Api
         end
 
         def content_json(content)
-          { body: content["body"] }
+          { body: ::Article::BodyImage::Sizer.call(content["body"], article:) }
         end
       end
     end

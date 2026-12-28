@@ -9,6 +9,12 @@ import classes from './ArticleImage.module.css'
 // 幅も高さもこれより小さい画像は、アイコン、投稿者の写真、計測用の画像である。
 const MIN_SIZE = 150
 
+// 大きさを書いていない SVG では、0 になるブラウザがある。
+function isSmall(width: number, height: number): boolean {
+  const size = Math.max(width, height)
+  return size > 0 && size < MIN_SIZE
+}
+
 interface Props {
   url: string
   alt: string
@@ -18,15 +24,13 @@ interface Props {
 }
 
 export function ArticleImage({ url, alt, width, height, caption }: Props) {
-  const [hidden, setHidden] = useState(false)
+  const [hidden, setHidden] = useState(() => isSmall(width ?? 0, height ?? 0))
   const [opened, { open, close }] = useDisclosure(false)
 
   if (hidden) return null
 
   const hideIfSmall = ({ currentTarget }: SyntheticEvent<HTMLImageElement>) => {
-    const size = Math.max(currentTarget.naturalWidth, currentTarget.naturalHeight)
-    // 大きさを書いていない SVG では、0 になるブラウザがある。
-    if (size > 0 && size < MIN_SIZE) setHidden(true)
+    if (isSmall(currentTarget.naturalWidth, currentTarget.naturalHeight)) setHidden(true)
   }
 
   return (

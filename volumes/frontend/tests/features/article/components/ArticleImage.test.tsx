@@ -45,6 +45,12 @@ describe('ArticleImage', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
+  it('大きさが小さいと分かっている画像は、読み込む前から出さないこと', () => {
+    render(<ArticleImage {...image} width={48} height={48} />)
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it.each([
     [0, 0],
     [75, 150],
