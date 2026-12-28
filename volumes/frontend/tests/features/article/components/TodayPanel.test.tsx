@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -331,5 +331,29 @@ describe('TodayPanel', () => {
     resolve(apiError('また失敗'))
     expect(await screen.findByRole('button', { name: 'もう一度読み込む' })).toHaveFocus()
     expect(screen.getByRole('alert')).toHaveTextContent('また失敗')
+  })
+
+  it('もう一度読み込んでいる途中で定期の読み込みに替わっても、終わるまで読み込み中と表示すること', async () => {
+    const fetchMock = stubApi({ topics: [topic(1, [article(1)])] })
+    fetchMock.mockResolvedValueOnce(apiError('失敗'))
+    render(<TodayPanel />)
+    const button = await screen.findByRole('button', { name: 'もう一度読み込む' })
+    const { promise, resolve } = Promise.withResolvers<Response>()
+    fetchMock.mockImplementationOnce(
+      (_, init) =>
+        new Promise((_, reject) => {
+          const { signal } = init as { signal: AbortSignal }
+          signal.addEventListener('abort', () => reject(signal.reason))
+        }),
+    )
+    fetchMock.mockReturnValueOnce(promise)
+
+    await userEvent.click(button)
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(button).toHaveAccessibleName('読み込み中')
+    resolve(apiError('また失敗'))
+    expect(await screen.findByRole('button', { name: 'もう一度読み込む' })).toBeInTheDocument()
   })
 })
