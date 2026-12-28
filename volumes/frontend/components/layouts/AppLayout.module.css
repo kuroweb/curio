@@ -1,24 +1,12 @@
-.header {
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-bottom: 1px solid var(--app-shell-border-color);
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    padding-inline: var(--mantine-spacing-lg);
-  }
-}
-
 .brand {
   align-self: flex-start;
+  margin-bottom: var(--mantine-spacing-md);
+  padding-inline: var(--mantine-spacing-sm);
   color: var(--mantine-color-text);
   font-size: var(--mantine-font-size-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   text-decoration: none;
-
-  nav > & {
-    margin-bottom: var(--mantine-spacing-md);
-    padding-inline: var(--mantine-spacing-sm);
-  }
 }
 
 .sidebarLink {
