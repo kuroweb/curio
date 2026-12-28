@@ -47,7 +47,7 @@ RSpec.describe Article::Crawling::SideParts do
     %w[article-share-links post__related].each do |name|
       expect(remaining(%(<div class="#{name}"><p>案内</p></div>))).to eq("")
     end
-    %w[body-and-sidebar-left with-sidebar shared].each do |name|
+    %w[body-and-sidebar-left with-sidebar shared follow-up].each do |name|
       expect(remaining(%(<div class="#{name}"><p>本文</p></div>))).to include("本文")
     end
     expect(remaining('<section id="related-work"><h2>関連研究</h2><p>本文</p></section>')).to include("本文")

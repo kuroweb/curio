@@ -7,10 +7,10 @@ class Article
       SLIDES = "*[@aria-hidden='true' and (preceding-sibling::* | following-sibling::*)[@aria-hidden='false']]".freeze
       # WordPress のテーマで、横の欄に使う名前。
       SIDEBARS = "div#secondary, div#sidebar".freeze
+      # 「follow」や「social」は、「follow-up」のような本文の節にも付くので入れない。
       # id は見出しの文からも作られ、「related-work」のような本文の節に当たるので、class だけを見る。
-      NAMES = %w[related recommend recommends recommended recommendation recommendations share sharing sns social
-                 sidebar breadcrumb breadcrumbs newsletter sponsor sponsored donate donation promo follow
-                 tooltip].freeze
+      NAMES = %w[related recommend recommends recommended recommendation recommendations share sidebar
+                 breadcrumb breadcrumbs newsletter sponsor sponsored donate donation tooltip].freeze
       # 段落の中の要素を消すと、用語の説明を付けた言葉のように、文の途中が欠ける。
       SENTENCES = "p, li, td, #{BodyBlocks::HEADINGS.join(', ')}".freeze
       # 「with-sidebar」のような class は、部品ではなく、部品のあるページの本文に付く。
