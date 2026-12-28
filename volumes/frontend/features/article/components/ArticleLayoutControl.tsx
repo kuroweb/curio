@@ -1,5 +1,7 @@
 import { SegmentedControl } from '@mantine/core'
 
+import classes from './ArticleLayoutControl.module.css'
+
 import type { ArticleLayout } from '../hooks/useArticleLayout'
 
 const OPTIONS: { value: ArticleLayout; label: string }[] = [
@@ -14,6 +16,12 @@ interface Props {
 
 export function ArticleLayoutControl({ value, onChange }: Props) {
   return (
-    <SegmentedControl aria-label='記事の見せ方' data={OPTIONS} value={value} onChange={onChange} />
+    <SegmentedControl
+      aria-label='記事の見せ方'
+      classNames={{ label: classes.label }}
+      data={OPTIONS}
+      value={value}
+      onChange={onChange}
+    />
   )
 }

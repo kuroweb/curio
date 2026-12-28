@@ -39,6 +39,7 @@ export function ArticleBrowser() {
         <div className={classes.filters}>
           <Checkbox
             label='未読だけ'
+            classNames={{ label: classes.checkLabel }}
             checked={filter.unread}
             onChange={(event) => void setFilter({ unread: event.target.checked })}
           />

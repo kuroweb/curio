@@ -15,6 +15,12 @@
   select {
     max-width: 220px;
     field-sizing: content;
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+      /* 16px より小さいと、iOS の Safari が選ぶときに画面を拡大する。 */
+      font-size: 16px;
+    }
   }
 
   @media (min-width: $mantine-breakpoint-sm) {
@@ -22,5 +28,22 @@
     margin-inline: 0;
     padding: 0;
     overflow: visible;
+  }
+}
+
+.checkLabel {
+  @media (pointer: coarse) {
+    position: relative;
+    margin-block: -12px;
+    padding-block: 12px;
+
+    /* 印の上下を押しても切り替わるようにする。 */
+    &::before {
+      position: absolute;
+      inset-block: 0;
+      right: 100%;
+      width: var(--checkbox-size);
+      content: '';
+    }
   }
 }

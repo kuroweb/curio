@@ -2,3 +2,32 @@
   flex: 1;
   min-width: 0;
 }
+
+.field {
+  .form & {
+    @media (pointer: coarse) {
+      --input-height-sm: 44px;
+    }
+  }
+
+  input {
+    @media (pointer: coarse) {
+      /* 16px より小さいと、iOS の Safari が入力のときに画面を拡大する。 */
+      font-size: 16px;
+      padding-left: var(--mantine-spacing-sm);
+
+      /* 狭い画面でも、案内を最後まで見せる。 */
+      &::placeholder {
+        font-size: var(--mantine-font-size-sm);
+      }
+    }
+  }
+}
+
+.submit {
+  --ai-size: 34px;
+
+  @media (pointer: coarse) {
+    --ai-size: 44px;
+  }
+}
