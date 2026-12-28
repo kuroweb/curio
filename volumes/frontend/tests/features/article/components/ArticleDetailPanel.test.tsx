@@ -4,13 +4,17 @@ import { HTTPAccessFallbackBoundary } from 'next/dist/client/components/http-acc
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { describe, expect, it, vi } from 'vitest'
 
+import type { Edition } from '@/features/article/api/types'
 import { ArticleDetailPanel } from '@/features/article/components/ArticleDetailPanel'
 import { ArticleLink } from '@/features/article/components/ArticleLink'
+import { EditionView } from '@/features/article/components/EditionView'
 import { render } from '@/tests/render'
 
 import { apiError, article, articleDetail } from '../articles'
 
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+
+type EditionArticle = Edition['topics'][number]['articles'][number]
 
 const DETAILED_DIGEST_PATH = '/api/v1/article/articles/1/detailed_digest'
 const TRANSLATION_PATH = '/api/v1/article/articles/1/translation'
@@ -181,6 +185,69 @@ describe('ArticleDetailPanel', () => {
 
     expect(link).toHaveAttribute('href', '/article')
     expect(router.back).toHaveBeenCalledTimes(backs)
+  })
+
+  function readArticle(id: number, attributes: Partial<EditionArticle> = {}): EditionArticle {
+    return {
+      ...article(id),
+      publishedAt: null,
+      postedAt: '2026-01-02T00:00:00.000Z',
+      thumbnailUrl: null,
+      ...attributes,
+    } as EditionArticle
+  }
+
+  function openFromEdition(articles: EditionArticle[], name: string, init?: MouseEventInit) {
+    const topics = articles.map((article) => ({
+      id: article.id,
+      section: 'main',
+      headline: `見出し${article.id}`,
+      summary: null,
+      reason: null,
+      articles: [article],
+    }))
+    const edition = { issuedOn: '2026-01-02', topics } as unknown as Edition
+    const { unmount } = render(<EditionView edition={edition} onChange={() => {}} />)
+    clickLink(screen.getByRole('link', { name }), init)
+    unmount()
+  }
+
+  it('紙面から開いた記事の下に、まだ読んでいない次の話題を出すこと', async () => {
+    stubApi(() => Response.json(articleDetail(1)))
+    openFromEdition([readArticle(1), readArticle(11, { read: true }), readArticle(12)], '見出し1')
+    renderWithRouter()
+
+    const next = within(await screen.findByRole('region', { name: '次の話題' }))
+    expect(next.getByRole('link', { name: '見出し12' })).toHaveAttribute('href', '/article/12')
+    expect(next.queryByText('見出し11')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['最後の話題', [readArticle(11), readArticle(1)]],
+    ['後の話題がすべて既読', [readArticle(1), readArticle(11, { read: true })]],
+  ])('%sなら、次の話題を出さないこと', async (_, articles) => {
+    stubApi(() => Response.json(articleDetail(1)))
+    openFromEdition(articles, '見出し1')
+    renderWithRouter()
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('region', { name: '次の話題' })).not.toBeInTheDocument()
+  })
+
+  it('紙面のあとに一覧から開いた記事には、次の話題を出さないこと', async () => {
+    stubApi(() => Response.json(articleDetail(1)))
+    openFromEdition([readArticle(1), readArticle(12)], '見出し1')
+    const { unmount } = render(
+      <ArticleLink article={readArticle(1)} onChange={() => {}}>
+        一覧の記事
+      </ArticleLink>,
+    )
+    clickLink(screen.getByRole('link', { name: '一覧の記事' }))
+    unmount()
+    renderWithRouter()
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('region', { name: '次の話題' })).not.toBeInTheDocument()
   })
 
   it('読み込めなければ、そのことを表示すること', async () => {
