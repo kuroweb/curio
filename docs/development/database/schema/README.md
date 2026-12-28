@@ -11,6 +11,7 @@
 | [public.article_previews](public.article_previews.md) | 12 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
 | [public.article_reading_aids](public.article_reading_aids.md) | 10 | 記事を読む助けとして、頼まれてから LLM が書いた日本語訳か詳しい要点 | BASE TABLE |
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
+| [public.article_social_counts](public.article_social_counts.md) | 9 | 記事に相手のサービスで付いた、いいねやブックマークの数。種類ごとに1行 | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
@@ -78,6 +79,7 @@ erDiagram
 "public.article_previews" }o--|| "public.articles" : ""
 "public.article_reading_aids" }o--|| "public.articles" : ""
 "public.article_search_texts" }o--|| "public.articles" : ""
+"public.article_social_counts" }o--|| "public.articles" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
 "public.edition_articles" }o--|| "public.articles" : ""
 "public.edition_articles" }o--o| "public.edition_topics" : ""
@@ -110,6 +112,9 @@ erDiagram
   bigint article_id FK
 }
 "public.article_search_texts" {
+  bigint article_id FK
+}
+"public.article_social_counts" {
   bigint article_id FK
 }
 "public.article_thumbnails" {

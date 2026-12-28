@@ -56,6 +56,19 @@ RSpec.describe Source::Crawling::RssParser do
     end
   end
 
+  it "はてなブックマークの数を読み取り、数でなければ、ないものとすること" do
+    counts = ["73", "9" * 20].map { |count| "<hatena:bookmarkcount>#{count}</hatena:bookmarkcount>" }
+    items = [*counts, ""].map.with_index do |count, index|
+      "<item rdf:about=\"https://example.com/#{index}\"><title>a</title><link>https://example.com/#{index}</link>#{count}</item>"
+    end
+    rdf = <<~XML
+      <rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:hatena="http://www.hatena.ne.jp/info/xmlns#">#{items.join}</rdf:RDF>
+    XML
+
+    expect(parse(rdf).map(&:social_counts)).to eq([{ "hatena_bookmark" => 73 }, {}, {}])
+  end
+
   it "UTF-8 以外の文字コードの RSS を読み取ること" do
     xml = rss(rss_item(1, title: "日本語")).sub("UTF-8", "EUC-JP").encode("EUC-JP")
 

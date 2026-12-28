@@ -478,6 +478,8 @@ export interface components {
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
+      /** @description 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事 */
+      social_counts: components['schemas']['Article.ArticleSocialCount'][]
     }
     /** @description 本文つきの記事 */
     'Article.ArticleDetail': {
@@ -516,6 +518,8 @@ export interface components {
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
+      /** @description 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事 */
+      social_counts: components['schemas']['Article.ArticleSocialCount'][]
       /** @description 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、文字が多いほう。許可したタグと属性だけで組み立てた HTML で、リンクと画像の URL は http か https だけ。タグを除いて20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、HTML を残す前に取得した */
       body: string | null
       /** @description 本文が長く、20,000文字で切ったか */
@@ -570,6 +574,22 @@ export interface components {
      * @enum {string}
      */
     'Article.ArticleReadingAidStatus': 'queued' | 'running' | 'succeeded' | 'failed'
+    /** @description 記事に相手のサービスで付いた、いいねやブックマークの数 */
+    'Article.ArticleSocialCount': {
+      /** @description どのサービスの、何の数か */
+      kind: components['schemas']['Article.ArticleSocialCountKind']
+      /**
+       * Format: int32
+       * @description 最後に受け取った数。見つけてから7日を過ぎた記事などでは、いまの数と違うことがある
+       */
+      count: number
+    }
+    /**
+     * @description zenn_like は Zenn のいいね、qiita_like は Qiita のいいね、hatena_bookmark は、はてなブックマークの数、hacker_news_point は Hacker News のポイント
+     * @enum {string}
+     */
+    'Article.ArticleSocialCountKind':
+      'zenn_like' | 'qiita_like' | 'hatena_bookmark' | 'hacker_news_point'
     /** @description 記事を載せた情報源 */
     'Article.ArticleSource': {
       /**
@@ -776,6 +796,8 @@ export interface components {
       saved: boolean
       /** @description この記事を載せた情報源。先に載せた順 */
       sources: components['schemas']['Article.ArticleSource'][]
+      /** @description 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事 */
+      social_counts: components['schemas']['Article.ArticleSocialCount'][]
       /** @description query の言葉のうち、題名、訳した題名、要点（要点がなければ冒頭の文章）のどれにもない最初の1つの前後を、取得した応答にあった本文から抜き出した100文字までのテキスト。本文になければ、冒頭の文章から抜き出す。続きがある側に「…」を付ける。null は、query がないか、すべての言葉が題名か要点か冒頭の文章にある */
       match_excerpt: string | null
     }

@@ -1,8 +1,20 @@
 .origin {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: var(--meta-justify, flex-start);
+  gap: 2px var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+/* 数を次の行へ送る前に、情報源の名前を省く。 */
+.published {
+  display: flex;
+  flex: 1 1 10rem;
   align-items: baseline;
   gap: var(--mantine-spacing-sm);
   min-width: 0;
+  max-width: max-content;
   font-size: var(--mantine-font-size-sm);
   white-space: nowrap;
 }

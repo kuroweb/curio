@@ -26,7 +26,7 @@ class Article
     def delete_articles(ids)
       Entry.where(article_id: ids).delete_all
       [ArticleContent, ArticlePreview, ArticleThumbnail, ArticleSearchText, ArticleDigest, ArticleField,
-       ArticleReadingAid, ArticleImage].each do |model|
+       ArticleReadingAid, ArticleImage, ArticleSocialCount].each do |model|
         model.where(article_id: ids).delete_all
       end
       Reaction.where(article_id: ids).delete_all

@@ -907,6 +907,7 @@ components:
         - read
         - saved
         - sources
+        - social_counts
       properties:
         id:
           type: integer
@@ -963,6 +964,11 @@ components:
           items:
             $ref: '#/components/schemas/Article.ArticleSource'
           description: この記事を載せた情報源。先に載せた順
+        social_counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleSocialCount'
+          description: 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事
       description: 同じ URL の掲載を1つに束ねた記事
       additionalProperties: false
     Article.ArticleDetail:
@@ -981,6 +987,7 @@ components:
         - read
         - saved
         - sources
+        - social_counts
         - body
         - body_truncated
       properties:
@@ -1039,6 +1046,11 @@ components:
           items:
             $ref: '#/components/schemas/Article.ArticleSource'
           description: この記事を載せた情報源。先に載せた順
+        social_counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleSocialCount'
+          description: 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事
         body:
           type: string
           nullable: true
@@ -1159,6 +1171,30 @@ components:
         - succeeded
         - failed
       description: queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった
+    Article.ArticleSocialCount:
+      type: object
+      required:
+        - kind
+        - count
+      properties:
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/Article.ArticleSocialCountKind'
+          description: どのサービスの、何の数か
+        count:
+          type: integer
+          format: int32
+          description: 最後に受け取った数。見つけてから7日を過ぎた記事などでは、いまの数と違うことがある
+      description: 記事に相手のサービスで付いた、いいねやブックマークの数
+      additionalProperties: false
+    Article.ArticleSocialCountKind:
+      type: string
+      enum:
+        - zenn_like
+        - qiita_like
+        - hatena_bookmark
+        - hacker_news_point
+      description: zenn_like は Zenn のいいね、qiita_like は Qiita のいいね、hatena_bookmark は、はてなブックマークの数、hacker_news_point は Hacker News のポイント
     Article.ArticleSource:
       type: object
       required:
@@ -1468,6 +1504,7 @@ components:
         - read
         - saved
         - sources
+        - social_counts
         - match_excerpt
       properties:
         id:
@@ -1525,6 +1562,11 @@ components:
           items:
             $ref: '#/components/schemas/Article.ArticleSource'
           description: この記事を載せた情報源。先に載せた順
+        social_counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleSocialCount'
+          description: 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事
         match_excerpt:
           type: string
           nullable: true

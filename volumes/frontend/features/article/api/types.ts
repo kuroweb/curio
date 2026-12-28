@@ -8,6 +8,7 @@ export type ArticleList = ApiSchema<'Article.ArticleList'>
 export type ArticleQuery = ApiQuery<'ArticleOperations_index'>
 export type ListedArticle = Article & Partial<Pick<FoundArticle, 'matchExcerpt'>>
 export type ArticleReadingAidStatus = ApiSchema<'Article.ArticleReadingAidStatus'>
+export type ArticleSocialCountKind = ApiSchema<'Article.ArticleSocialCountKind'>
 export type ArticleTranslation = ApiSchema<'Article.ArticleTranslation'>
 export type Edition = ApiSchema<'Article.Edition'>
 export type EditionCandidateList = ApiSchema<'Article.EditionCandidateList'>

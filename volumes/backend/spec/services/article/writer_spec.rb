@@ -80,6 +80,14 @@ RSpec.describe Article::Writer do
     expect(Entry.sole.url).to eq("https://example.com/new")
   end
 
+  it "応答にあった数を、取得のたびに書き換えること" do
+    [3, 5].each do |count|
+      described_class.call(source, [item(social_counts: { "hatena_bookmark" => count })], seen_at:)
+    end
+
+    expect(ArticleSocialCount.sole).to have_attributes(kind: "hatena_bookmark", count: 5, counted_at: seen_at)
+  end
+
   it "URL のない記事も、2回保存して増えないこと" do
     2.times { described_class.call(source, [item(url: nil, normalized_url: nil)], seen_at:) }
 

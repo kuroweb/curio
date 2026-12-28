@@ -1,7 +1,7 @@
 class Article < ApplicationRecord
   RECENT_PERIOD = 7.days
   # 一覧に出す項目を、記事ごとに読まないためのもの。
-  LISTED_ASSOCIATIONS = [:preview, :digest, :thumbnail, :fields, { entries: :source }].freeze
+  LISTED_ASSOCIATIONS = [:preview, :digest, :thumbnail, :fields, :social_counts, { entries: :source }].freeze
 
   HOST = "substring(articles.normalized_url FROM '^https?://(?:[^/?#@]*@)?([^/?#:]+)')".freeze
 
@@ -17,6 +17,7 @@ class Article < ApplicationRecord
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
   has_many :images, class_name: "ArticleImage", dependent: :restrict_with_exception
+  has_many :social_counts, class_name: "ArticleSocialCount", dependent: :restrict_with_exception
   has_many :reading_aids, class_name: "ArticleReadingAid", dependent: :restrict_with_exception
   has_many :edition_articles, dependent: :restrict_with_exception
 
@@ -27,9 +28,8 @@ class Article < ApplicationRecord
   scope :saved, -> { where.not(saved_at: nil) }
   scope :recent, -> { where(posted_at: RECENT_PERIOD.ago..) }
   # 休止中の情報源だけに載った記事のためには、相手サイトに取りに行かない。
-  scope :fetchable, lambda {
-    recent.where(id: Entry.joins(:source).where(sources: { enabled: true }).select(:article_id))
-  }
+  scope :in_enabled_source, -> { where(id: Entry.joins(:source).where(sources: { enabled: true }).select(:article_id)) }
+  scope :fetchable, -> { recent.in_enabled_source }
   scope :x_posts, -> { where("articles.normalized_url LIKE ?", "#{Source::XPostUrl::PREFIX}%") }
   scope :in_source, ->(source_id) { where(id: Entry.where(source_id:).select(:article_id)) }
   scope :in_domain, lambda { |domain|

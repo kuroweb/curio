@@ -11,9 +11,9 @@ class Source
     HACKER_NEWS_SEARCH_URL = "https://hn.algolia.com/api/v1/search_by_date".freeze
     # 既定のままだと、ruby で rubber や投稿者の名前にも当たる。
     HACKER_NEWS_MATCHING = { typoTolerance: false, queryType: "prefixNone" }.freeze
-    # 処理時間やコメントの数など、取得のたびに変わる項目が入ると、本文のハッシュで変更なしと分からない。
+    # 処理時間やコメントの数など、使わないのに取得のたびに変わる項目が入ると、本文のハッシュで変更なしと分からない。
     HACKER_NEWS_RESPONSE = { responseFields: "hits", attributesToHighlight: "[]",
-                             attributesToRetrieve: "title,url,story_text,created_at_i", hitsPerPage: 100 }.freeze
+                             attributesToRetrieve: "title,url,story_text,created_at_i,points", hitsPerPage: 100 }.freeze
 
     def self.call(...)
       new(...).call

@@ -11,8 +11,8 @@ class Source
       BLOCK_ELEMENTS = "p, br, div, li, dt, dd, h1, h2, h3, h4, h5, h6, tr, td, th, pre, blockquote".freeze
 
       Item = Data.define(:identifier, :url, :normalized_url, :title, :body, :body_html,
-                         :image_url, :published_at) do
-        def initialize(body_html: nil, **) = super
+                         :image_url, :published_at, :social_counts) do
+        def initialize(body_html: nil, social_counts: {}, **) = super
       end
 
       def self.for(fetch_method)
@@ -71,6 +71,10 @@ class Source
         parameters = uri.query.to_s.split("&").grep_v(TRACKING_PARAMETER)
         uri.query = parameters.join("&").presence
         uri.to_s
+      end
+
+      def social_counts(kind, value)
+        { kind => Article::SocialCount::Number.call(value) }.compact
       end
 
       def url_identifier(normalized_url)

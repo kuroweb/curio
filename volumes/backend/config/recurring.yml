@@ -37,6 +37,10 @@ enqueue_article_body_image_sync:
   class: Article::BodyImage::EnqueueSyncJob
   schedule: every minute
 
+enqueue_article_social_count_sync:
+  class: Article::SocialCount::EnqueueSyncJob
+  schedule: every minute
+
 clean_fetch_results:
   class: FetchResult::CleanJob
   schedule: every day at 3:27am
