@@ -22,9 +22,7 @@ export function NoArticles({ title, children }: Props) {
 
   if (sources === null) {
     if (error === null) return <ArticleListSkeleton />
-    return (
-      <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={() => void refresh()} />
-    )
+    return <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={refresh} />
   }
   if (sources.length === 0) {
     return (

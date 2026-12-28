@@ -27,7 +27,7 @@ export function PastEditionPanel({ date }: { date: string }) {
         {data?.edition && <EditionNavigation edition={data.edition} label='前後の紙面' />}
       </PageHeader>
       {error !== null && (
-        <ErrorAlert message={`紙面を読み込めません: ${error}`} onRetry={() => void refresh()} />
+        <ErrorAlert message={`紙面を読み込めません: ${error}`} onRetry={refresh} />
       )}
       {data === null && error === null && <EditionSkeleton />}
       {data?.edition && (

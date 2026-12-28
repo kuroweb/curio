@@ -43,7 +43,7 @@ export function SourceEditor({ id }: { id: number }) {
     return (
       <ErrorAlert
         message={`情報源を読み込めません: ${error}`}
-        onRetry={() => void load(new AbortController().signal)}
+        onRetry={() => load(new AbortController().signal)}
       />
     )
   }

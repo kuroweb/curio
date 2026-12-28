@@ -58,7 +58,7 @@ export function ArticleDetailPanel({ id }: { id: string }) {
         {data?.article && <OriginalLink url={data.article.url} />}
       </ArticleToolbar>
       {error !== null && (
-        <ErrorAlert message={`記事を読み込めません: ${error}`} onRetry={() => void refresh()} />
+        <ErrorAlert message={`記事を読み込めません: ${error}`} onRetry={refresh} />
       )}
       {data === null && error === null && <ArticleDetailSkeleton />}
       {data?.article && <ArticleDetailView article={data.article} onChange={changeArticle} />}

@@ -18,18 +18,27 @@ export function usePolledData<T>(
   const [error, setError] = useState<string | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
 
-  const refresh = useCallback(async () => {
+  const latestRef = useRef<Promise<void> | null>(null)
+
+  const refresh = useCallback(() => {
     controllerRef.current?.abort()
     const controller = new AbortController()
     controllerRef.current = controller
-    try {
-      const next = await load(controller.signal)
-      if (controller.signal.aborted) return
-      setData(next)
-      setError(null)
-    } catch (error) {
-      if (!controller.signal.aborted) setError(errorMessage(error))
+    const run = async () => {
+      try {
+        const next = await load(controller.signal)
+        if (!controller.signal.aborted) {
+          setData(next)
+          setError(null)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setError(errorMessage(error))
+      }
+      // 後から始めた読み込みに替わったら、その終わりまでを、読み込み中とする。
+      if (controllerRef.current !== controller) await latestRef.current
     }
+    latestRef.current = run()
+    return latestRef.current
   }, [load])
 
   // 操作の前に始めた読み込みが、操作の結果を古い内容で上書きするのを防ぐ。

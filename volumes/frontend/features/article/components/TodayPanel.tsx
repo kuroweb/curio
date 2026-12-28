@@ -39,7 +39,7 @@ export function TodayPanel() {
         )}
       </PageHeader>
       {error !== null && (
-        <ErrorAlert message={`紙面を読み込めません: ${error}`} onRetry={() => void refresh()} />
+        <ErrorAlert message={`紙面を読み込めません: ${error}`} onRetry={refresh} />
       )}
       {data === null && error === null && <EditionSkeleton />}
       {data && !edition && <NoTopics title='紙面はまだありません' />}

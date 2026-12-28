@@ -65,7 +65,7 @@ export function useCursorPages<T>(
     document.getElementById(firstAddedId)?.focus({ preventScroll: true })
   }, [firstAddedId])
 
-  const reload = () => void load()
+  const reload = () => load()
   const loadMore = () => {
     if (!loading && items !== null && nextCursor !== null) void load(nextCursor, items)
   }
