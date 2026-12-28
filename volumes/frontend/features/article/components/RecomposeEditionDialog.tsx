@@ -91,7 +91,7 @@ function Confirmation({ date, starting, onStartingChange, onStart, onClose }: Co
         )}
         {exists === true && (
           <Text size='sm'>
-            いまの紙面と深掘りは、組み終えると新しいものに置き換わります。元には戻せません。組めなかったときは、いまの紙面が残ります。
+            いまの紙面は、組み終えると新しいものに置き換わります。元には戻せません。組めなかったときは、いまの紙面が残ります。
           </Text>
         )}
         {exists === false && <Text size='sm'>この日の紙面はまだありません。新しく作ります。</Text>}

@@ -13,8 +13,8 @@ import { usePolledData } from '@/lib/usePolledData'
 import { fetchArticle } from '../api/articles'
 import { ARTICLE_PATH, articlePath } from '../lib/path'
 
+import { ArticleDetailSkeleton } from './ArticleDetailSkeleton'
 import { ArticleDetailView } from './ArticleDetailView'
-import { DeepDiveSkeleton } from './DeepDiveSkeleton'
 import { OriginalLink } from './OriginalLink'
 
 import type { ChangeArticle } from '../lib/change'
@@ -57,7 +57,7 @@ export function ArticleDetailPanel({ id }: { id: string }) {
       {error !== null && (
         <ErrorAlert message={`記事を読み込めません: ${error}`} onRetry={() => void refresh()} />
       )}
-      {data === null && error === null && <DeepDiveSkeleton />}
+      {data === null && error === null && <ArticleDetailSkeleton />}
       {data?.article && <ArticleDetailView article={data.article} onChange={changeArticle} />}
     </Box>
   )

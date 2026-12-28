@@ -2,10 +2,7 @@
 
 import { Title } from '@mantine/core'
 
-import { LinkButton } from '@/components/ui/LinkButton'
-
 import { useArticleActions } from '../hooks/useArticleActions'
-import { deepDivePath } from '../lib/path'
 
 import { ActionErrors } from './ActionErrors'
 import { ArticleEyecatch } from './ArticleEyecatch'
@@ -22,14 +19,13 @@ import type { ChangeArticle } from '../lib/change'
 
 interface Props {
   topic: EditionTopic
-  issuedOn: string
   onChange: ChangeArticle
 }
 
-export function TopicItem({ topic, issuedOn, onChange }: Props) {
+export function TopicItem({ topic, onChange }: Props) {
   const [article, ...others] = topic.articles
   const { errors, toggleRead, toggleSaved } = useArticleActions(article, onChange)
-  const { section, headline, summary, reason, hasDeepDive } = topic
+  const { section, headline, summary, reason } = topic
   const { read } = article
   const brief = section === 'brief'
 
@@ -52,17 +48,6 @@ export function TopicItem({ topic, issuedOn, onChange }: Props) {
         <div className={classes.text}>
           {summary !== null && <Summary lead={section === 'front'}>{summary}</Summary>}
           {reason !== null && <Reason>{reason}</Reason>}
-          {hasDeepDive && (
-            <LinkButton
-              href={deepDivePath(issuedOn, topic.id)}
-              variant='light'
-              size='sm'
-              aria-label={`深掘りを読む: ${headline}`}
-              className={classes.deepDive}
-            >
-              深掘りを読む
-            </LinkButton>
-          )}
           {others.length > 0 && (
             <RelatedArticles headline={headline} articles={others} onChange={onChange} />
           )}

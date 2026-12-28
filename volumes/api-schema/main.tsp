@@ -14,7 +14,7 @@ using OpenAPI;
 @tagMetadata(#[
   #{
     name: "Article",
-    description: "集めた記事、分野、紙面、話題の深掘りを読む。記事を「あとで読む」に取っておく",
+    description: "集めた記事、分野、紙面を読む。記事を「あとで読む」に取っておく",
   },
   #{
     name: "Feedback",

@@ -41,7 +41,7 @@ export function BriefList({ topics, issuedOn, onChange }: Props) {
       <ul className={classes.grid}>
         {shown.map((topic, index) => (
           <li key={topic.id} ref={index === INITIAL_COUNT ? firstAddedRef : undefined}>
-            <TopicItem topic={topic} issuedOn={issuedOn} onChange={onChange} />
+            <TopicItem topic={topic} onChange={onChange} />
           </li>
         ))}
       </ul>

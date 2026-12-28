@@ -15,7 +15,6 @@ Rails.application.routes.draw do
         resources :saved_articles, only: %i[index update destroy], param: :article_id
         get "editions/latest", to: "editions#latest"
         get "editions/:issued_on/candidates", to: "edition_candidates#index"
-        get "editions/:issued_on/topics/:topic_id/deep_dive", to: "deep_dives#show"
         resources :editions, only: %i[index show], param: :issued_on
         resources :edition_recompositions, only: %i[index create]
       end

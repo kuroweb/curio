@@ -6,6 +6,7 @@ class Article
       MAX_TERMS = 3
       # 指示した文字数を少し超えただけで捨てないよう、指示より長くする。
       MAX_LENGTHS = { point: 200, novelty: 200, term: 60, description: 120 }.freeze
+      URL = %r{[a-z]://|(?<![a-z0-9])www\.}i
 
       def initialize(output)
         raise invalid("出力の形が違います") unless output.is_a?(Hash) && output.values_at(:points, :terms).all?(Array)
@@ -44,7 +45,7 @@ class Article
         text = value.squish
         raise invalid("文章が長すぎます") if text.length > MAX_LENGTHS.fetch(name)
         raise invalid("文章に使えない文字があります") if Edition::Layout::BROKEN_TEXT.match?(text)
-        raise invalid("文章に URL があります") if DeepDive::Draft::URL.match?(text)
+        raise invalid("文章に URL があります") if URL.match?(text)
 
         text
       end

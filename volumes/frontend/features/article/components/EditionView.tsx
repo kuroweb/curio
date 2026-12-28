@@ -43,7 +43,7 @@ export function EditionView({ edition, onChange }: Props) {
     <>
       {front && (
         <Section title='一面' front>
-          <TopicItem topic={front} issuedOn={issuedOn} onChange={onChange} />
+          <TopicItem topic={front} onChange={onChange} />
         </Section>
       )}
       {mains.length > 0 && (
@@ -51,7 +51,7 @@ export function EditionView({ edition, onChange }: Props) {
           <ul className={classes.grid}>
             {mains.map((topic) => (
               <li key={topic.id}>
-                <TopicItem topic={topic} issuedOn={issuedOn} onChange={onChange} />
+                <TopicItem topic={topic} onChange={onChange} />
               </li>
             ))}
           </ul>
