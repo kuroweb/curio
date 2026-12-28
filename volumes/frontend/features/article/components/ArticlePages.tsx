@@ -26,11 +26,20 @@ interface Props {
   label: string
   layout: ArticleLayout
   byDay?: boolean
+  toolbar?: ReactNode
   fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<ArticleList>
   empty: ReactNode
 }
 
-export function ArticlePages({ name, label, layout, byDay = false, fetchPage, empty }: Props) {
+export function ArticlePages({
+  name,
+  label,
+  layout,
+  byDay = false,
+  toolbar,
+  fetchPage,
+  empty,
+}: Props) {
   const today = useToday()
   const fetchItems = useCallback(
     async (cursor: string | undefined, signal: AbortSignal) => {
@@ -71,6 +80,7 @@ export function ArticlePages({ name, label, layout, byDay = false, fetchPage, em
 
   return (
     <>
+      {toolbar}
       {byDay
         ? groupByDay(articles).map(({ day, articles }) => {
             const title = dayLabel(day, today)

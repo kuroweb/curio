@@ -50,6 +50,18 @@ RSpec.describe Article::DigestBatch::Composer do
     expect(article.reload.digest.summary).to eq("記事の要点")
   end
 
+  it "朝の紙面を組む前は、紙面の候補の記事に書くこと" do
+    travel_to(Time.utc(2026, 1, 1, 20, 20))
+    article = add_article
+    article.update!(published_at: 1.hour.ago, posted_at: 1.hour.ago)
+    stub_llm(digests(article))
+
+    described_class.call
+
+    expect(article.digest).to have_attributes(summary: "記事の要点", labeled_at: Time.current)
+    expect(Edition.count).to eq(0)
+  end
+
   it "トークンか、書く記事がなければ、LLM を呼ばないこと" do
     settle_edition
     stub_llm(llm_result({}))
@@ -87,21 +99,21 @@ RSpec.describe Article::DigestBatch::Composer do
     expect(article.digest).to have_attributes(summary: nil, finished_at: Time.current)
   end
 
-  it "失敗しても1日6回までにし、次の日にまた呼ぶこと" do
+  it "失敗しても1日8回までにし、次の日にまた呼ぶこと" do
     settle_edition
     2.times { add_article }
     stub_llm(llm_error(429, "rate_limit_error"))
 
-    4.times { described_class.call }
+    5.times { described_class.call }
     ArticleDigest.update_all(attempt_count: 0) # rubocop:disable Rails/SkipsModelValidations
     4.times { described_class.call }
-    expect(claude_call_count).to eq(6)
+    expect(claude_call_count).to eq(8)
     expect(calls.pluck(:error)).to all(include("429"))
 
     travel_to(morning + 1.day)
     settle_edition
     described_class.call
-    expect(claude_call_count).to eq(7)
+    expect(claude_call_count).to eq(9)
   end
 
   it "呼び出しの途中なら待ち、途中で止まったまま10分が過ぎたら呼ぶこと" do
