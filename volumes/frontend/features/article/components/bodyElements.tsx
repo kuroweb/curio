@@ -45,7 +45,8 @@ export function bodyElements(html: string): ReactNode {
     const tag = element.localName
     if (HEADINGS.includes(tag)) {
       const level = Math.min(HEADINGS.indexOf(tag) - topLevel + 2, 6)
-      return createElement(`h${level}`, { key }, ...children(element))
+      // 目次から移ったときに、フォーカスを受ける。
+      return createElement(`h${level}`, { key, tabIndex: -1 }, ...children(element))
     }
     if (PLAIN_TAGS.has(tag)) {
       return createElement(
