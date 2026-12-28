@@ -22,7 +22,8 @@ class Article
       MIN_MAIN_RATIO = 0.25
       MIN_LINKS = 3
       MIN_LINK_RATIO = 0.7
-      SUPPORT_URL = /\b(?:donate|donation|subscribe|membership)\b/i
+      # 記事の URL の「membership-price」のような語には当てず、案内のページの名前だけに当てる。
+      SUPPORT_URL = %r{[/=](?:donate|donation|subscribe|membership)/?(?:[?&#]|\z)}i
       MAX_SUPPORT_LENGTH = 400
 
       def self.remove(...)

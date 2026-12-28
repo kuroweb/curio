@@ -78,6 +78,7 @@ RSpec.describe Article::Crawling::SideParts do
 
     expect(remaining(request)).to eq("")
     expect(remaining('<p>寄付は<a href="https://example.org/donate">こちら</a>の団体が受け付ける。</p>')).to include("団体")
+    expect(remaining('<p>前に<a href="/netflix-membership-price">書いた</a>。</p>')).to include("書いた")
   end
 
   it "文章の多くが入った要素は、名前や状態によらず残すこと" do
