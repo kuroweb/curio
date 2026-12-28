@@ -11,6 +11,7 @@ import { wasOpenedFromPage } from '@/lib/returnPosition'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchArticle } from '../api/articles'
+import { useTranslation } from '../hooks/useTranslation'
 import { ARTICLE_PATH, articlePath } from '../lib/path'
 
 import { ArticleContents } from './ArticleContents'
@@ -31,6 +32,8 @@ export function ArticleDetailPanel({ id }: { id: string }) {
     [id],
   )
   const { data, error, refresh, update } = usePolledData(load, REFRESH_INTERVAL_MS, `article-${id}`)
+  // 記事のあとに読み込むと、訳のある記事でも、先に原文が出てから日本語に替わる。
+  const translation = useTranslation(Number(id))
   if (data?.article === null) notFound()
 
   const changeArticle: ChangeArticle = (_, change) =>
@@ -61,7 +64,13 @@ export function ArticleDetailPanel({ id }: { id: string }) {
         <ErrorAlert message={`記事を読み込めません: ${error}`} onRetry={refresh} />
       )}
       {data === null && error === null && <ArticleDetailSkeleton />}
-      {data?.article && <ArticleDetailView article={data.article} onChange={changeArticle} />}
+      {data?.article && (
+        <ArticleDetailView
+          article={data.article}
+          translation={translation}
+          onChange={changeArticle}
+        />
+      )}
     </Box>
   )
 }

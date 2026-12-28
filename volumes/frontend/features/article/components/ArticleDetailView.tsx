@@ -22,14 +22,16 @@ import { Summary } from './Summary'
 import { TranslatableBody } from './TranslatableBody'
 
 import type { ArticleDetail } from '../api/types'
+import type { Translation } from '../hooks/useTranslation'
 import type { ChangeArticle } from '../lib/change'
 
 interface Props {
   article: ArticleDetail
+  translation: Translation
   onChange: ChangeArticle
 }
 
-export function ArticleDetailView({ article, onChange }: Props) {
+export function ArticleDetailView({ article, translation, onChange }: Props) {
   const { errors, open, toggleRead, toggleSaved } = useArticleActions(article, onChange)
   const { url, excerpt, body, bodyTruncated } = article
   const title = articleTitle(article)
@@ -67,7 +69,7 @@ export function ArticleDetailView({ article, onChange }: Props) {
         </div>
       )}
       {body !== null && (
-        <TranslatableBody articleId={article.id} html={body}>
+        <TranslatableBody translation={translation} html={body}>
           <DetailedDigest articleId={article.id} />
         </TranslatableBody>
       )}

@@ -107,6 +107,16 @@ describe('ArticleDetailPanel', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Section' })).toBeInTheDocument()
   })
 
+  it('記事を待たずに、日本語訳の状況も読み込むこと', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() => new Promise(() => {}))
+    vi.stubGlobal('fetch', fetchMock)
+    renderWithRouter()
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain(TRANSLATION_PATH),
+    )
+  })
+
   it('開くと既読を1回だけ記録し、未読に戻せること', async () => {
     const fetchMock = renderPanel()
 
@@ -132,7 +142,7 @@ describe('ArticleDetailPanel', () => {
     expect(await screen.findByRole('blockquote')).toHaveTextContent('冒頭の文章')
     expect(screen.getByText('この記事の本文は取得できていません')).toBeInTheDocument()
     expect(fetchMock.mock.calls.map(([path]) => path)).not.toContain(DETAILED_DIGEST_PATH)
-    expect(fetchMock.mock.calls.map(([path]) => path)).not.toContain(TRANSLATION_PATH)
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
   it('途中で切れた本文では、続きが元の記事にあることを表示すること', async () => {
