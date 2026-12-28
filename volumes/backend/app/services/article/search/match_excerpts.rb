@@ -19,9 +19,7 @@ class Article
 
         hidden_words = @articles.index_with { |article| hidden_word(article) }.compact
         bodies = ArticleContent.where(article: hidden_words.keys).pluck(:article_id, :body).to_h
-        hidden_words.to_h do |article, word|
-          [article.id, cut(bodies[article.id], word) || cut(article.preview&.excerpt, word)]
-        end
+        hidden_words.to_h { |article, word| [article.id, excerpt(article, bodies[article.id], word)] }
       end
 
       private
@@ -31,6 +29,10 @@ class Article
         shown = [article.title, digest&.title, digest&.summary || article.preview&.excerpt].compact.join("\n")
         normalized = SearchText::Normalizer.call(shown)
         @words.find { |word| normalized.exclude?(word) }
+      end
+
+      def excerpt(article, body, word)
+        cut(body, word) || cut(article.preview&.excerpt, word)
       end
 
       def cut(text, word)
