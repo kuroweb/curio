@@ -474,6 +474,7 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
+| social_counts | [ [Article.ArticleSocialCount](#articlearticlesocialcount-schema) ] | 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事 | Yes |
 
 #### Article.ArticleDetail Schema
 
@@ -494,6 +495,7 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
+| social_counts | [ [Article.ArticleSocialCount](#articlearticlesocialcount-schema) ] | 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事 | Yes |
 | body | string or null | 記事を読む画面に出す本文。取得した応答の本文と記事のページの本文のうち、文字が多いほう。許可したタグと属性だけで組み立てた HTML で、リンクと画像の URL は http か https だけ。タグを除いて20,000文字まで。null は、本文を取れていないか、短くて要約と見分けられないか、HTML を残す前に取得した | Yes |
 | body_truncated | boolean | 本文が長く、20,000文字で切ったか | Yes |
 
@@ -553,6 +555,23 @@ queued は順番待ち、running は書いている途中、succeeded は書き�
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | Article.ArticleReadingAidStatus | string, <br>**Available values:** "queued", "running", "succeeded", "failed" | queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった |  |
+
+#### Article.ArticleSocialCount Schema
+
+記事に相手のサービスで付いた、いいねやブックマークの数
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| kind | [Article.ArticleSocialCountKind](#articlearticlesocialcountkind-schema) | どのサービスの、何の数か | Yes |
+| count | integer | 最後に受け取った数。見つけてから7日を過ぎた記事などでは、いまの数と違うことがある | Yes |
+
+#### Article.ArticleSocialCountKind Schema
+
+zenn_like は Zenn のいいね、qiita_like は Qiita のいいね、hatena_bookmark は、はてなブックマークの数、hacker_news_point は Hacker News のポイント
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Article.ArticleSocialCountKind | string, <br>**Available values:** "zenn_like", "qiita_like", "hatena_bookmark", "hacker_news_point" | zenn_like は Zenn のいいね、qiita_like は Qiita のいいね、hatena_bookmark は、はてなブックマークの数、hacker_news_point は Hacker News のポイント |  |
 
 #### Article.ArticleSource Schema
 
@@ -726,6 +745,7 @@ front は一面、main は主な話題、brief はその他の話題
 | read | boolean | 最後の反応が opened か read か。反応がなければ false | Yes |
 | saved | boolean | 「あとで読む」に取っておいているか。既読とは関係しない | Yes |
 | sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | この記事を載せた情報源。先に載せた順 | Yes |
+| social_counts | [ [Article.ArticleSocialCount](#articlearticlesocialcount-schema) ] | 種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事 | Yes |
 | match_excerpt | string or null | query の言葉のうち、題名、訳した題名、要点（要点がなければ冒頭の文章）のどれにもない最初の1つの前後を、取得した応答にあった本文から抜き出した100文字までのテキスト。本文になければ、冒頭の文章から抜き出す。続きがある側に「…」を付ける。null は、query がないか、すべての言葉が題名か要点か冒頭の文章にある | Yes |
 
 #### Article.LatestEdition Schema

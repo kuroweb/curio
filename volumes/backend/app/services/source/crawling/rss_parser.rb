@@ -27,7 +27,12 @@ class Source
         normalized_url = normalize_url(url)
         identifier = identifier(entry.entry_id.presence, normalized_url, title, body)
         Item.new(identifier:, url:, normalized_url:, title:, body:, body_html: body_html(html, body, url),
-                 image_url: image_url(entry), published_at: published_at(entry))
+                 **metadata(entry))
+      end
+
+      def metadata(entry)
+        { image_url: image_url(entry), published_at: published_at(entry),
+          social_counts: social_counts("hatena_bookmark", entry.hatena_bookmark_count) }
       end
 
       # 短いものは要約のことが多く、本文と見分けられない。

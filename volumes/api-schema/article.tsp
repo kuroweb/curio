@@ -49,6 +49,24 @@ model Field {
   name: string;
 }
 
+@doc("zenn_like は Zenn のいいね、qiita_like は Qiita のいいね、hatena_bookmark は、はてなブックマークの数、hacker_news_point は Hacker News のポイント")
+enum ArticleSocialCountKind {
+  zenn_like,
+  qiita_like,
+  hatena_bookmark,
+  hacker_news_point,
+}
+
+@doc("記事に相手のサービスで付いた、いいねやブックマークの数")
+@extension("additionalProperties", false)
+model ArticleSocialCount {
+  @doc("どのサービスの、何の数か")
+  kind: ArticleSocialCountKind;
+
+  @doc("最後に受け取った数。見つけてから7日を過ぎた記事などでは、いまの数と違うことがある")
+  count: int32;
+}
+
 @doc("記事の絞り込みに使う分野")
 @extension("additionalProperties", false)
 model FieldList {
@@ -97,6 +115,9 @@ model Article {
 
   @doc("この記事を載せた情報源。先に載せた順")
   sources: ArticleSource[];
+
+  @doc("種類ごとに1つまでの、いいねやブックマークの数。enum の値の順。空は、まだ受け取っていないか、数のない記事")
+  social_counts: ArticleSocialCount[];
 }
 
 @doc("本文つきの記事")

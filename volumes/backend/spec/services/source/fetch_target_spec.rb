@@ -8,7 +8,8 @@ RSpec.describe Source::FetchTarget do
 
     expect(target).to include(search_query: "ruby C++", min_points: 50)
     expect(target[:url]).to start_with("https://hn.algolia.com/api/v1/search_by_date?")
-    expect(query_of(target)).to include("query" => "ruby C++", "tags" => "story", "numericFilters" => "points>=50")
+    expect(query_of(target)).to include("query" => "ruby C++", "tags" => "story", "numericFilters" => "points>=50",
+                                        "attributesToRetrieve" => "title,url,story_text,created_at_i,points")
   end
 
   it "検索語を、題名の代わりにリンク先の URL から探せること" do

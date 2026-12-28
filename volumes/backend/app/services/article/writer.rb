@@ -42,6 +42,7 @@ class Article
       published_at = article.entries.minimum(:published_at) || article.published_at
       article.update!(title: item.title, published_at:)
       Preview::Writer.call(article, body: item.body, image_url: item.image_url)
+      SocialCount::Writer.call(article, item.social_counts, counted_at: @seen_at)
       save_content(article, item) if item.body
       SearchText::Writer.call(article)
     end

@@ -22,8 +22,12 @@ class Source
         url = linked_url || "#{ITEM_URL}#{hit['objectID']}"
         # リンクに添えた文は投稿者の紹介で、リンク先の記事の本文ではない。
         Item.new(identifier: "guid:#{hit['objectID']}", url:, normalized_url: normalize_url(url), title:,
-                 **(linked_url ? { body: nil } : story_bodies(hit)), image_url: nil,
-                 published_at: Time.zone.at(hit["created_at_i"]))
+                 **(linked_url ? { body: nil } : story_bodies(hit)), image_url: nil, **metadata(hit))
+      end
+
+      def metadata(hit)
+        { published_at: Time.zone.at(hit["created_at_i"]),
+          social_counts: social_counts("hacker_news_point", hit["points"]) }
       end
 
       # 最初の段落には <p> が付かない。

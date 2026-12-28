@@ -20,6 +20,7 @@ export function article(id: number, attributes: Partial<Article> = {}): Article 
     read: false,
     saved: false,
     sources: [{ id: 1, name: 'Ruby' }],
+    social_counts: [],
     ...attributes,
   }
 }

@@ -13,7 +13,8 @@ RSpec.describe "/api/v1/article/articles", type: :request do
       [include("id" => article.id, "title" => "題名", "url" => "https://example.com/#{article.id}", "published_at" => nil,
                "excerpt" => "冒頭", "digest" => nil, "thumbnail_url" => nil,
                "kind" => nil, "fields" => [], "match_excerpt" => nil,
-               "read" => true, "saved" => false, "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
+               "read" => true, "saved" => false, "social_counts" => [],
+               "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
     )
   end
 
@@ -27,6 +28,19 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     assert_schema_conform(200)
     expect(response.parsed_body["articles"].pluck("digest"))
       .to eq([nil, { "title" => "訳した題名", "summary" => "要点" }])
+  end
+
+  it "GET は、受け取った数だけを、決まった順で返すこと" do
+    article = create_article(source)
+    { hacker_news_point: 300, hatena_bookmark: 0, zenn_like: nil }.each do |kind, count|
+      article.social_counts.create!(kind:, count:)
+    end
+
+    get "/api/v1/article/articles"
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["articles"].sole["social_counts"])
+      .to eq([{ "kind" => "hatena_bookmark", "count" => 0 }, { "kind" => "hacker_news_point", "count" => 300 }])
   end
 
   it "GET は、query の言葉を含む記事に絞ること" do

@@ -34,6 +34,12 @@ RSpec.describe Source::Crawling::HackerNewsParser do
       .to eq("https://news.ycombinator.com/item?id=1")
   end
 
+  it "ポイントを読み取り、数でなければ、ないものとすること" do
+    hits = [300, nil, "x"].map.with_index(1) { |points, number| hacker_news_hit(number, points:) }
+
+    expect(parse(hacker_news(*hits)).map(&:social_counts)).to eq([{ "hacker_news_point" => 300 }, {}, {}])
+  end
+
   it "題名のない投稿は除き、0件も読み取れること" do
     expect(parse(hacker_news(hacker_news_hit(1, title: nil)))).to eq([])
     expect(parse(hacker_news)).to eq([])

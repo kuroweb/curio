@@ -178,7 +178,13 @@ describe('ArticleDetailPanel', () => {
     if (open !== null) {
       const { unmount } = render(
         <ArticleLink
-          article={{ ...article(1), publishedAt: null, postedAt: '', thumbnailUrl: null }}
+          article={{
+            ...article(1),
+            publishedAt: null,
+            postedAt: '',
+            thumbnailUrl: null,
+            socialCounts: [],
+          }}
           onChange={() => {}}
         >
           記事を開く
@@ -203,6 +209,7 @@ describe('ArticleDetailPanel', () => {
       publishedAt: null,
       postedAt: '2026-01-02T00:00:00.000Z',
       thumbnailUrl: null,
+      socialCounts: [],
       ...attributes,
     } as EditionArticle
   }

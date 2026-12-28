@@ -10,6 +10,7 @@ RSpec.describe Source::Remover do
     ArticleDigest.create!(article:)
     article.reading_aids.create!(kind: "translation", source_digest: "a")
     article.images.create!(url: "https://example.com/a.png")
+    article.social_counts.create!(kind: "hatena_bookmark", count: 1)
     article.article_fields.create!(field: Field.create!(name: "料理", normalized_name: "料理"), position: 1)
     Article::SearchText::Writer.call(article)
     Feedback::Reaction::Writer.call(article_id: article.id, kind: "opened")
@@ -21,8 +22,8 @@ RSpec.describe Source::Remover do
     described_class.call(source)
 
     expect([Source, Entry, Article, ArticleContent, ArticlePreview, ArticleThumbnail,
-            ArticleSearchText, ArticleDigest, ArticleField, ArticleReadingAid, ArticleImage, Reaction,
-            EditionArticle, FetchResult, FetchHistory].map(&:count))
+            ArticleSearchText, ArticleDigest, ArticleField, ArticleReadingAid, ArticleImage, ArticleSocialCount,
+            Reaction, EditionArticle, FetchResult, FetchHistory].map(&:count))
       .to all(eq(0))
   end
 
