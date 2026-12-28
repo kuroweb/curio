@@ -27,24 +27,21 @@ export function TopicItem({ topic, onChange }: Props) {
   const { errors, toggleRead, toggleSaved } = useArticleActions(article, onChange)
   const { section, headline, summary, reason } = topic
   const { read } = article
-  const brief = section === 'brief'
 
   return (
     <article tabIndex={-1} data-reading-item>
       <div className={`${classes.body} ${classes[section]}`} data-read={read || undefined}>
         <div className={classes.heading}>
-          {!brief && <ArticleLabels article={article} />}
+          <ArticleLabels article={article} />
           <Title order={3} className={classes.headline}>
             <ArticleLink article={article} stretched onChange={onChange}>
               {headline}
             </ArticleLink>
           </Title>
         </div>
-        {!brief && (
-          <div className={classes.eyecatch}>
-            <ArticleEyecatch article={article} faded={read} imageOnly={section === 'front'} />
-          </div>
-        )}
+        <div className={classes.eyecatch}>
+          <ArticleEyecatch article={article} faded={read} imageOnly={section === 'front'} />
+        </div>
         <div className={classes.text}>
           {summary !== null && <Summary lead={section === 'front'}>{summary}</Summary>}
           {reason !== null && <Reason>{reason}</Reason>}
@@ -54,7 +51,7 @@ export function TopicItem({ topic, onChange }: Props) {
           <ArticleFooter
             title={headline}
             article={article}
-            labeled={brief}
+            labeled={false}
             onToggleRead={toggleRead}
             onToggleSaved={toggleSaved}
           />

@@ -21,8 +21,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500089) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "page_body", comment: "記事のページから抜き出した本文。長いページでは途中まで。NULL は、読んでいないか、本文が見つかっていない"
-    t.text "readable_body", comment: "取得した応答にあった本文を、見出し、箇条書き、コード、表、画像の形を残し、Markdown の印を付けて1行に1つずつ書いたもの。20,000文字まで。NULL は、応答になかったか、要約とみなした"
-    t.text "page_readable_body", comment: "記事のページの本文を、readable_body と同じ書式で書いたもの。20,000文字まで。NULL は、読んでいないか、本文が見つかっていないか、形を残さずに取り出した"
     t.text "body_html", comment: "取得した応答にあった本文を、許可したタグと属性だけで組み立て直した HTML。文字の数で20,000文字まで。NULL は、応答になかったか、要約とみなした"
     t.text "page_body_html", comment: "記事のページの本文を、body_html と同じ形で書いたもの。続きのページの分も含む。文字の数で20,000文字まで。NULL は、読んでいないか、本文が見つかっていない"
     t.index ["article_id"], name: "index_article_contents_on_article_id", unique: true
