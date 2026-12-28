@@ -9,6 +9,7 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LoadMore } from '@/components/ui/LoadMore'
 import { useCursorPages } from '@/lib/useCursorPages'
 
+import { useToday } from '../hooks/useToday'
 import { withChange, withLatestChange } from '../lib/change'
 import { dayLabel, groupByDay } from '../lib/day'
 import { articleElementId } from '../lib/elementId'
@@ -30,6 +31,7 @@ interface Props {
 }
 
 export function ArticlePages({ name, label, layout, byDay = false, fetchPage, empty }: Props) {
+  const today = useToday()
   const fetchItems = useCallback(
     async (cursor: string | undefined, signal: AbortSignal) => {
       const { articles, nextCursor } = await fetchPage(cursor, signal)
@@ -70,14 +72,17 @@ export function ArticlePages({ name, label, layout, byDay = false, fetchPage, em
   return (
     <>
       {byDay
-        ? groupByDay(articles).map(({ day, articles }) => (
-            <section key={day} aria-label={dayLabel(day)} className={classes.day}>
-              <Title order={2} className={classes.dayTitle}>
-                {dayLabel(day)}
-              </Title>
-              {list(`${dayLabel(day)}の${label}`, articles)}
-            </section>
-          ))
+        ? groupByDay(articles).map(({ day, articles }) => {
+            const title = dayLabel(day, today)
+            return (
+              <section key={day} aria-label={title} className={classes.day}>
+                <Title order={2} className={classes.dayTitle}>
+                  {title}
+                </Title>
+                {list(`${title}の${label}`, articles)}
+              </section>
+            )
+          })
         : list(label, articles)}
       <LoadMore hasMore={hasMore} loading={loading} error={error} onLoad={loadMore} />
     </>

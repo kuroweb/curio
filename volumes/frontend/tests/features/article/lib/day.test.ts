@@ -1,15 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { dayLabel, groupByDay, hasTime } from '@/features/article/lib/day'
 import { formatDay } from '@/lib/format'
 
 describe('groupByDay', () => {
-  it('並びを保ったまま、日ごとに分けること', () => {
+  it('並びを保ったまま、日本時間の日ごとに分けること', () => {
     const articles = [
-      new Date(2026, 0, 2, 0, 0, 1),
-      new Date(2026, 0, 1, 23, 59),
-      new Date(2026, 0, 1, 8),
-    ].map((date) => ({ postedAt: date.toISOString() })) as Parameters<typeof groupByDay>[0]
+      '2026-01-01T15:00:00.000Z',
+      '2026-01-01T14:59:59.000Z',
+      '2025-12-31T15:00:00.000Z',
+    ].map((postedAt) => ({ postedAt })) as Parameters<typeof groupByDay>[0]
 
     expect(groupByDay(articles)).toEqual([
       { day: '2026-01-02', articles: [articles[0]] },
@@ -19,19 +19,12 @@ describe('groupByDay', () => {
 })
 
 describe('dayLabel', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ now: new Date(2026, 0, 1, 12) })
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it.each([
     ['2026-01-01', '今日 '],
     ['2025-12-31', '昨日 '],
     ['2025-12-30', ''],
   ])('%s の日付の前に「%s」を付けること', (day, prefix) => {
-    expect(dayLabel(day)).toBe(`${prefix}${formatDay(day)}`)
+    expect(dayLabel(day, '2026-01-01')).toBe(`${prefix}${formatDay(day)}`)
   })
 })
 
