@@ -161,6 +161,19 @@ RSpec.describe Source::Crawling::Syncer do
       expect(sync).to have_attributes(new_item_count: 1, all_items_new: false)
       expect(Article.pluck(:title)).to contain_exactly("記事1", "記事9")
     end
+
+    it "取得している間に除外を外しても、応答が変わっていなければ、その次の取得で取り込むこと" do
+      response = { body: rss(excluded_item, rss_item(1)), headers: { "ETag" => '"v1"' } }
+      restore = lambda do |_request|
+        ExcludedSite.find_each { |excluded_site| ExcludedSite::Remover.call(excluded_site) }
+        response
+      end
+      stub_request(:get, url).to_return(response, restore, response)
+
+      expect(Array.new(2) { sync.slice(:new_item_count, :etag, :content_digest).values }.last).to eq([0, nil, nil])
+      expect(sync.new_item_count).to eq(1)
+      expect(Article.pluck(:title)).to contain_exactly("記事1", "記事9")
+    end
   end
 
   it "失敗が続くと次回時刻を延ばし、成功したら元に戻すこと" do

@@ -57,7 +57,9 @@ class Source
       def succeed(document, items)
         counts = items ? save_items(items) : unchanged_counts
         empty_count = next_empty_count(counts[:item_count])
-        @source.assign_attributes(**counts, **validators(document), empty_count:)
+        # 取得している間に除外が外されたら、消された値を書き戻さず、次の取得で読み直す。
+        validators = items || @source.content_digest ? validators(document) : {}
+        @source.assign_attributes(**counts, **validators, empty_count:)
         return fail_source("記事が0件の状態が#{empty_count}回続いています", **counts) if empty_count >= EMPTY_LIMIT
 
         @source.assign_attributes(last_succeeded_at: Time.current, failure_count: 0, last_error: nil)
