@@ -15,16 +15,21 @@ class Article
         return @html if @html.nil? || sizes.empty?
 
         fragment = Nokogiri::HTML5.fragment(@html)
-        fragment.css("img:not([width])").each do |image|
-          image["width"], image["height"] = sizes[image["src"]] if sizes.key?(image["src"])
-        end
+        fragment.css("img:not([width])").each { |image| apply(image, sizes[image["src"]]) if sizes.key?(image["src"]) }
         fragment.to_html
       end
 
       private
 
+      # 小さい画像は、画面で読み込んだあとに消えて、下の本文が動くので、先に除く。
+      def apply(image, size)
+        return image.ancestors("figure").first&.remove if size.max < Crawling::BodyImages::MIN_SIZE
+
+        image["width"], image["height"] = size.map(&:to_s)
+      end
+
       def sizes
-        @sizes ||= @article.images.measured.pluck(:url, :width, :height).to_h { |url, *size| [url, size.map(&:to_s)] }
+        @sizes ||= @article.images.measured.pluck(:url, :width, :height).to_h { |url, *size| [url, size] }
       end
     end
   end

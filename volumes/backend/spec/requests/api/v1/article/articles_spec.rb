@@ -104,6 +104,22 @@ RSpec.describe "/api/v1/article/articles", type: :request do
       expect(content.reload.page_body_html).to eq(html)
     end
 
+    it "調べた画像が小さければ、説明ごと除くこと" do
+      article = create_article(source)
+      figures = %w[icon banner].map do |name|
+        %(<figure><img src="https://example.com/#{name}.png" alt=""><figcaption>#{name}</figcaption></figure>)
+      end
+      ArticleContent.create!(article:, page_body_html: "<p>文</p>#{figures.join}")
+      article.images.create!(url: "https://example.com/icon.png", width: 149, height: 149)
+      article.images.create!(url: "https://example.com/banner.png", width: 150, height: 20)
+
+      get "/api/v1/article/articles/#{article.id}"
+
+      expect(response.parsed_body["body"])
+        .to eq('<p>文</p><figure><img src="https://example.com/banner.png" alt="" width="150" height="20">' \
+               "<figcaption>banner</figcaption></figure>")
+    end
+
     it "本文を取れていなければ、本文に null を返すこと" do
       get "/api/v1/article/articles/#{create_article(source).id}"
 
