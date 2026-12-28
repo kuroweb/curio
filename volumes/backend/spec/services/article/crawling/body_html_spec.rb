@@ -52,6 +52,17 @@ RSpec.describe Article::Crawling::BodyHtml do
     expect(convert("<table><tr><td><pre>code</pre></td></tr></table>")).to eq("<pre><code>code</code></pre>")
   end
 
+  it "画像の大きさは、属性か style に、幅と高さが数で書いてあるときだけ残すこと" do
+    { 'width="608" height="197.27"' => ' width="608" height="197"',
+      'style="width:480px;height:320px;"' => ' width="480" height="320"',
+      'width="360" style="max-width: 100%; height: 120px"' => "", 'width="700" height="auto"' => "",
+      'width="100%" height="100%"' => "", 'width="0" height="300"' => "",
+      'style="width:1px;height:2px\" onload=\"alert(1)"' => "" }.each do |attributes, size|
+      expect(convert("<img src='/a.png' #{attributes}>"))
+        .to eq(%(<figure><img src="https://example.com/a.png" alt=""#{size}></figure>))
+    end
+  end
+
   it "画像を1枚ずつ figure に入れ、説明を最後の画像に付けること" do
     html = '<figure><img src="a.png" width="800" height="600" alt="図"><img data-src="b.png" src="x.gif">' \
            '<figcaption>説明 <a href="/c">出典</a></figcaption></figure><p>前<img src="c.png">後</p><img src="a.png">'
