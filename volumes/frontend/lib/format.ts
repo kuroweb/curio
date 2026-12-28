@@ -1,15 +1,32 @@
 export function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(value).toLocaleString('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
 }
 
 export function formatDate(value: string): string {
   const date = new Date(value)
-  const sameYear = date.getFullYear() === new Date().getFullYear()
+  const sameYear = dayInJapan(date).slice(0, 4) === todayInJapan().slice(0, 4)
   return date.toLocaleDateString('ja-JP', {
+    timeZone: 'Asia/Tokyo',
     ...(!sameYear && { year: 'numeric' }),
     month: 'long',
     day: 'numeric',
   })
+}
+
+export function formatTime(value: string): string {
+  return new Date(value).toLocaleTimeString('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+export function dayInJapan(date: Date): string {
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
 }
 
 export function isDate(date: string): boolean {
@@ -17,7 +34,7 @@ export function isDate(date: string): boolean {
 }
 
 export function todayInJapan(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
+  return dayInJapan(new Date())
 }
 
 export function formatDay(date: string): string {
