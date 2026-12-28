@@ -46,21 +46,6 @@ RSpec.describe Article::Crawling::Enqueuer do
     expect(preview.reload).to have_attributes(attempt_count: 2, next_fetch_at: nil)
   end
 
-  it "読み直しは新しい記事のあとに1回だけ入れること" do
-    reread = create_preview(reread_requested: true, page_read_at: now, excerpt: "冒頭")
-    unread = create_preview(posted_at: now - 1.hour)
-
-    described_class.call
-    expect(enqueued_ids).to eq([unread.id])
-
-    [1.minute, 3.hours].each do |elapsed|
-      travel_to(now + elapsed)
-      unread.update!(next_fetch_at: nil)
-      described_class.call
-    end
-    expect(enqueued_ids).to eq([unread.id, reread.id])
-  end
-
   it "7日より古い記事と、休止中の情報源の記事は、取りに行かないこと" do
     create_preview(posted_at: now - 8.days, image_url: "https://example.com/a.png")
     create_preview(source: create_source(url: "https://example.org", enabled: false))

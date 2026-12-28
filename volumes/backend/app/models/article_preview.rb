@@ -2,6 +2,9 @@ class ArticlePreview < ApplicationRecord
   # RSS の本文がこれより短ければ、LLM に渡す材料には足りない。
   MIN_BODY_LENGTH = 1000
 
+  # 列を消す migration は、worker の入れ替わりより先に走るので、先に使うのをやめる。
+  self.ignored_columns += ["reread_requested"]
+
   belongs_to :article
 
   scope :due, lambda {
@@ -28,18 +31,16 @@ class ArticlePreview < ApplicationRecord
   end
 
   def page_needed?
-    unread = reread_requested? ? next_page_url.nil? : page_read_at.nil? && insufficient?
-    unread && page_readable?
+    page_read_at.nil? && insufficient? && page_readable?
   end
 
   def next_page_needed?
     next_page_url.present? && page_readable?
   end
 
-  # ページを1つ読み終えたあとの予定。読み直しでは、画像を取り直さない。
+  # ページを1つ読み終えたあとの予定。
   def plan_next_fetch
-    url = reread_requested? ? next_page_url : target_url
-    assign_attributes(next_fetch_at: url && Time.current, reread_requested: reread_requested? && url.present?)
+    assign_attributes(next_fetch_at: target_url && Time.current)
   end
 
   private

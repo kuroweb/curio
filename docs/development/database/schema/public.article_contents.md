@@ -14,8 +14,6 @@
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 | page_body | text |  | true |  | 記事のページから抜き出した本文。長いページでは途中まで。NULL は、読んでいないか、本文が見つかっていない |
-| readable_body | text |  | true |  | 取得した応答にあった本文を、見出し、箇条書き、コード、表、画像の形を残し、Markdown の印を付けて1行に1つずつ書いたもの。20,000文字まで。NULL は、応答になかったか、要約とみなした |
-| page_readable_body | text |  | true |  | 記事のページの本文を、readable_body と同じ書式で書いたもの。20,000文字まで。NULL は、読んでいないか、本文が見つかっていないか、形を残さずに取り出した |
 | body_html | text |  | true |  | 取得した応答にあった本文を、許可したタグと属性だけで組み立て直した HTML。文字の数で20,000文字まで。NULL は、応答になかったか、要約とみなした |
 | page_body_html | text |  | true |  | 記事のページの本文を、body_html と同じ形で書いたもの。続きのページの分も含む。文字の数で20,000文字まで。NULL は、読んでいないか、本文が見つかっていない |
 
