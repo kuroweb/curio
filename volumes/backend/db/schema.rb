@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_500090) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_500091) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -210,9 +210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500090) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点"
-    t.bigint "edition_topic_id", comment: "深掘りしようとした話題。NULL は深掘りではないか、紙面の組み直しで話題が消えた"
     t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
-    t.index ["edition_topic_id"], name: "index_llm_calls_on_edition_topic_id", unique: true
     t.check_constraint "purpose::text <> 'edition'::text OR edition_id IS NOT NULL", name: "llm_calls_edition_id_required_for_edition"
   end
 
