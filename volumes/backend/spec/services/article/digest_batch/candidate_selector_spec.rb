@@ -1,4 +1,6 @@
 RSpec.describe Article::DigestBatch::CandidateSelector do
+  before { travel_to(Time.utc(2026, 1, 1, 21, 30)) }
+
   def add_article(body: "本文", **attributes)
     create_article(create_source(url: "https://example.com/#{SecureRandom.hex}"), **attributes).tap do |article|
       ArticleContent.create!(article:, body:) if body
@@ -62,6 +64,30 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
                            next_fetch_at: 1.hour.from_now, attempt_count: 1)
 
     expect(described_class.call).to eq([image_only])
+  end
+
+  it "朝の紙面を組む前は、公開から7日を過ぎたトレンドの記事も含めて、紙面の候補の記事だけを選ぶこと" do
+    travel_to(Time.utc(2026, 1, 1, 20, 20))
+    candidate = add_article(published_at: 1.hour.ago)
+    add_article(published_at: 2.days.ago)
+    ArticleDigest.create!(article: add_article(published_at: 2.days.ago), finished_at: Time.current)
+    trending = add_article(published_at: 8.days.ago)
+    trending_source = trending.entries.sole.source
+    trending_source.update!(trending: true)
+    create_article(trending_source, published_at: 9.days.ago).entries.sole.update!(first_seen_at: 2.days.ago)
+
+    expect(described_class.call).to eq([candidate, trending])
+  end
+
+  it "その日の紙面の話題の記事を、渡した回数が多くても先に選ぶこと" do
+    other, dropped, placed = [1, 2, 3].map { |hours| add_article(published_at: hours.hours.ago) }
+    edition = Edition.create!(issued_on: Edition.today, status: :published)
+    topic = edition.topics.create!(section: "brief", position: 1, headline: "話題")
+    edition.edition_articles.create!(article: placed, edition_topic: topic, position: 1)
+    edition.edition_articles.create!(article: dropped)
+    ArticleDigest.create!(article: placed, attempt_count: 2)
+
+    expect(described_class.call).to eq([placed, other, dropped])
   end
 
   it "30件までにすること" do

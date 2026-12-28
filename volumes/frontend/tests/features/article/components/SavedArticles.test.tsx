@@ -32,6 +32,7 @@ describe('SavedArticles', () => {
     await userEvent.click(await screen.findByRole('button', { name: '続きを読み込む' }))
 
     expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: '記事の見せ方' })).toBeInTheDocument()
     expect(urls).toEqual([
       '/api/v1/article/saved_articles',
       '/api/v1/article/saved_articles?cursor=a_1',
@@ -52,16 +53,18 @@ describe('SavedArticles', () => {
     ).toBeInTheDocument()
   })
 
-  it('1件もなければ、すべての記事へ案内すること', async () => {
+  it('1件もなければ、入れ方を示してすべての記事へ案内し、見せ方の切り替えを出さないこと', async () => {
     stubApi()
 
     render(<SavedArticles />)
 
-    expect(await screen.findByText('「あとで読む」に入れた記事はありません')).toBeInTheDocument()
+    expect(await screen.findByText('あとで読む記事はありません')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'すべての記事を見る' })).toHaveAttribute(
       'href',
       '/article',
     )
+    expect(screen.getByText('記事のしおりの印を押すと、ここに並びます')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: '記事の見せ方' })).not.toBeInTheDocument()
   })
 
   it('読み込めなければ、そのことを表示すること', async () => {

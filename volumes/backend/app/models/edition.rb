@@ -21,9 +21,13 @@ class Edition < ApplicationRecord
     issued_on.in_time_zone(TIME_ZONE).change(hour: OPENING_HOUR)
   end
 
+  def self.opened?
+    Time.current >= opening_time(today)
+  end
+
   # 今日の紙面を、これから組むか、組んでいる途中か。
   def self.awaited?
-    Time.current >= opening_time(today) && !find_by(issued_on: today)&.settled?
+    opened? && !find_by(issued_on: today)&.settled?
   end
 
   def previous_issued_on
