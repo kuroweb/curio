@@ -12,7 +12,8 @@ interface Position {
 
 const snapshots = new Map<string, unknown>()
 const shownNames = new Set<string>()
-const openedPaths = new Set<string>()
+// 開いた画面のパスと、開いた元の画面のパス。
+const origins = new Map<string, string>()
 
 function readPosition(): Position | null {
   if (typeof window === 'undefined') return null
@@ -40,12 +41,18 @@ export function useSnapshot(name: string | undefined, value: unknown) {
 }
 
 export function recordOpenedPath(path: string) {
-  openedPaths.add(path)
+  const from = window.location.pathname
+  // 記事から記事へ続けて進んでも、最初の画面を元の画面とする。
+  origins.set(path, origins.get(from) ?? from)
+}
+
+export function findOrigin(path: string): string | undefined {
+  return origins.get(path)
 }
 
 // 同じタブの別の画面から開いたか。直接開いたときと再読み込みしたときは、戻る画面がないとみなす。
 export function wasOpenedFromPage(path: string): boolean {
-  return openedPaths.has(path)
+  return origins.has(path)
 }
 
 function savePosition(event: MouseEvent) {
