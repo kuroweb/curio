@@ -155,6 +155,25 @@ test('実行中、成功、失敗とその理由を表示し、成功した紙�
   ])
 })
 
+test('組み直しの履歴は新しい3件だけを表示し、押すと残りも表示すること', async () => {
+  const recompositions = [5, 4, 3, 2, 1].map((day) =>
+    recomposition(day, { issued_on: `2026-01-0${day}` }),
+  )
+  stubApi({
+    [`GET ${RECOMPOSITIONS_PATH}`]: () => Response.json({ recompositions, remaining_count: 2 }),
+  })
+  render(<EditionRecomposePanel />)
+  const list = await screen.findByRole('list', { name: '組み直しの履歴' })
+  expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+
+  await userEvent.click(screen.getByRole('button', { name: '組み直しの履歴をあと2件見る' }))
+
+  const items = within(list).getAllByRole('listitem')
+  expect(items).toHaveLength(5)
+  expect(items[3]).toHaveFocus()
+  expect(screen.queryByRole('button', { name: /組み直しの履歴/ })).not.toBeInTheDocument()
+})
+
 test('回数を使い切ったら、組み直せないようにすること', async () => {
   stubApi({}, 0)
   render(<EditionRecomposePanel />)
