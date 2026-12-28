@@ -17,6 +17,11 @@ function numberOf(element: Element, name: string): number | undefined {
   return value !== null && /^\d+$/.test(value) ? Number(value) : undefined
 }
 
+// 1行で書くと11em を超えるか。半角の文字は0.5em と数える。
+function isLongCell(text: string): boolean {
+  return [...text.trim()].reduce((em, char) => em + (/[ -~]/.test(char) ? 0.5 : 1), 0) > 11
+}
+
 function Table({ children }: { children: ReactNode }) {
   return (
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- はみ出した表を、キーボードでも横に動かせるようにする
@@ -45,7 +50,8 @@ export function bodyElements(html: string): ReactNode {
     const tag = element.localName
     if (HEADINGS.includes(tag)) {
       const level = Math.min(HEADINGS.indexOf(tag) - topLevel + 2, 6)
-      return createElement(`h${level}`, { key }, ...children(element))
+      // 目次から移ったときに、フォーカスを受ける。
+      return createElement(`h${level}`, { key, tabIndex: -1 }, ...children(element))
     }
     if (PLAIN_TAGS.has(tag)) {
       return createElement(
@@ -104,11 +110,12 @@ export function bodyElements(html: string): ReactNode {
         )
       case 'th':
       case 'td': {
-        const span = {
+        const attributes = {
           colSpan: numberOf(element, 'colspan'),
           rowSpan: numberOf(element, 'rowspan'),
+          'data-long': isLongCell(element.textContent) || undefined,
         }
-        return createElement(tag, { key, ...span }, ...children(element))
+        return createElement(tag, { key, ...attributes }, ...children(element))
       }
       default:
         return children(element)

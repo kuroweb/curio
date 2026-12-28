@@ -13,20 +13,38 @@ class Article
         new(...).call
       end
 
-      def initialize(bodies)
+      def initialize(bodies, title: nil)
         @bodies = bodies
+        @title = title.to_s
       end
 
       # 本文がなければ nil。
       def call
-        blocks = until_main_end(BodyBlocks.call(@bodies))
+        blocks = until_main_end(without_title(BodyBlocks.call(@bodies)))
         return if blocks.select(&:material?).all?(&:heading_level)
 
-        text = join(blocks.select(&:material?)) { |block| material(block) }
-        { text:, nodes: body_blocks(blocks).map(&:node) }
+        blocks = body_blocks(blocks)
+        text = join([*@title_block, *blocks].select(&:material?)) { |block| material(block) }
+        { text:, nodes: blocks.map(&:node) }
       end
 
       private
+
+      # 題名は、画面で本文の外に出す。題名より前には、パンくずやカテゴリーが並ぶ。
+      def without_title(blocks)
+        lead = blocks.index { |block| block.material? && !block.heading_level } || blocks.size
+        index = blocks.each_index.find { |i| title?(blocks[i], before_lead: i < lead) }
+        return blocks unless index
+
+        @title_block = blocks[index]
+        blocks.drop(index + 1)
+      end
+
+      # 本文の「まとめ」のような見出しは、題名の一部と同じことがある。書き出しより後ろでは、題名の大半と同じものだけにする。
+      def title?(block, before_lead:)
+        block.node.name == "h1" && @title.include?(block.text) &&
+          (before_lead || block.text.length * 2 >= @title.length)
+      end
 
       def join(blocks, &)
         without_empty_headings(blocks).map(&).join("\n")
@@ -53,15 +71,15 @@ class Article
 
       # 書き出しと、その上の見出しのすぐ前の画像と、最後の段落のすぐ後ろの画像は、本文に入れる。
       def with_images(blocks, first, last)
-        first -= 1 while first.positive? && (blocks[first - 1].image? || blocks[first - 1].heading_level)
+        first = LeadStart.call(blocks, first, main: @main, titled: @title_block.present?)
         last += 1 while blocks[last + 1]&.image?
         first..last
       end
 
       # 本文の大半が入った要素より後ろには、コメントや関連記事が並ぶ。前には、書き出しだけを分けたページがあるので残す。
       def until_main_end(blocks)
-        main = main_node(blocks.select(&:material?))
-        main ? blocks[..(blocks.rindex { |block| block.node.ancestors.include?(main) })] : blocks
+        @main = main_node(blocks.select(&:material?))
+        @main ? blocks[..(blocks.rindex { |block| block.node.ancestors.include?(@main) })] : blocks
       end
 
       # ブロックを1つだけ包む要素は、長いコードや表の枠のことがあるので選ばない。
@@ -71,8 +89,13 @@ class Article
         large.keys.reject { |node| section?(node) }.max_by { |node| node.ancestors.size }
       end
 
+      # 別の記事の題名が並ぶ欄を、本文として数えない。
       def length(blocks)
-        blocks.sum { |block| material(block).length }
+        blocks.reject { |block| mostly_link?(block) }.sum { |block| material(block).length }
+      end
+
+      def mostly_link?(block)
+        block.node.css("a[href]").sum { |link| link.text.squish.length } * 2 >= block.text.length
       end
 
       # 節ごとに包んだページの1つの節。本文の外の section は、レイアウトに使われている。
