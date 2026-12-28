@@ -43,6 +43,15 @@ describe('ArticleBody', () => {
     expect(screen.getByText('説明').closest('figcaption')).toHaveTextContent('図の説明')
   })
 
+  it('表の長い文のセルだけに、印を付けること', () => {
+    render(
+      <ArticleBody html='<table><tbody><tr><td>一一一一一一一一一一一</td><td>一一一一一一一一一一一一</td><td>Ruby on Rails 8.1</td><td>Ruby on Rails 8.1 released</td></tr></tbody></table>' />,
+    )
+
+    const cells = screen.getAllByRole('cell')
+    expect(cells.map((cell) => cell.hasAttribute('data-long'))).toEqual([false, true, false, true])
+  })
+
   it('決めたタグと属性のほかは、画面に入れないこと', () => {
     const { container } = render(
       <ArticleBody
