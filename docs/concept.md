@@ -137,7 +137,7 @@ curioには認証を作らず、手前のCloudflare Accessを唯一の認証に�
 - クラスタ内のcloudflaredでもAccessのJWTを検証し、Accessを通っていない要求を拒否する
 - Ingressへ直接つなぐ経路は、Cloudflareの障害時と、開発マシンからのproductionの確認のために残す。自宅ネットワークとTailscaleからだけ届き、Accessを通らない
   - 障害時に使うときは、端末の `hosts` で同じホスト名をIngressへ向ける
-  - 開発マシンからの確認は、リリースのあとなどに、エージェントがAPIの応答と画面を見るために使う（2026-12-29、オーナーの判断）。Orcaのワーカーは読むだけ（GETだけ）にし、登録などの変更はコーディネーターだけが行う。端末の `hosts` は変えず、確認に使うコマンドとブラウザの中だけで、ホスト名をIngressへ向ける
+  - 開発マシンからの確認は、リリースのあとなどに、エージェントがAPIの応答と画面を見るために使う（2026-12-29、オーナーの判断）。[Orcaのワーカー](GLOSSARY.md#エージェント)は読むだけ（GETだけ）にし、登録などの変更は[コーディネーター](GLOSSARY.md#エージェント)だけが行う。端末の `hosts` は変えない。手順は[productionへのデプロイ](development/operations/deploy.md#画面と-api-の応答を見る)にある
 
 構成と手順は、[infraリポジトリの手順書](https://github.com/kuroweb/infra/blob/master/docs/setup/cloudflare-tunnel.md)にある。
 
