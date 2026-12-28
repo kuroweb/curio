@@ -14,13 +14,16 @@ RSpec.describe Article::DigestBatch::ComposeJob do
     expect(article.digest.summary).to eq("記事の要点")
   end
 
-  it "日本時間の5時台に2回と、6時半から3時間おきに、1日の上限と同じ回数だけ動くよう、予定を登録していること" do
+  it "日本時間の5時台に2回と、6時半から21時半までの10分おきに、1日の上限と同じ回数だけ動くよう、予定を登録していること" do
     tasks = YAML.load_file(Rails.root.join("config/recurring.yml")).values
     schedules = tasks.select { |task| task["class"] == described_class.name }.pluck("schedule")
     day = Time.utc(2026, 1, 1, 15)
 
     times = schedules.flat_map { |schedule| Fugit.parse(schedule).within(day..(day + 1.day)).map(&:to_utc_time) }.sort
-    expect(times.first(3)).to eq([[20, 20], [20, 45], [21, 30]].map { |time| Time.utc(2026, 1, 1, *time) })
+    before_edition = [[20, 20], [20, 45]].map { |time| Time.utc(2026, 1, 1, *time) }
+    after_edition = Array.new(91) { |n| Time.utc(2026, 1, 1, 21, 30) + (n * 10).minutes }
+    expect(after_edition.last).to eq(Time.utc(2026, 1, 2, 12, 30))
+    expect(times).to eq(before_edition + after_edition)
     expect(times.size).to eq(Article::DigestBatch::Composer::DAILY_LIMIT)
   end
 
