@@ -43,7 +43,7 @@ export function EditionView({ edition, onChange }: Props) {
     <>
       {front && (
         <Section title='一面' front>
-          <TopicItem topic={front} onChange={onChange} />
+          <TopicItem topic={front} readingOrder={topics} onChange={onChange} />
         </Section>
       )}
       {mains.length > 0 && (
@@ -51,7 +51,7 @@ export function EditionView({ edition, onChange }: Props) {
           <ul className={classes.grid}>
             {mains.map((topic) => (
               <li key={topic.id}>
-                <TopicItem topic={topic} onChange={onChange} />
+                <TopicItem topic={topic} readingOrder={topics} onChange={onChange} />
               </li>
             ))}
           </ul>
@@ -59,7 +59,12 @@ export function EditionView({ edition, onChange }: Props) {
       )}
       {briefs.length > 0 && (
         <Section title='その他の話題'>
-          <BriefList topics={briefs} issuedOn={issuedOn} onChange={onChange} />
+          <BriefList
+            topics={briefs}
+            readingOrder={topics}
+            issuedOn={issuedOn}
+            onChange={onChange}
+          />
         </Section>
       )}
     </>

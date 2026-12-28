@@ -19,10 +19,11 @@ import type { ChangeArticle } from '../lib/change'
 
 interface Props {
   topic: EditionTopic
+  readingOrder: EditionTopic[]
   onChange: ChangeArticle
 }
 
-export function TopicItem({ topic, onChange }: Props) {
+export function TopicItem({ topic, readingOrder, onChange }: Props) {
   const [article, ...others] = topic.articles
   const { errors, toggleRead, toggleSaved } = useArticleActions(article, onChange)
   const { section, headline, summary, reason } = topic
@@ -34,7 +35,12 @@ export function TopicItem({ topic, onChange }: Props) {
         <div className={classes.heading}>
           <ArticleLabels article={article} />
           <Title order={3} className={classes.headline}>
-            <ArticleLink article={article} stretched onChange={onChange}>
+            <ArticleLink
+              article={article}
+              stretched
+              readingOrder={readingOrder}
+              onChange={onChange}
+            >
               {headline}
             </ArticleLink>
           </Title>
@@ -46,7 +52,12 @@ export function TopicItem({ topic, onChange }: Props) {
           {summary !== null && <Summary lead={section === 'front'}>{summary}</Summary>}
           {reason !== null && <Reason>{reason}</Reason>}
           {others.length > 0 && (
-            <RelatedArticles headline={headline} articles={others} onChange={onChange} />
+            <RelatedArticles
+              headline={headline}
+              articles={others}
+              readingOrder={readingOrder}
+              onChange={onChange}
+            />
           )}
           <ArticleFooter
             title={headline}
