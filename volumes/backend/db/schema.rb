@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_500089) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_500090) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -108,16 +108,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500089) do
     t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id"
     t.index ["posted_at", "id"], name: "index_articles_on_posted_at_and_id_unread", where: "(read_at IS NULL)"
     t.index ["saved_at", "id"], name: "index_articles_on_saved_at_and_id", where: "(saved_at IS NOT NULL)"
-  end
-
-  create_table "deep_dives", comment: "紙面の話題の深掘り。段落は、文章（text）と、もとになった記事の ID（article_ids）の組", force: :cascade do |t|
-    t.bigint "edition_topic_id", null: false, comment: "深掘りした話題"
-    t.jsonb "what_happened", null: false, comment: "LLM が書いた、何が起きたか。段落の配列"
-    t.jsonb "what_changes", null: false, comment: "LLM が書いた、何が変わるか。段落の配列。空は、記事に書かれていない"
-    t.jsonb "who_is_affected", null: false, comment: "LLM が書いた、誰に関係するか。段落の配列。空は、記事に書かれていない"
-    t.jsonb "differences", null: false, comment: "LLM が書いた、記事ごとの違い。記事の ID（article_id）と文章（text）の組の配列。空は、比べる記事がないか、違いがない"
-    t.datetime "created_at", null: false
-    t.index ["edition_topic_id"], name: "index_deep_dives_on_edition_topic_id", unique: true
   end
 
   create_table "edition_articles", comment: "紙面の候補にした記事", force: :cascade do |t|
@@ -457,7 +447,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500089) do
   add_foreign_key "entries", "sources"
   add_foreign_key "fetch_histories", "sources"
   add_foreign_key "fetch_results", "sources"
-  add_foreign_key "llm_calls", "edition_topics"
   add_foreign_key "llm_calls", "editions"
   add_foreign_key "reactions", "articles"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

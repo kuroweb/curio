@@ -52,19 +52,15 @@ RSpec.describe Article::Edition::Publisher do
     expect { described_class.call(edition, selection(create_article(source))) }.not_to change(EditionArticle, :count)
   end
 
-  it "置き換えるときは、その紙面の話題と候補だけを消し、話題に付いた呼び出しの記録は残すこと" do
+  it "置き換えるときは、その紙面の話題と候補だけを消すこと" do
     article = create_article(source)
     replaced = create_edition_topic(article)
     kept = create_edition_topic(article, issued_on: Edition.today + 1)
-    [replaced, kept].each do |edition_topic|
-      edition_topic.create_llm_call!(purpose: :topic_deep_dive, model: "a", prompt_version: "a")
-    end
 
     described_class.call(replaced.edition, selection(article), topics: [topic(article)], replace: true)
 
     expect(replaced.edition.topics.reload.sole.id).not_to eq(replaced.id)
     expect(replaced.edition.edition_articles.reload.sole.edition_topic).to eq(replaced.edition.topics.sole)
     expect(kept.edition.edition_articles.sole.edition_topic).to eq(kept)
-    expect(LlmCall.pluck(:edition_topic_id)).to contain_exactly(nil, kept.id)
   end
 end

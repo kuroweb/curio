@@ -12,7 +12,6 @@
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
-| [public.deep_dives](public.deep_dives.md) | 7 | 紙面の話題の深掘り。段落は、文章（text）と、もとになった記事の ID（article_ids）の組 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
 | [public.edition_recompositions](public.edition_recompositions.md) | 7 | 紙面の手動の組み直しの1回ごとの記録 | BASE TABLE |
 | [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
@@ -85,7 +84,6 @@ erDiagram
 "public.entries" }o--|| "public.sources" : ""
 "public.fetch_histories" }o--|| "public.sources" : ""
 "public.fetch_results" }o--|| "public.sources" : ""
-"public.llm_calls" }o--o| "public.edition_topics" : ""
 "public.llm_calls" }o--o| "public.editions" : ""
 "public.reactions" }o--|| "public.articles" : ""
 
@@ -113,8 +111,6 @@ erDiagram
 }
 "public.articles" {
   bigint id
-}
-"public.deep_dives" {
 }
 "public.edition_articles" {
   bigint edition_id FK
@@ -145,7 +141,6 @@ erDiagram
 }
 "public.llm_calls" {
   bigint edition_id FK
-  bigint edition_topic_id FK
 }
 "public.reactions" {
   bigint article_id FK

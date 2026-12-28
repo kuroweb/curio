@@ -8,7 +8,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | bigint | nextval('edition_topics_id_seq'::regclass) | false | [public.edition_articles](public.edition_articles.md) [public.llm_calls](public.llm_calls.md) |  |  |
+| id | bigint | nextval('edition_topics_id_seq'::regclass) | false | [public.edition_articles](public.edition_articles.md) |  |  |
 | edition_id | bigint |  | false |  | [public.editions](public.editions.md) | 話題を載せた紙面 |
 | section | varchar |  | false |  |  | front は一面、main は主な話題、brief はその他の話題 |
 | position | integer |  | false |  |  | 紙面の中での順番。1から始まる |
@@ -43,7 +43,6 @@
 erDiagram
 
 "public.edition_articles" }o--o| "public.edition_topics" : ""
-"public.llm_calls" }o--o| "public.edition_topics" : ""
 "public.edition_topics" }o--|| "public.editions" : ""
 
 "public.edition_topics" {
@@ -53,10 +52,6 @@ erDiagram
 "public.edition_articles" {
   bigint edition_id FK
   bigint article_id FK
-  bigint edition_topic_id FK
-}
-"public.llm_calls" {
-  bigint edition_id FK
   bigint edition_topic_id FK
 }
 "public.editions" {

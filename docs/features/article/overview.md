@@ -293,7 +293,6 @@ erDiagram
   llm_calls {
     bigint id PK
     bigint edition_id FK
-    bigint edition_topic_id FK
   }
   reactions {
     bigint id PK
@@ -320,7 +319,6 @@ erDiagram
   editions ||--o{ edition_articles : "has many"
   editions |o--o{ llm_calls : "has many"
   edition_topics |o--o{ edition_articles : "has many"
-  edition_topics |o--o| llm_calls : "has one"
   articles ||--o{ reactions : "has many"
   articles ||--o{ entries : "has many"
   sources ||--o{ entries : "has many"
