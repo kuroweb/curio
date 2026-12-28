@@ -21,14 +21,31 @@ RSpec.describe Article::BodyImage::Writer do
     expect(urls).to eq(["https://example.com/a.png?w=1&h=2"])
   end
 
-  it "本文が変わっても、1つの記事で20枚までにすること" do
-    content = ArticleContent.new(article:)
+  describe "本文が替わったとき" do
+    let(:content) { ArticleContent.new(article:) }
 
-    [1..15, 16..40].each do |numbers|
+    def list(numbers)
       content.update!(page_body_html: numbers.map { |number| figure("https://example.com/#{number}.png") }.join)
       described_class.call(content)
     end
 
-    expect(urls).to eq((1..20).map { |number| "https://example.com/#{number}.png" })
+    def numbers
+      urls.map { |url| url[/\d+/].to_i }
+    end
+
+    it "いまの本文にない画像は、調べに行く前なら除き、いまの本文から20枚まで選ぶこと" do
+      list(1..15)
+      list(15..40)
+
+      expect(numbers).to eq((15..34).to_a)
+    end
+
+    it "調べに行った画像は残し、合わせて20枚までにすること" do
+      list(1..15)
+      article.images.update_all(attempt_count: 1) # rubocop:disable Rails/SkipsModelValidations
+      list(16..40)
+
+      expect(numbers).to eq((1..20).to_a)
+    end
   end
 end
