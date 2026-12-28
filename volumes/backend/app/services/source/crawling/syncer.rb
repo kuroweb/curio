@@ -70,11 +70,20 @@ class Source
       end
 
       def save_items(items)
-        new_item_count = Article::Writer.call(@source, items, seen_at: @started_at)
+        kept_items = reject_excluded(items)
+        new_item_count = Article::Writer.call(@source, kept_items, seen_at: @started_at)
         Article::Crawling::FailureReporter.call(@source) if new_item_count.positive?
         first_time = @source.content_digest.nil?
-        all_items_new = !first_time && items.any? && new_item_count == items.size
+        # 除外した掲載は、前の取得で見たかが分からないので、取りこぼしの判断に使わない。
+        all_items_new = !first_time && kept_items.any? && new_item_count == kept_items.size
         { item_count: items.size, new_item_count:, all_items_new: }
+      end
+
+      # 除外するサイトの登録が、すでにある記事を消し終えるまで待つ。待たずに読むと、登録の前の一覧で保存してしまう。
+      def reject_excluded(items)
+        Article.connection.execute("LOCK TABLE articles IN ROW EXCLUSIVE MODE")
+        matcher = ExcludedSite::Matcher.new
+        items.reject { |item| matcher.match?(item.normalized_url) }
       end
 
       def unchanged_counts

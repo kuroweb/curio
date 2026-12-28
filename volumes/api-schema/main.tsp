@@ -22,7 +22,7 @@ using OpenAPI;
   },
   #{
     name: "Source",
-    description: "情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる",
+    description: "情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる。記事を取り込まないサイトを決める",
   },
   #{ name: "Status", description: "DB、worker、紙面が動いているかを確かめる" }
 ])

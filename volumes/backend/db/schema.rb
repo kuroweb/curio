@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_500131) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000011) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -73,6 +73,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500131) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "next_page_url", comment: "まだ読んでいない、記事の続きのページの URL。NULL は続きがない"
+    t.text "page_error", comment: "記事のページを読めずにあきらめた理由。続きのページは含まない。NULL はあきらめていない"
     t.index ["article_id"], name: "index_article_previews_on_article_id", unique: true
     t.index ["next_fetch_at"], name: "index_article_previews_on_next_fetch_at"
   end
@@ -177,6 +178,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500131) do
     t.index ["article_id"], name: "index_entries_on_article_id"
     t.index ["source_id", "article_id"], name: "index_entries_on_source_id_and_article_id"
     t.index ["source_id", "identifier"], name: "index_entries_on_source_id_and_identifier", unique: true
+  end
+
+  create_table "excluded_sites", comment: "記事を取り込まないサイト", force: :cascade do |t|
+    t.string "domain", null: false, comment: "ドメイン。サブドメインも含めて当てはめる。小文字で、先頭の「www.」と末尾の「.」は除く"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["domain"], name: "index_excluded_sites_on_domain", unique: true
   end
 
   create_table "fetch_histories", comment: "取得の1回ごとの結果", force: :cascade do |t|
