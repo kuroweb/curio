@@ -137,7 +137,7 @@ curioには認証を作らず、手前のCloudflare Accessを唯一の認証に�
 - クラスタ内のcloudflaredでもAccessのJWTを検証し、Accessを通っていない要求を拒否する
 - Ingressへ直接つなぐ経路は、Cloudflareの障害時のために残す。自宅ネットワークとTailscaleからだけ届き、Accessを通らない。使うときは、端末の `hosts` で同じホスト名をIngressへ向ける
 
-構成と手順書は、[k8sリポジトリの説明](https://github.com/kuroweb/k8s/blob/master/docs/cloudflared.md)にある。
+構成と手順は、[infraリポジトリの手順書](https://github.com/kuroweb/infra/blob/master/docs/setup/cloudflare-tunnel.md)にある。
 
 Accessで本人に限っていても、本人のブラウザが開いた悪意のあるページから、curioへ操作を送られることがある。次の4つは最初から入れる。
 
