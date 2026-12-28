@@ -87,8 +87,14 @@
 }
 
 .brief {
-  gap: 2px;
-  padding-block: var(--mantine-spacing-xs) 0;
+  --tile-font-size: var(--mantine-font-size-xs);
+
+  grid-template-areas:
+    'heading eyecatch'
+    'text text';
+  grid-template-columns: minmax(0, 1fr) 88px;
+  row-gap: 0;
+  padding-block: var(--mantine-spacing-sm) 0;
 
   .headline {
     font-size: 0.9375rem;
@@ -115,9 +121,4 @@
 
 .text {
   grid-area: text;
-}
-
-.brief .heading,
-.brief .text {
-  grid-area: auto;
 }
