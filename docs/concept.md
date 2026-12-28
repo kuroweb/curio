@@ -135,7 +135,9 @@ curioには認証を作らず、手前のCloudflare Accessを唯一の認証に�
 - curioのホスト名は、自宅ネットワークやTailscaleの端末からも、Cloudflareを経由する
 - 未ログインの要求は、Accessのログインへ飛ばされる。通れるのはオーナーのメールアドレスだけで、メールで届くワンタイムコードでログインする。ログインは1週間続く
 - クラスタ内のcloudflaredでもAccessのJWTを検証し、Accessを通っていない要求を拒否する
-- Ingressへ直接つなぐ経路は、Cloudflareの障害時のために残す。自宅ネットワークとTailscaleからだけ届き、Accessを通らない。使うときは、端末の `hosts` で同じホスト名をIngressへ向ける
+- Ingressへ直接つなぐ経路は、Cloudflareの障害時と、開発マシンからのproductionの確認のために残す。自宅ネットワークとTailscaleからだけ届き、Accessを通らない
+  - 障害時に使うときは、端末の `hosts` で同じホスト名をIngressへ向ける
+  - 開発マシンからの確認は、リリースのあとなどに、エージェントがAPIの応答と画面を見るために使う（2026-12-29、オーナーの判断）。Orcaのワーカーは読むだけ（GETだけ）にし、登録などの変更はコーディネーターだけが行う。端末の `hosts` は変えず、確認に使うコマンドとブラウザの中だけで、ホスト名をIngressへ向ける
 
 構成と手順は、[infraリポジトリの手順書](https://github.com/kuroweb/infra/blob/master/docs/setup/cloudflare-tunnel.md)にある。
 
@@ -275,7 +277,7 @@ flowchart LR
 | Longhornの更新 | curioのデプロイとは切り離す | curioを動かす条件ではない。クラスタ全体に及ぶ |
 | DB変更 | リリースごとのJobが成功してから、apiとworkerを入れ替える | 失敗したときは、いまの版が動き続ける |
 | デプロイ | `master` へのマージでCIを通し、変わったイメージだけを作り、Argo CDで反映する | price-monitoringと同じ流れを使える |
-| 公開範囲 | インターネットからの入口はCloudflare Tunnelの1つだけにし、DBとAPIはクラスタの外に出さない。Ingressへ直接つなぐ経路は、自宅ネットワークとTailscaleからだけ届くようにする | curio自体に認証がないので、Accessを通らない経路は、障害時のために残す内部の経路だけにする |
+| 公開範囲 | インターネットからの入口はCloudflare Tunnelの1つだけにし、DBとAPIはクラスタの外に出さない。Ingressへ直接つなぐ経路は、自宅ネットワークとTailscaleからだけ届くようにする | curio自体に認証がないので、Accessを通らない経路は、障害時と開発マシンからの確認のために残す内部の経路だけにする |
 | 停止の検知 | 最初は入れず、あとから足す | デプロイの条件ではない。稼働状況は画面で確かめられる |
 
 - VictoriaMetricsとアラートは、最初は入れない
