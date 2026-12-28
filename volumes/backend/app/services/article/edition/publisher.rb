@@ -21,17 +21,14 @@ class Article
           @topics.each { |topic| add_topic(topic, rows) }
           EditionArticle.insert_all!(rows.values) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- 候補をまとめて入れる
           @edition.published!
-          enqueue_deep_dives
         end
       end
 
       private
 
-      # 深掘りの回数を数え続けられるよう、呼び出しの記録は残す。
       def clear
         topic_ids = @edition.topics.lock.ids
         LlmCall.where(edition_topic_id: topic_ids).update_all(edition_topic_id: nil) # rubocop:disable Rails/SkipsModelValidations -- 消す話題への参照だけを外す
-        ::DeepDive.where(edition_topic_id: topic_ids).delete_all
         EditionArticle.where(edition_id: @edition.id).delete_all
         EditionTopic.where(id: topic_ids).delete_all
       end
@@ -56,12 +53,6 @@ class Article
 
       def create_topic(topic)
         @edition.topics.create!(**topic.to_h.except(:article_ids), position: @edition.topics.count + 1)
-      end
-
-      def enqueue_deep_dives
-        ids = @edition.topics.where(section: %w[front main]).ids
-        options = @replace ? { recomposed: true } : {}
-        ids.each { |id| DeepDive::ComposeJob.perform_later(id, **options) }
       end
 
       # 代表の記事は、元のページを開けるものにする。

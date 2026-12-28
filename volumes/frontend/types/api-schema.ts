@@ -177,23 +177,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description 話題と、その深掘りを返す */
-    get: operations['DeepDiveOperations_show']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/api/v1/article/fields': {
     parameters: {
       query?: never
@@ -484,16 +467,6 @@ export interface components {
       /** @description 前提になる言葉の補足。3個まで。空は、書き終えていないか、補足する言葉がない */
       terms: components['schemas']['Article.ArticleTerm'][]
     }
-    /** @description 話題の記事のうち、1つの記事だけに書いてあることや、結論の違い */
-    'Article.ArticleDifference': {
-      /**
-       * Format: int64
-       * @description topic の articles にある記事の id
-       */
-      article_id: number
-      /** @description LLM が書いた、ほかの記事との違い */
-      text: string
-    }
     /** @description LLM が書いた要点と、日本語に訳した題名 */
     'Article.ArticleDigest': {
       /** @description 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名 */
@@ -563,25 +536,6 @@ export interface components {
        * @description 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
        */
       issued_on: string
-    }
-    /** @description 話題の記事を LLM が読み比べて書いた深掘り */
-    'Article.DeepDive': {
-      topic: components['schemas']['Article.EditionTopic']
-      /** @description 何が起きたか。1段落以上ある */
-      what_happened: components['schemas']['Article.DeepDiveParagraph'][]
-      /** @description 何が変わるか。空は、記事に書かれていない */
-      what_changes: components['schemas']['Article.DeepDiveParagraph'][]
-      /** @description 誰に関係するか。空は、記事に書かれていない */
-      who_is_affected: components['schemas']['Article.DeepDiveParagraph'][]
-      /** @description 記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない */
-      differences: components['schemas']['Article.ArticleDifference'][]
-    }
-    /** @description 深掘りの1段落 */
-    'Article.DeepDiveParagraph': {
-      /** @description LLM が書いた文章 */
-      text: string
-      /** @description もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた */
-      article_ids: number[]
     }
     /** @description 1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む */
     'Article.Edition': {
@@ -677,7 +631,7 @@ export interface components {
     'Article.EditionTopic': {
       /**
        * Format: int64
-       * @description 話題の ID。深掘りの API の topic_id に渡す
+       * @description 話題の ID。紙面を組み直すと変わる
        */
       id: number
       section: components['schemas']['Article.EditionSection']
@@ -687,8 +641,6 @@ export interface components {
       summary: string | null
       /** @description LLM が書いた、重要と見た理由。null はその他の話題 */
       reason: string | null
-      /** @description 深掘りを読めるか。その他の話題はいつも false */
-      has_deep_dive: boolean
       /** @description 話題にまとめた記事。先頭が代表の記事で、1件以上ある */
       articles: components['schemas']['Article.Article'][]
     }
@@ -696,7 +648,7 @@ export interface components {
     'Article.EditionTopicSummary': {
       /**
        * Format: int64
-       * @description 話題の ID。深掘りの API の topic_id に渡す
+       * @description 話題の ID。紙面を組み直すと変わる
        */
       id: number
       section: components['schemas']['Article.EditionSection']
@@ -1461,40 +1413,6 @@ export interface operations {
       }
       /** @description 組めない日付 */
       400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Common.Error']
-        }
-      }
-    }
-  }
-  DeepDiveOperations_show: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description 紙面の日付。日本時間 */
-        issued_on: string
-        /** @description その日の紙面に載せた話題の ID */
-        topic_id: number
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description 話題の深掘り */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Article.DeepDive']
-        }
-      }
-      /** @description その日の紙面に話題がないか、話題に深掘りがない */
-      404: {
         headers: {
           [name: string]: unknown
         }

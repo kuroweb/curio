@@ -2,7 +2,7 @@ import { Skeleton, Stack, VisuallyHidden } from '@mantine/core'
 
 const SECTIONS = ['32%', '40%', '28%']
 
-export function DeepDiveSkeleton() {
+export function ArticleDetailSkeleton() {
   return (
     <div role='status'>
       <VisuallyHidden>読み込み中</VisuallyHidden>

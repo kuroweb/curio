@@ -66,7 +66,7 @@ docker compose up -d
 
 3. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
 
-- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日に、紙面が3回まで、[話題の深掘り](docs/features/article/deep-dive.md)が5回まで、[要点](docs/features/article/digest.md)が6回まで、[日本語訳](docs/features/article/reading-aid.md#順番と回数の上限)が20回まで、詳しい要点が30回までである。日本語訳と詳しい要点は、画面で頼んだときだけ呼び出す。[紙面を手動で組み直す](docs/features/article/edition.md#紙面を組み直す)と、これとは別に、紙面が5回まで、深掘りが5回まで増える
+- 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日に、紙面が3回まで、[要点](docs/features/article/digest.md)が6回まで、[日本語訳](docs/features/article/reading-aid.md#順番と回数の上限)が20回まで、詳しい要点が30回までである。日本語訳と詳しい要点は、画面で頼んだときだけ呼び出す。[紙面を手動で組み直す](docs/features/article/edition.md#紙面を組み直す)と、これとは別に、紙面が5回まで増える
 - トークンは秘密情報なので、人に見せない
 
 ## 使う

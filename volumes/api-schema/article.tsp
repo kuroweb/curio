@@ -141,7 +141,7 @@ enum EditionSection {
 @doc("紙面に載せた話題。同じ出来事や連載の記事を1つにまとめる")
 @extension("additionalProperties", false)
 model EditionTopic {
-  @doc("話題の ID。深掘りの API の topic_id に渡す")
+  @doc("話題の ID。紙面を組み直すと変わる")
   id: int64;
 
   section: EditionSection;
@@ -155,49 +155,8 @@ model EditionTopic {
   @doc("LLM が書いた、重要と見た理由。null はその他の話題")
   reason: string | null;
 
-  @doc("深掘りを読めるか。その他の話題はいつも false")
-  has_deep_dive: boolean;
-
   @doc("話題にまとめた記事。先頭が代表の記事で、1件以上ある")
   articles: Article[];
-}
-
-@doc("深掘りの1段落")
-@extension("additionalProperties", false)
-model DeepDiveParagraph {
-  @doc("LLM が書いた文章")
-  text: string;
-
-  @doc("もとになった記事の id。topic の articles にあるものだけを、その順で返す。空は、もとになった記事がすべて消えた")
-  article_ids: int64[];
-}
-
-@doc("話題の記事のうち、1つの記事だけに書いてあることや、結論の違い")
-@extension("additionalProperties", false)
-model ArticleDifference {
-  @doc("topic の articles にある記事の id")
-  article_id: int64;
-
-  @doc("LLM が書いた、ほかの記事との違い")
-  text: string;
-}
-
-@doc("話題の記事を LLM が読み比べて書いた深掘り")
-@extension("additionalProperties", false)
-model DeepDive {
-  topic: EditionTopic;
-
-  @doc("何が起きたか。1段落以上ある")
-  what_happened: DeepDiveParagraph[];
-
-  @doc("何が変わるか。空は、記事に書かれていない")
-  what_changes: DeepDiveParagraph[];
-
-  @doc("誰に関係するか。空は、記事に書かれていない")
-  who_is_affected: DeepDiveParagraph[];
-
-  @doc("記事ごとの違い。topic の articles の順。空は、比べる記事がないか、違いがない")
-  differences: ArticleDifference[];
 }
 
 @doc("1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む")
@@ -226,7 +185,7 @@ model LatestEdition {
 @doc("話題のうち、見出しまでの項目")
 @extension("additionalProperties", false)
 model EditionTopicSummary {
-  @doc("話題の ID。深掘りの API の topic_id に渡す")
+  @doc("話題の ID。紙面を組み直すと変わる")
   id: int64;
 
   section: EditionSection;
@@ -502,25 +461,6 @@ interface EditionOperations {
     @path
     issued_on: plainDate,
   ): Edition | Common.NotFound<"その日に組み終えた紙面がない">;
-}
-
-@tag("Article")
-@route("/api/v1/article/editions/{issued_on}/topics/{topic_id}/deep_dive")
-interface DeepDiveOperations {
-  @doc("話題と、その深掘りを返す")
-  @returnsDoc("話題の深掘り")
-  @get
-  show(
-    @doc("紙面の日付。日本時間")
-    @path
-    issued_on: plainDate,
-
-    @doc("その日の紙面に載せた話題の ID")
-    @path
-    topic_id: int64,
-  ):
-    | DeepDive
-    | Common.NotFound<"その日の紙面に話題がないか、話題に深掘りがない">;
 }
 
 @tag("Article")

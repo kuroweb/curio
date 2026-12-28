@@ -25,17 +25,6 @@
   min-width: 0;
 }
 
-/* 話題の全体に広げたリンクより手前に出す。 */
-.deepDive {
-  position: relative;
-  z-index: 2;
-  justify-self: start;
-
-  @media (pointer: coarse) {
-    min-height: 44px;
-  }
-}
-
 .front {
   grid-template-areas:
     'heading'
