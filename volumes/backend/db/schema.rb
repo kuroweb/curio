@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_500055) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_500070) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -419,6 +419,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_500055) do
     t.integer "min_points", comment: "Hacker News の投稿のポイントの下限。NULL は Hacker News でない"
     t.string "search_attribute", default: "title", null: false, comment: "検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。Hacker News でなければ使わない"
     t.string "link_selector", comment: "一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない"
+    t.boolean "trending", default: false, null: false, comment: "話題になってから記事が載る、トレンドの情報源か"
     t.index ["next_fetch_at"], name: "index_sources_on_next_fetch_at", where: "enabled"
     t.index ["url"], name: "index_sources_on_url", unique: true
   end

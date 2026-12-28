@@ -33,6 +33,7 @@
 | min_points | integer |  | true |  | Hacker News の投稿のポイントの下限。NULL は Hacker News でない |
 | search_attribute | varchar | 'title'::character varying | false |  | 検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。Hacker News でなければ使わない |
 | link_selector | varchar |  | true |  | 一覧のページで、記事へのリンクに当てはまる CSS セレクター。NULL は Web ページでない |
+| trending | boolean | false | false |  | 話題になってから記事が載る、トレンドの情報源か |
 
 ## Constraints
 
@@ -49,6 +50,7 @@
 | sources_next_fetch_at_not_null | n | NOT NULL next_fetch_at |
 | sources_read_article_pages_not_null | n | NOT NULL read_article_pages |
 | sources_search_attribute_not_null | n | NOT NULL search_attribute |
+| sources_trending_not_null | n | NOT NULL trending |
 | sources_updated_at_not_null | n | NOT NULL updated_at |
 | sources_url_not_null | n | NOT NULL url |
 | sources_pkey | PRIMARY KEY | PRIMARY KEY (id) |

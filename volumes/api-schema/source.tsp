@@ -80,6 +80,9 @@ model Source {
   @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか")
   read_article_pages: boolean;
 
+  @doc("話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く")
+  trending: boolean;
+
   @doc("取得を待っているか、取得しているか")
   fetching: boolean;
 
@@ -161,6 +164,9 @@ model CreateSourceRequest {
 
   @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか")
   read_article_pages?: boolean = true;
+
+  @doc("話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く")
+  trending?: boolean = false;
 }
 
 @doc("省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる")
@@ -193,6 +199,9 @@ model UpdateSourceRequest {
 
   @doc("取得した応答で足りないときに、記事のページも読んで冒頭の文章、画像、本文を補うか")
   read_article_pages?: boolean;
+
+  @doc("話題になってから記事が載る、トレンドの情報源か。true では、公開から24時間を過ぎた記事も、この情報源で見つけてから24時間以内なら紙面の候補にする。最初の取得で見つけた記事は除く")
+  trending?: boolean;
 }
 
 @doc("登録前の試し取得。情報源と記事は保存しない")

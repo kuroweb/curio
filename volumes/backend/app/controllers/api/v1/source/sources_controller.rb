@@ -4,8 +4,8 @@ module Api
       class SourcesController < Api::ApplicationController
         ATTRIBUTES = %w[
           id name fetch_method url link_selector search_query search_attribute min_points fetch_interval_minutes enabled
-          read_article_pages next_fetch_at last_succeeded_at item_count new_item_count all_items_new failure_count
-          last_error
+          read_article_pages trending next_fetch_at last_succeeded_at item_count new_item_count all_items_new
+          failure_count last_error
         ].freeze
 
         def index
@@ -42,7 +42,7 @@ module Api
 
         def source_params
           params.permit(:name, :fetch_method, :url, :link_selector, :search_query, :search_attribute, :min_points,
-                        :fetch_interval_minutes, :enabled, :read_article_pages)
+                        :fetch_interval_minutes, :enabled, :read_article_pages, :trending)
         end
 
         def source_json(source)

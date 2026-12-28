@@ -29,7 +29,8 @@ RSpec.describe Source::Writer do
     [{ link_selector: "a" }, /Web ページでだけ/],
     [{ min_points: 100 }, /Hacker News でだけ/],
     [{ search_attribute: "url" }, /Hacker News でだけ/],
-    [{ read_article_pages: nil }, /記事のページ/]
+    [{ read_article_pages: nil }, /記事のページ/],
+    [{ trending: nil }, /トレンド/]
   ].each do |attributes, message|
     it "#{attributes.inspect.truncate(60)} は登録しないこと" do
       valid = { name: "a", url: "https://example.com" }
