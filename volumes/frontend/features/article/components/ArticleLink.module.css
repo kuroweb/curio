@@ -1,24 +1,34 @@
 .link {
   color: inherit;
   text-decoration: none;
-  text-underline-offset: 0.25em;
   overflow-wrap: anywhere;
   /* 上の余白は html の scroll-padding-top で取る。ここでも付けると足し合わさる。 */
   scroll-margin-bottom: 80px;
-
-  @mixin hover {
-    text-decoration: underline;
-  }
 }
 
 /* 押せる範囲を、position を指定した親の全体に広げる。 */
 .stretched {
+  &::before,
   &::after {
     position: absolute;
     inset: 0 calc(-1 * var(--mantine-spacing-xs));
-    z-index: 1;
     border-radius: var(--mantine-radius-default);
     content: '';
+  }
+
+  &::before {
+    z-index: -1;
+  }
+
+  &::after {
+    z-index: 1;
+  }
+
+  /* 題名だけを変えると、離れた画像や文章に乗せたときに違和感がある。押せる範囲の全体を変える。 */
+  @mixin hover {
+    &::before {
+      background: var(--mantine-color-default-hover);
+    }
   }
 
   &:focus-visible {

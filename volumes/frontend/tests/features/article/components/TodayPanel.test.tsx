@@ -194,20 +194,29 @@ describe('TodayPanel', () => {
     expect(screen.queryByText('Ruby', TILE)).not.toBeInTheDocument()
   })
 
-  it('話題を押すと代表の記事を既読の見た目にし、ほかの記事は未読のまま残すこと。記録は開いた先に任せること', async () => {
+  it('話題を新しいタブで開くと代表の記事を既読の見た目にし、ほかの記事は未読のまま残すこと。記録は開いた先に任せること', async () => {
     const fetchMock = stubApi({ topics: [topic(1, [article(1), article(2)])] })
     render(<TodayPanel />)
 
     const link = await screen.findByRole('link', { name: /見出し1/ })
     expect(link).toHaveAttribute('href', '/article/1')
     expect(screen.getByRole('link', { name: /記事2/ })).toHaveAttribute('href', '/article/2')
-    await userEvent.click(link)
+    fireEvent.click(link, { metaKey: true })
 
     expect(screen.getByRole('button', { name: '未読に戻す: 見出し1' })).toBeInTheDocument()
     expect(screen.queryByText('（既読）')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: /記事2/ }))
+    fireEvent.click(screen.getByRole('link', { name: /記事2/ }), { metaKey: true })
     expect(screen.getByText('（既読）')).toBeInTheDocument()
     expect(reactions(fetchMock)).toEqual([])
+  })
+
+  it('話題を同じタブで開くときは、画面が移る前に見た目を変えないこと', async () => {
+    stubApi({ topics: [topic(1, [article(1)])] })
+    render(<TodayPanel />)
+
+    await userEvent.click(await screen.findByRole('link', { name: /見出し1/ }))
+
+    expect(screen.getByRole('button', { name: '既読にする: 見出し1' })).toBeInTheDocument()
   })
 
   it('紙面に戻ると、読み込み直す前から、記事を読む画面での変更を出すこと', async () => {
