@@ -33,7 +33,17 @@
 
 .checkLabel {
   @media (pointer: coarse) {
+    position: relative;
     margin-block: -12px;
     padding-block: 12px;
+
+    /* 印の上下を押しても切り替わるようにする。 */
+    &::before {
+      position: absolute;
+      inset-block: 0;
+      right: 100%;
+      width: var(--checkbox-size);
+      content: '';
+    }
   }
 }
