@@ -7,26 +7,39 @@ class Article
       CONTAINERS = %w[div section article main].freeze
       HEADED = "*[1][contains('#{BodyBlocks::HEADINGS.join(' ')}', name())]".freeze
       HEADED_DIV = "self::div[#{HEADED}]/following-sibling::div[1][#{HEADED}]".freeze
+      CAPTION = /caption/i
+      BUTTON_URL = %r{\A(?:#.*|javascript:.*)?\z|/(?:authors?|users?|profiles?)/}i
       MIN_MAIN_RATIO = 0.75
 
       def self.call(...)
         new(...).call
       end
 
-      def initialize(bodies)
+      def initialize(bodies, title: nil)
         @bodies = bodies
+        @title = title.to_s
       end
 
       # 本文がなければ nil。
       def call
-        blocks = until_main_end(BodyBlocks.call(@bodies))
+        blocks = until_main_end(without_title(BodyBlocks.call(@bodies)))
         return if blocks.select(&:material?).all?(&:heading_level)
 
-        text = join(blocks.select(&:material?)) { |block| material(block) }
-        { text:, nodes: body_blocks(blocks).map(&:node) }
+        blocks = body_blocks(blocks)
+        text = join([*@title_block, *blocks].select(&:material?)) { |block| material(block) }
+        { text:, nodes: blocks.map(&:node) }
       end
 
       private
+
+      # 題名は、画面で本文の外に出す。題名より前には、パンくずやカテゴリーが並ぶ。
+      def without_title(blocks)
+        index = blocks.index { |block| block.node.name == "h1" && @title.include?(block.text) }
+        return blocks unless index
+
+        @title_block = blocks[index]
+        blocks.drop(index + 1)
+      end
 
       def join(blocks, &)
         without_empty_headings(blocks).map(&).join("\n")
@@ -53,15 +66,47 @@ class Article
 
       # 書き出しと、その上の見出しのすぐ前の画像と、最後の段落のすぐ後ろの画像は、本文に入れる。
       def with_images(blocks, first, last)
-        first -= 1 while first.positive? && (blocks[first - 1].image? || blocks[first - 1].heading_level)
+        body = blocks[first]
+        first -= 1 while first.positive? && lead?(blocks, first - 1, body)
         last += 1 while blocks[last + 1]&.image?
         first..last
       end
 
+      # 書き出しの前にある、本文の見出しと画像。
+      def lead?(blocks, index, body)
+        block = blocks[index]
+        return block.image? || block.heading_level if inside_main?(block) || body_heading?(block, body)
+
+        lead_outside_main?(block, first: index.zero?)
+      end
+
+      def inside_main?(block)
+        @main.nil? || block.node.ancestors.include?(@main)
+      end
+
+      # 本文とコメントが別の要素に分かれ、コメントのほうが長いページがある。
+      def body_heading?(block, body)
+        container = block.node.ancestors.find { |node| CONTAINERS.include?(node.name) }
+        block.heading_level && container && body.node.ancestors.include?(container)
+      end
+
+      # 本文の大半が入った要素より前の見出しは、題名のすぐ下の副題のほかは、横の欄や広告のもののことが多い。
+      def lead_outside_main?(block, first:)
+        return !button?(block.node) if block.image?
+
+        block.heading_level ? first && @title_block : block.node["class"].to_s.match?(CAPTION)
+      end
+
+      # 共有のボタンと、著者のページへのリンクの写真。
+      def button?(image)
+        link = image.ancestors("a").first
+        link.present? && link["href"].to_s.match?(BUTTON_URL)
+      end
+
       # 本文の大半が入った要素より後ろには、コメントや関連記事が並ぶ。前には、書き出しだけを分けたページがあるので残す。
       def until_main_end(blocks)
-        main = main_node(blocks.select(&:material?))
-        main ? blocks[..(blocks.rindex { |block| block.node.ancestors.include?(main) })] : blocks
+        @main = main_node(blocks.select(&:material?))
+        @main ? blocks[..(blocks.rindex { |block| block.node.ancestors.include?(@main) })] : blocks
       end
 
       # ブロックを1つだけ包む要素は、長いコードや表の枠のことがあるので選ばない。
@@ -71,8 +116,13 @@ class Article
         large.keys.reject { |node| section?(node) }.max_by { |node| node.ancestors.size }
       end
 
+      # 別の記事の題名が並ぶ欄を、本文として数えない。
       def length(blocks)
-        blocks.sum { |block| material(block).length }
+        blocks.reject { |block| mostly_link?(block) }.sum { |block| material(block).length }
+      end
+
+      def mostly_link?(block)
+        block.node.css("a[href]").sum { |link| link.text.squish.length } * 2 >= block.text.length
       end
 
       # 節ごとに包んだページの1つの節。本文の外の section は、レイアウトに使われている。

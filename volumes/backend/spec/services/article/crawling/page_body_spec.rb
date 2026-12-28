@@ -48,6 +48,30 @@ RSpec.describe Article::Crawling::PageBody do
     expect(page).to have_attributes(text: nil, html: nil, lead: sentence)
   end
 
+  it "見出しのタグで包んだ段落を、見出しではなく段落として取り出すこと" do
+    page = parse("<main><h2>題</h2><h6><p>#{sentence}</p><p>#{sentence}</p></h6></main>")
+
+    expect(page).to have_attributes(text: "## 題\n#{sentence}\n#{sentence}",
+                                    html: "<h2>題</h2><p>#{sentence}</p><p>#{sentence}</p>")
+  end
+
+  it "本文より後ろに、別の記事へのリンクの見出しが長く並んでいても、本文だけを取り出すこと" do
+    headlines = "<ul>#{%(<li><h4><a href="https://example.org/b">#{sentence}</a></h4><p>短い紹介</p></li>) * 9}</ul>"
+    page = parse("<div><div><p>#{sentence}</p><p>#{sentence}</p></div>#{headlines}</div>")
+
+    expect(page.html).to eq("<p>#{sentence}</p><p>#{sentence}</p>")
+  end
+
+  it "本文の外の書き出しの前では、題名のすぐ下の副題と大きな写真を残し、横の欄の見出しとボタンの画像を除くこと" do
+    body = "<div><p>#{sentence}</p><p>#{sentence}</p></div>"
+    head = "<title>題名</title><p>分類</p><h1>題名</h1>"
+
+    expect(parse("#{head}<h3>副題</h3>#{body}").html).to start_with("<h3>副題</h3><p>#{sentence}")
+    expect(parse(%(#{head}<div><p>12月</p><h5>組織</h5></div>#{body})).html).to start_with("<p>#{sentence}")
+    expect(parse(%(#{head}<a href="#"><img src="b.svg"></a><img src="a.png"><p class="caption">写真</p>#{body})).html)
+      .to start_with('<figure><img src="https://example.com/a.png" alt=""></figure><p>写真</p>')
+  end
+
   it "段落のないページからも、箇条書きを取り出すこと" do
     expect(extract("<main><h2>4.1.1</h2><ul><li>不具合を直した</li></ul></main>")).to eq("## 4.1.1\n- 不具合を直した")
   end
@@ -124,6 +148,13 @@ RSpec.describe Article::Crawling::PageBody do
       expect(page.text).to eq("# 題名\n#{sentence}\n#{sentence}")
       expect(page.html).to eq("<p>#{sentence}</p><figure><img src=\"https://example.com/a.png\" alt=\"図\">" \
                               "<figcaption>説明。#{sentence}</figcaption></figure><p>#{sentence}</p>")
+    end
+
+    it "押すと説明が開く用語を、説明を除いて文の中に残すこと" do
+      term = "<button aria-controls='w'>用語</button><span id='w' hidden>用語の説明</span>"
+      page = parse("<main><p>この#{term}を使う。#{sentence}</p><p><button>コピー</button>#{sentence}</p></main>")
+
+      expect(page.html).to eq("<p>この用語を使う。#{sentence}</p><p>#{sentence}</p>")
     end
 
     it "本文の前後から離れた画像と、別の記事への案内に付いた画像を除くこと" do

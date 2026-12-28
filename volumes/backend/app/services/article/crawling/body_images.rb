@@ -3,7 +3,7 @@ class Article
     # 本文の HTML の画像を、画面に出せるものだけにし、URL と説明を画像の要素にまとめる。
     class BodyImages
       # 遅れて読み込む画像は、src に仮の画像を置き、ほかの属性に URL を書く。
-      URL_ATTRIBUTES = %w[data-src data-original data-lazy-src src].freeze
+      URL_ATTRIBUTES = %w[data-src data-original data-lazy-src data-pagespeed-lazy-src src].freeze
       CAPTION = "data-caption".freeze
       # JavaScript が動かないときの画像。計測用の画像は、説明も大きさも書かないことが多い。
       FALLBACK = "img[alt]:not([alt='']), img[width]".freeze
