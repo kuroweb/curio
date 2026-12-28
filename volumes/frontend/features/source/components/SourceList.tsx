@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import { Alert, Stack } from '@mantine/core'
+import { Alert, Anchor, Stack } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { LinkButton } from '@/components/ui/LinkButton'
@@ -11,8 +11,11 @@ import { Notice } from '@/components/ui/Notice'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchSources } from '../api/sources'
+import { isFailing } from '../lib/state'
 
+import { AlertIcon } from './SourceIcons'
 import { SourceItem } from './SourceItem'
+import classes from './SourceList.module.css'
 
 import type { Source } from '../api/types'
 
@@ -35,8 +38,10 @@ export function SourceList() {
     setDeletedName(deleted.name)
   }
 
+  const failing = sources?.filter(isFailing) ?? []
+
   return (
-    <Stack>
+    <Stack gap='sm'>
       {error !== null && (
         <ErrorAlert message={`情報源を読み込めません: ${error}`} onRetry={() => void refresh()} />
       )}
@@ -52,6 +57,17 @@ export function SourceList() {
           style={{ overflowWrap: 'anywhere' }}
         >
           「{deletedName}」を削除しました
+        </Alert>
+      )}
+      {failing.length > 0 && (
+        <Alert role='note' color='red' icon={<AlertIcon />} title='取得に失敗している情報源' p='sm'>
+          <div className={classes.failures}>
+            {failing.map(({ id, name }) => (
+              <Anchor key={id} href={`#source-${id}`} inherit className={classes.failing}>
+                {name}
+              </Anchor>
+            ))}
+          </div>
         </Alert>
       )}
       {sources === null && error === null && <ListSkeleton />}

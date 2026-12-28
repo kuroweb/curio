@@ -40,6 +40,10 @@ function stubApi(sources: Source[], change?: () => Response) {
   return fetchMock
 }
 
+async function openMenu(name = 'Ruby') {
+  await userEvent.click(await screen.findByRole('button', { name: `${name}の操作` }))
+}
+
 describe('SourceList', () => {
   it('取得の状況を表示すること', async () => {
     stubApi([SOURCE])
@@ -73,6 +77,22 @@ describe('SourceList', () => {
 
     expect(await screen.findByText(/HTTP 404.*相手サイトの失敗が連続2回/)).toBeInTheDocument()
     expect(screen.getByText(/取りこぼした記事/)).toBeInTheDocument()
+  })
+
+  it('失敗している情報源だけを上に示し、その情報源へ移れること', async () => {
+    stubApi([
+      SOURCE,
+      { ...SOURCE, id: 2, name: '失敗中', last_error: 'HTTP 404' },
+      { ...SOURCE, id: 3, name: '休止中の失敗', enabled: false, last_error: 'HTTP 404' },
+    ])
+
+    render(<SourceList />)
+
+    const link = await screen.findByRole('link', { name: '失敗中' })
+    expect(link).toHaveAttribute('href', '#source-2')
+    expect(screen.getByRole('heading', { name: '失敗中' })).toHaveAttribute('id', 'source-2')
+    expect(screen.queryByRole('link', { name: 'Ruby' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '休止中の失敗' })).not.toBeInTheDocument()
   })
 
   it.each([
@@ -118,14 +138,45 @@ describe('SourceList', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('情報源を読み込めません')
   })
 
+  it('送っている間は、メニューのボタンにフォーカスを残し、メニューを開かないこと', async () => {
+    let finish = (_response: Response) => {}
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((_path, init) =>
+        init?.method
+          ? new Promise((resolve) => (finish = resolve))
+          : Promise.resolve(Response.json({ sources: [SOURCE] })),
+      ),
+    )
+    render(<SourceList />)
+    const button = await screen.findByRole('button', { name: 'Rubyの操作' })
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    ;(await screen.findByRole('menuitem', { name: '今すぐ取得' })).focus()
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'))
+    await waitFor(() => expect(button).toHaveFocus())
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    await userEvent.keyboard('{Enter}')
+    finish(Response.json({ ...SOURCE, fetching: true }))
+
+    expect(await screen.findByText('取得中')).toBeInTheDocument()
+    expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button).toHaveFocus()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it('今すぐ取得を押すと、取得中と表示し、もう一度押せないこと', async () => {
     const fetchMock = stubApi([SOURCE], () => Response.json({ ...SOURCE, fetching: true }))
     render(<SourceList />)
 
-    await userEvent.click(await screen.findByRole('button', { name: '今すぐ取得' }))
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: '今すぐ取得' }))
 
     expect(await screen.findByText('取得中')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '今すぐ取得' })).toBeDisabled()
+    await openMenu()
+    expect(await screen.findByRole('menuitem', { name: '今すぐ取得' })).toBeDisabled()
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/source/sources/1/fetch',
       expect.objectContaining({ method: 'POST' }),
@@ -136,11 +187,13 @@ describe('SourceList', () => {
     const fetchMock = stubApi([SOURCE], () => Response.json({ ...SOURCE, enabled: false }))
     render(<SourceList />)
 
-    await userEvent.click(await screen.findByRole('button', { name: '休止する' }))
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: '休止する' }))
 
     expect(await screen.findByText('休止中')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '今すぐ取得' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: '再開する' })).toBeEnabled()
+    await openMenu()
+    expect(await screen.findByRole('menuitem', { name: '今すぐ取得' })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: '再開する' })).toBeEnabled()
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/source/sources/1',
       expect.objectContaining({ method: 'PATCH', body: '{"enabled":false}' }),
@@ -152,12 +205,14 @@ describe('SourceList', () => {
     stubApi([SOURCE], () => Response.json({ error }, { status: 400 }))
     render(<SourceList />)
 
-    await userEvent.click(await screen.findByRole('button', { name: '今すぐ取得' }))
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: '今すぐ取得' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       '取得を始められませんでした: 休止中の情報源は取得できません',
     )
-    await waitFor(() => expect(screen.getByRole('button', { name: '今すぐ取得' })).toBeEnabled())
+    await openMenu()
+    expect(await screen.findByRole('menuitem', { name: '今すぐ取得' })).toBeEnabled()
   })
 
   describe('削除', () => {
@@ -181,7 +236,8 @@ describe('SourceList', () => {
       const deletions = stubDeletion(() => new Response(null, { status: 204 }))
       render(<SourceList />)
 
-      await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+      await openMenu()
+      await userEvent.click(await screen.findByRole('menuitem', { name: '削除' }))
       const dialog = within(await screen.findByRole('dialog', { name: '「Ruby」を削除しますか？' }))
       expect(await dialog.findByText('12件')).toBeInTheDocument()
       expect(dialog.getByText(/3件は残ります/)).toBeInTheDocument()
@@ -199,7 +255,8 @@ describe('SourceList', () => {
       const deletions = stubDeletion(() => new Response(null, { status: 204 }))
       render(<SourceList />)
 
-      await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+      await openMenu()
+      await userEvent.click(await screen.findByRole('menuitem', { name: '削除' }))
       await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -215,7 +272,8 @@ describe('SourceList', () => {
         stubDeletion(() => new Response(null, { status: 204 }), savedCount)
         render(<SourceList />)
 
-        await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+        await openMenu()
+        await userEvent.click(await screen.findByRole('menuitem', { name: '削除' }))
         await screen.findByText('12件')
 
         expect(screen.queryAllByText(/「あとで読む」に入れた記事/)).toHaveLength(shown)
@@ -227,7 +285,8 @@ describe('SourceList', () => {
       stubDeletion(() => Response.json({ error }, { status: 503 }))
       render(<SourceList />)
 
-      await userEvent.click(await screen.findByRole('button', { name: '削除' }))
+      await openMenu()
+      await userEvent.click(await screen.findByRole('menuitem', { name: '削除' }))
       await screen.findByText('12件')
       await userEvent.click(screen.getByRole('button', { name: '削除する' }))
 

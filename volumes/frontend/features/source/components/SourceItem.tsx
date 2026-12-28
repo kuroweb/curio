@@ -3,15 +3,16 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 
-import { Alert, Box, Button, Group, Paper, Text, Title } from '@mantine/core'
+import { ActionIcon, Alert, Box, Group, Loader, Menu, Paper, Text, Title } from '@mantine/core'
+import Link from 'next/link'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
-import { LinkButton } from '@/components/ui/LinkButton'
-import { PendingButton } from '@/components/ui/PendingButton'
+import { MoreIcon } from '@/components/ui/icons'
 import { errorMessage, formatDateTime } from '@/lib/format'
 
 import { requestSourceFetch, updateSource } from '../api/sources'
 import { FETCH_METHOD_LABELS, formatInterval, formatSearch } from '../lib/format'
+import { isFailing } from '../lib/state'
 
 import { DeleteSourceDialog } from './DeleteSourceDialog'
 import { AlertIcon } from './SourceIcons'
@@ -55,26 +56,34 @@ function resultItems(source: Source): { term: string; value: ReactNode; empty: b
 }
 
 export function SourceItem({ source, onChange, onDelete }: Props) {
-  const [running, setRunning] = useState<'fetch' | 'toggle' | null>(null)
+  const [running, setRunning] = useState(false)
+  const [menuOpened, setMenuOpened] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const headingId = `source-${source.id}`
 
-  const run = async (name: 'fetch' | 'toggle', failure: string, action: () => Promise<Source>) => {
-    setRunning(name)
+  const run = async (failure: string, action: () => Promise<Source>) => {
+    setRunning(true)
     setError(null)
     try {
       onChange(await action())
     } catch (error) {
       setError(`${failure}: ${errorMessage(error)}`)
     } finally {
-      setRunning(null)
+      setRunning(false)
     }
   }
 
   return (
-    <Paper component='section' withBorder p={{ base: 'md', sm: 'lg' }} aria-labelledby={headingId}>
-      <Group justify='space-between' align='flex-start' gap='sm' wrap='nowrap'>
+    <Paper
+      component='section'
+      withBorder
+      p='md'
+      aria-labelledby={headingId}
+      className={classes.item}
+      data-failed={isFailing(source) || undefined}
+    >
+      <Group gap='sm' wrap='nowrap'>
         <Title
           order={2}
           id={headingId}
@@ -84,6 +93,60 @@ export function SourceItem({ source, onChange, onDelete }: Props) {
           {source.name}
         </Title>
         <SourceStateBadge source={source} />
+        <Menu
+          position='bottom-end'
+          width={200}
+          opened={menuOpened}
+          onChange={(opened) => setMenuOpened(opened && !running)}
+        >
+          <Menu.Target>
+            {/* loading は disabled になり、メニューを閉じたあとのキーボードの位置が失われる。 */}
+            <ActionIcon
+              variant='subtle'
+              color='gray'
+              className={classes.more}
+              aria-disabled={running || undefined}
+              aria-label={`${source.name}の操作`}
+            >
+              {running ? (
+                <Loader size='xs' color='currentColor' aria-hidden='true' />
+              ) : (
+                <MoreIcon />
+              )}
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item
+              className={classes.menuItem}
+              disabled={source.fetching || !source.enabled}
+              onClick={() =>
+                void run('取得を始められませんでした', () => requestSourceFetch(source.id))
+              }
+            >
+              今すぐ取得
+            </Menu.Item>
+            <Menu.Item
+              className={classes.menuItem}
+              onClick={() =>
+                void run(source.enabled ? '休止できませんでした' : '再開できませんでした', () =>
+                  updateSource(source.id, { enabled: !source.enabled }),
+                )
+              }
+            >
+              {source.enabled ? '休止する' : '再開する'}
+            </Menu.Item>
+            <Menu.Item component={Link} href={`/source/${source.id}`} className={classes.menuItem}>
+              変更
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item
+              className={`${classes.menuItem} ${classes.delete}`}
+              onClick={() => setDeleting(true)}
+            >
+              削除
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Group>
       <div className={classes.settings}>
         <span className={classes.method}>{FETCH_METHOD_LABELS[source.fetchMethod]}</span>
@@ -92,7 +155,7 @@ export function SourceItem({ source, onChange, onDelete }: Props) {
       {source.fetchMethod === 'hacker_news' ? (
         <Text className={classes.target}>{formatSearch(source)}</Text>
       ) : (
-        <Text className={`${classes.target} ${classes.url}`} lineClamp={2} title={source.url}>
+        <Text className={`${classes.target} ${classes.url}`} lineClamp={1} title={source.url}>
           {source.url}
         </Text>
       )}
@@ -126,68 +189,15 @@ export function SourceItem({ source, onChange, onDelete }: Props) {
       <dl className={classes.results}>
         {resultItems(source).map(({ term, value, empty }) => (
           <div key={term} className={classes.result}>
-            <Text component='dt' size='xs' c='dimmed'>
+            <Text component='dt' inherit c='dimmed'>
               {term}
             </Text>
-            <Text component='dd' size='sm' m={0} c={empty ? 'dimmed' : undefined}>
+            <Text component='dd' inherit m={0} c={empty ? 'dimmed' : undefined}>
               {value}
             </Text>
           </div>
         ))}
       </dl>
-      <Group gap='xs'>
-        <PendingButton
-          variant='default'
-          size='xs'
-          className={classes.button}
-          aria-describedby={headingId}
-          pending={running === 'fetch'}
-          disabled={running === 'toggle' || source.fetching || !source.enabled}
-          onClick={() =>
-            void run('fetch', '取得を始められませんでした', () => requestSourceFetch(source.id))
-          }
-        >
-          今すぐ取得
-        </PendingButton>
-        <PendingButton
-          variant='default'
-          size='xs'
-          className={classes.button}
-          aria-describedby={headingId}
-          pending={running === 'toggle'}
-          disabled={running === 'fetch'}
-          onClick={() =>
-            void run(
-              'toggle',
-              source.enabled ? '休止できませんでした' : '再開できませんでした',
-              () => updateSource(source.id, { enabled: !source.enabled }),
-            )
-          }
-        >
-          {source.enabled ? '休止する' : '再開する'}
-        </PendingButton>
-        <LinkButton
-          href={`/source/${source.id}`}
-          variant='subtle'
-          c='var(--mantine-color-anchor)'
-          size='xs'
-          className={classes.button}
-          aria-describedby={headingId}
-        >
-          変更
-        </LinkButton>
-        <Button
-          variant='outline'
-          color='red'
-          size='xs'
-          ml='auto'
-          className={`${classes.button} ${classes.delete}`}
-          aria-describedby={headingId}
-          onClick={() => setDeleting(true)}
-        >
-          削除
-        </Button>
-      </Group>
       {error !== null && (
         <Box mt='sm'>
           <ErrorAlert message={error} />

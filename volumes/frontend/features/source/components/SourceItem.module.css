@@ -1,4 +1,11 @@
+.item[data-failed] {
+  border-color: var(--mantine-color-error);
+}
+
 .name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--mantine-font-size-md);
   overflow-wrap: anywhere;
 
   &[data-paused] {
@@ -32,36 +39,32 @@
 }
 
 .results {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px var(--mantine-spacing-md);
-  margin: var(--mantine-spacing-md) 0;
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--mantine-spacing-md);
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .result {
-  display: grid;
-  grid-column: span 2;
-  grid-template-columns: subgrid;
-  align-items: baseline;
+  display: flex;
+  gap: 6px;
+}
 
-  @media (min-width: $mantine-breakpoint-sm) {
-    display: block;
-    grid-column: auto;
+.more {
+  @media (pointer: coarse) {
+    --ai-size: 44px;
+
+    margin-block: -8px;
   }
 }
 
-.button {
+.menuItem {
   @media (pointer: coarse) {
     min-height: 44px;
   }
 }
 
-/* outline の既定の文字と枠線は、暗い配色では白に近く、赤に見えない。 */
 .delete {
-  border-color: currentColor;
   color: var(--mantine-color-error);
 }
