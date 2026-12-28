@@ -62,7 +62,7 @@ export function ArticlePages({
     if (error === null) {
       return (
         <>
-          {toolbar && <Skeleton height={36} width={160} ml='auto' mb='md' aria-hidden='true' />}
+          {toolbar && <Skeleton width={174} className={classes.toolbar} aria-hidden='true' />}
           <ArticleListSkeleton layout={layout} byDay={byDay} />
         </>
       )
