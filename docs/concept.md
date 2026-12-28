@@ -27,7 +27,7 @@
 | BE | Rails（2026-12-26決定） |
 | DB・ジョブ | PostgreSQL、Solid Queue（2026-12-26決定） |
 | 「今日」の選び方 | LLMが重要度を判断して、新聞のような紙面を組む（2026-12-27決定）。「新聞のような『今日』」を参照 |
-| 認証 | 当面は何も作らない。外からは構築済みのTailscaleで使う |
+| 認証 | curioには作らない。手前のCloudflare Accessで、オーナー本人だけに限る（2026-12-28から） |
 | 動かす場所 | 自宅k8sのproduction（2026-12-26から）と、開発用の手元 |
 | 収集の設定 | 画面から変えられるようにする（2026-12-26決定）。項目は「収集の設定」を参照 |
 | 独立性 | price-monitoringのAuth Providerは使わない。curioは別サービスとして独立させる |
@@ -37,7 +37,7 @@
 
 ```mermaid
 flowchart LR
-  user["ブラウザ"] --> ing["Ingress"]
+  user["ブラウザ"] --> access["Cloudflare Access"] --> ing["Ingress"]
   ing --> fe["FE: Next.js"]
   ing --> api["curio api（Rails）"]
   api --> db[("PostgreSQL 18")]
@@ -55,7 +55,7 @@ flowchart LR
 | DB | PostgreSQL 18 | データ、ジョブ、検索を1つで始められる。類似検索や日本語検索の拡張を後から足せる。19は公開から約1か月なので見送る |
 | ジョブ | Solid Queue。記事と同じDBに置く | Rails標準で、Redisが要らない。記事の保存とジョブの登録を同じトランザクションで確定できる。全ワーカー合計の同時実行数も制限できる |
 | DB操作 | Active RecordとRailsのマイグレーション | 標準の仕組みで足りる |
-| アクセス制御 | 認証は作らず、インターネットに公開しない。自宅ネットワークかTailscaleからだけ届くようにする | 利用者は1人で、Tailscaleは構築済み |
+| アクセス制御 | curioには認証を作らず、Cloudflare TunnelとCloudflare Accessを前段に置く。通れるのはオーナー本人だけにする | 利用者は1人。Tailscaleを入れていない端末からも、curioのコードを変えずに使える |
 | 実行場所 | 自宅k8s。curio専用のnamespaceを作る。まずproductionだけにする | Argo CD、Ingress、ログ基盤がすでにある |
 | リポジトリ | curio 1つにFE・BE・APIスキーマを置く。マニフェストは既存のk8sリポジトリ | API変更とFE・BEの修正を1つのPRで揃えられる |
 
@@ -107,8 +107,8 @@ price-monitoringと同じく、Deploymentで1台動かし、Longhornのボリュ
 
 ## 他サービスとの境界
 
-- price-monitoringとは、DB、認証、API、namespaceのどれも共有しない。どちらかが止まっても、もう一方は動く
-- 共有するのは、Argo CD、Ingress、ログ基盤など、k8sクラスタ共通の仕組みだけにする
+- price-monitoringとは、DB、アプリの認証、API、namespaceのどれも共有しない。どちらかが止まっても、もう一方は動く
+- 共有するのは、Argo CD、Ingress、前段のCloudflare TunnelとAccess、ログ基盤など、k8sクラスタ共通の仕組みだけにする
 
 ## BEの内部構成
 
@@ -130,16 +130,23 @@ price-monitoringと同じく、Deploymentで1台動かし、Longhornのボリュ
 
 ## 外からの使い方と守り
 
-当面は認証を作らず、外からは構築済みのTailscaleで使う。
+curioには認証を作らず、手前のCloudflare Accessを唯一の認証にする（2026-12-28から）。オーナー本人だけが、Tailscaleを入れていない端末からも使える。
 
-ネットワークを閉じていても、本人のブラウザが開いた悪意のあるページから、curioへ操作を送られることがある。次の4つは最初から入れる。
+- curioのホスト名は、自宅ネットワークやTailscaleの端末からも、Cloudflareを経由する
+- 未ログインの要求は、Accessのログインへ飛ばされる。通れるのはオーナーのメールアドレスだけで、メールで届くワンタイムコードでログインする。ログインは1週間続く
+- クラスタ内のcloudflaredでもAccessのJWTを検証し、Accessを通っていない要求を拒否する
+- Ingressへ直接つなぐ経路は、Cloudflareの障害時のために残す。自宅ネットワークとTailscaleからだけ届き、Accessを通らない。使うときは、端末の `hosts` で同じホスト名をIngressへ向ける
+
+構成と手順書は、[k8sリポジトリの説明](https://github.com/kuroweb/k8s/blob/master/docs/cloudflared.md)にある。
+
+Accessで本人に限っていても、本人のブラウザが開いた悪意のあるページから、curioへ操作を送られることがある。次の4つは最初から入れる。
 
 - 変更を伴う要求は、ブラウザが付ける `Sec-Fetch-Site` と `Origin` を見て、他サイトからのものを拒否する。どちらもない要求も拒否する。`Sec-Fetch-Site` はHTTPSかlocalhostでしか送られないので、HTTPで配るときは `Origin` だけで判定する。GETでは状態を変えない
 - Railsの `config.hosts` で、決めた名前と違うHostの要求を拒否する
 - FEとAPIは同じホスト名で配り、CORSは許可しない
 - PostgreSQLへの接続は、NetworkPolicyで必要なものだけに限る
 
-Tailscaleを入れられない端末から使いたくなったら、手前で認証するCloudflare Access（50ユーザーまで無料、2026-12-25に確認）を足す。curioのコードは変えずに済む。Auth0、Clerk、Firebase Authentication、Supabase Auth、Amazon Cognitoにも無料枠はあるが、アプリへの組み込みが要り、1人用には過剰なので採らない。
+Cloudflare Accessを選んだのは、curioのコードを変えずに済み、50ユーザーまで無料（2026-12-25に確認）だからである。Auth0、Clerk、Firebase Authentication、Supabase Auth、Amazon Cognitoにも無料枠はあるが、アプリへの組み込みが要り、1人用には過剰なので採らない。
 
 # 処理の流れ
 
@@ -268,7 +275,7 @@ flowchart LR
 | Longhornの更新 | curioのデプロイとは切り離す | curioを動かす条件ではない。クラスタ全体に及ぶ |
 | DB変更 | リリースごとのJobが成功してから、apiとworkerを入れ替える | 失敗したときは、いまの版が動き続ける |
 | デプロイ | `master` へのマージでCIを通し、変わったイメージだけを作り、Argo CDで反映する | price-monitoringと同じ流れを使える |
-| 公開範囲 | 入口はHTTPSの1つだけにし、DBとAPIはクラスタの外に出さない | 認証がないので、入口の守りを通らない経路を作らない |
+| 公開範囲 | インターネットからの入口はCloudflare Tunnelの1つだけにし、DBとAPIはクラスタの外に出さない。Ingressへ直接つなぐ経路は、自宅ネットワークとTailscaleからだけ届くようにする | curio自体に認証がないので、Accessを通らない経路は、障害時のために残す内部の経路だけにする |
 | 停止の検知 | 最初は入れず、あとから足す | デプロイの条件ではない。稼働状況は画面で確かめられる |
 
 - VictoriaMetricsとアラートは、最初は入れない
@@ -680,7 +687,7 @@ Xで話題のポストを集めたい（2026-12-27、オーナーの希望）。
 
 ## 見た目と品質
 
-- 自宅のPCと、Tailscale越しのスマートフォンの両方で使える
+- 自宅のPCと、外出先のスマートフォンの両方で使える
 - 明るい配色と暗い配色を、画面から切り替えられる（2026-12-27、オーナーの希望「ダークモード・ライトモードを切り替えできるようにしたい」。それまでは端末の設定に合わせるだけだった）。選べるのは「ライト」「ダーク」「端末の設定に合わせる」の3つで、初めの値は「端末の設定に合わせる」。選んだ値はブラウザに覚えさせ、端末ごとに別々に持つ（利用者は1人で、サーバーに設定を持つほどではない）。切り替えはナビゲーションに置く。1280pxではサイドバーの下端、390pxでは「その他」のメニューに置く（たまにしか変えない設定なので、390pxの画面の上は使わない）。読み込みのときに、選んでいない配色が一瞬出ないようにする
 - 読み込み中、0件、失敗、存在しないページのどれにも専用の表示を用意する
 - キーボードだけで操作でき、読み上げにも対応する
