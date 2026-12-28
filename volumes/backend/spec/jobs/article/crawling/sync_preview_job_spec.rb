@@ -140,8 +140,8 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
 
       lines = capture_json_log { described_class.perform_now(preview.id) }
 
-      expect(preview.reload).to have_attributes(next_page_url: nil, last_error: /HTTP 404/, next_fetch_at: now,
-                                                attempt_count: 0)
+      expect(preview.reload).to have_attributes(next_page_url: nil, last_error: /HTTP 404/, page_error: nil,
+                                                next_fetch_at: now, attempt_count: 0)
       expect(ArticleContent.sole.page_body_html).to eq("<p>一</p>")
       expect(lines.first[:msg]).to start_with("記事の続きのページを読めませんでした")
     end
@@ -201,7 +201,8 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     stub_page(status: 404)
 
     expect { described_class.perform_now(preview.id) }.not_to(change { source.reload.attributes })
-    expect(preview.reload).to have_attributes(last_error: /HTTP 404/, next_fetch_at: now + 1.hour, page_read_at: nil)
+    expect(preview.reload).to have_attributes(last_error: /HTTP 404/, next_fetch_at: now + 1.hour, page_read_at: nil,
+                                              page_error: nil)
   end
 
   it "記事のページが示す画像の URL を使えなければ、本文を残し、理由も残すこと" do
@@ -233,6 +234,16 @@ RSpec.describe Article::Crawling::SyncPreviewJob do
     open_sites
     described_class.perform_now(preview.id)
     expect(ArticleThumbnail.sole.article).to eq(article)
+    expect(preview.reload).to have_attributes(last_error: nil, page_error: /HTTP 403/)
+  end
+
+  it "あきらめた記事のページを読み直せたら、あきらめた理由を消すこと" do
+    preview.update!(page_error: "HTTP 403")
+    stub_page
+
+    described_class.perform_now(preview.id)
+
+    expect(preview.reload.page_error).to be_nil
   end
 
   context "X のポストのとき" do

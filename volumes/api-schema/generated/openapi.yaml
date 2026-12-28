@@ -9,7 +9,7 @@ tags:
   - name: Feedback
     description: 記事への反応を記録し、既読と未読を切り替える
   - name: Source
-    description: 情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる
+    description: 情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる。記事を取り込まないサイトを決める
   - name: Status
     description: DB、worker、紙面が動いているかを確かめる
 paths:
@@ -510,6 +510,100 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Feedback.CreateReactionRequest'
+  /api/v1/source/excluded_sites:
+    get:
+      operationId: ExcludedSiteOperations_index
+      description: 除外するサイトをすべて返す
+      parameters: []
+      responses:
+        '200':
+          description: 登録した除外するサイト
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.ExcludedSiteList'
+      tags:
+        - Source
+    post:
+      operationId: ExcludedSiteOperations_create
+      description: 除外するサイトを登録し、すでにあるそのサイトの記事を、その反応と一緒に消す。消した記事は戻せない。「あとで読む」に取っておいた記事と、ほかの情報源にも載った記事も含む。登録したあとは、どの情報源に載っても取り込まない
+      parameters: []
+      responses:
+        '201':
+          description: 登録した除外するサイト
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.ExcludedSite'
+        '400':
+          description: ドメインの形が正しくない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '409':
+          description: 同じドメインが登録済み
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Source.CreateExcludedSiteRequest'
+  /api/v1/source/excluded_sites/deletion_preview:
+    get:
+      operationId: ExcludedSiteOperations_deletion_preview
+      description: 登録すると消える記事の件数を返す。何も登録せず、何も消さない
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Source.SiteDomain'
+          explode: false
+      responses:
+        '200':
+          description: 登録するドメインと、消える記事の件数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.ExcludedSiteDeletionPreview'
+        '400':
+          description: ドメインの形が正しくないか、すでに登録済み
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
+  /api/v1/source/excluded_sites/{id}:
+    delete:
+      operationId: ExcludedSiteOperations_delete
+      description: サイトの除外を外す。次の取得から、また記事を取り込む。登録したときに消した記事は戻さない
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 外す除外するサイトの ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: 外した
+        '404':
+          description: 除外するサイトがない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
   /api/v1/source/sources:
     get:
       operationId: SourceOperations_index
@@ -759,6 +853,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
+  /api/v1/source/unreadable_sites:
+    get:
+      operationId: UnreadableSiteOperations_index
+      description: 記事のページを読めずにあきらめた記事があるサイトを返す
+      parameters: []
+      responses:
+        '200':
+          description: 読めなかったサイトと、記事の件数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.UnreadableSiteList'
       tags:
         - Source
   /api/v1/status:
@@ -1527,6 +1635,15 @@ components:
         - read
         - unread
       description: opened は記事を開いた、read は開かずに既読にした、unread は未読に戻した
+    Source.CreateExcludedSiteRequest:
+      type: object
+      required:
+        - domain
+      properties:
+        domain:
+          $ref: '#/components/schemas/Source.SiteDomain'
+      description: 登録する除外するサイト
+      additionalProperties: false
     Source.CreateSourceRequest:
       type: object
       required:
@@ -1638,6 +1755,53 @@ components:
           description: 残る記事の件数。ほかの情報源にも載った記事
       description: 情報源を削除したときに、一緒に消える記事と残る記事の件数
       additionalProperties: false
+    Source.ExcludedSite:
+      type: object
+      required:
+        - id
+        - domain
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 除外するサイトの ID
+        domain:
+          type: string
+          description: ドメイン。サブドメインも含めて、記事の URL のホスト名に当てはめる
+      description: 記事を取り込まないサイト
+      additionalProperties: false
+    Source.ExcludedSiteDeletionPreview:
+      type: object
+      required:
+        - domain
+        - deleted_article_count
+        - deleted_saved_article_count
+      properties:
+        domain:
+          type: string
+          description: 登録するドメイン。渡した値から取り出したもの
+        deleted_article_count:
+          type: integer
+          format: int32
+          description: 消える記事の件数。ほかの情報源にも載った記事も含む
+        deleted_saved_article_count:
+          type: integer
+          format: int32
+          description: 消える記事のうち、「あとで読む」に取っておいた記事の件数
+      description: 除外するサイトを登録したときに消える記事の件数
+      additionalProperties: false
+    Source.ExcludedSiteList:
+      type: object
+      required:
+        - excluded_sites
+      properties:
+        excluded_sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source.ExcludedSite'
+          description: ドメインの順
+      description: 登録したすべての除外するサイト
+      additionalProperties: false
     Source.FeedUrl:
       type: string
       minLength: 1
@@ -1672,6 +1836,11 @@ components:
       minLength: 1
       maxLength: 200
       description: 投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外
+    Source.SiteDomain:
+      type: string
+      minLength: 1
+      maxLength: 2000
+      description: ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする
     Source.Source:
       type: object
       required:
@@ -1833,6 +2002,33 @@ components:
           nullable: true
           description: 失敗した理由。null は失敗していない
       description: 登録前の試し取得。情報源と記事は保存しない
+      additionalProperties: false
+    Source.UnreadableSite:
+      type: object
+      required:
+        - domain
+        - article_count
+      properties:
+        domain:
+          type: string
+          description: 記事の URL のホスト名。先頭の「www.」は除く
+        article_count:
+          type: integer
+          format: int32
+          description: 記事のページを読めずにあきらめた記事の件数
+      description: 記事のページを読めずにあきらめた記事があるサイト
+      additionalProperties: false
+    Source.UnreadableSiteList:
+      type: object
+      required:
+        - unreadable_sites
+      properties:
+        unreadable_sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source.UnreadableSite'
+          description: 件数の多い順。同じ件数なら、ドメインの順。除外したサイトは含まない
+      description: 記事のページを読めずにあきらめた記事がある、すべてのサイト
       additionalProperties: false
     Source.UpdateSourceRequest:
       type: object

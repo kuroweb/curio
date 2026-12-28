@@ -289,7 +289,65 @@
 
 ---
 ## Source
-情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる
+情報源を登録、変更、削除し、取得する。登録や変更の前に、試し取得で確かめる。記事を取り込まないサイトを決める
+
+### [GET] /api/v1/source/excluded_sites
+除外するサイトをすべて返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 登録した除外するサイト | **application/json**: [Source.ExcludedSiteList](#sourceexcludedsitelist-schema)<br> |
+
+### [POST] /api/v1/source/excluded_sites
+除外するサイトを登録し、すでにあるそのサイトの記事を、その反応と一緒に消す。消した記事は戻せない。「あとで読む」に取っておいた記事と、ほかの情報源にも載った記事も含む。登録したあとは、どの情報源に載っても取り込まない
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Source.CreateExcludedSiteRequest](#sourcecreateexcludedsiterequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 201 | 登録した除外するサイト | **application/json**: [Source.ExcludedSite](#sourceexcludedsite-schema)<br> |
+| 400 | ドメインの形が正しくない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じドメインが登録済み | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [GET] /api/v1/source/excluded_sites/deletion_preview
+登録すると消える記事の件数を返す。何も登録せず、何も消さない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema | Explode |
+| ---- | ---------- | ----------- | -------- | ------ | ------- |
+| domain | query |  | Yes | [Source.SiteDomain](#sourcesitedomain-schema) | No |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 登録するドメインと、消える記事の件数 | **application/json**: [Source.ExcludedSiteDeletionPreview](#sourceexcludedsitedeletionpreview-schema)<br> |
+| 400 | ドメインの形が正しくないか、すでに登録済み | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [DELETE] /api/v1/source/excluded_sites/{id}
+サイトの除外を外す。次の取得から、また記事を取り込む。登録したときに消した記事は戻さない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| id | path | 外す除外するサイトの ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 204 | 外した |  |
+| 404 | 除外するサイトがない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/source/sources
 情報源をすべて返す
@@ -437,6 +495,15 @@ URL か Hacker News の検索を試しに取得する。取得は非同期に行
 | ---- | ----------- | ------ |
 | 200 | 試し取得の状況と結果 | **application/json**: [Source.TrialFetch](#sourcetrialfetch-schema)<br> |
 | 404 | 試し取得がないか、1日を過ぎて消えた | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [GET] /api/v1/source/unreadable_sites
+記事のページを読めずにあきらめた記事があるサイトを返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 読めなかったサイトと、記事の件数 | **application/json**: [Source.UnreadableSiteList](#sourceunreadablesitelist-schema)<br> |
 
 ---
 ## Status
@@ -791,6 +858,14 @@ opened は記事を開いた、read は開かずに既読にした、unread は�
 | ---- | ---- | ----------- | -------- |
 | Feedback.ReactionKind | string, <br>**Available values:** "opened", "read", "unread" | opened は記事を開いた、read は開かずに既読にした、unread は未読に戻した |  |
 
+#### Source.CreateExcludedSiteRequest Schema
+
+登録する除外するサイト
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| domain | [Source.SiteDomain](#sourcesitedomain-schema) |  | Yes |
+
 #### Source.CreateSourceRequest Schema
 
 登録する情報源の設定
@@ -831,6 +906,33 @@ opened は記事を開いた、read は開かずに既読にした、unread は�
 | deleted_article_count | integer | 一緒に消える記事の件数。この情報源だけから集めた記事 | Yes |
 | deleted_saved_article_count | integer | 一緒に消える記事のうち、「あとで読む」に取っておいた記事の件数 | Yes |
 | kept_article_count | integer | 残る記事の件数。ほかの情報源にも載った記事 | Yes |
+
+#### Source.ExcludedSite Schema
+
+記事を取り込まないサイト
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long | 除外するサイトの ID | Yes |
+| domain | string | ドメイン。サブドメインも含めて、記事の URL のホスト名に当てはめる | Yes |
+
+#### Source.ExcludedSiteDeletionPreview Schema
+
+除外するサイトを登録したときに消える記事の件数
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| domain | string | 登録するドメイン。渡した値から取り出したもの | Yes |
+| deleted_article_count | integer | 消える記事の件数。ほかの情報源にも載った記事も含む | Yes |
+| deleted_saved_article_count | integer | 消える記事のうち、「あとで読む」に取っておいた記事の件数 | Yes |
+
+#### Source.ExcludedSiteList Schema
+
+登録したすべての除外するサイト
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| excluded_sites | [ [Source.ExcludedSite](#sourceexcludedsite-schema) ] | ドメインの順 | Yes |
 
 #### Source.FeedUrl Schema
 
@@ -879,6 +981,14 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | Source.SearchQuery | string | 投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外 |  |
+
+#### Source.SiteDomain Schema
+
+ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Source.SiteDomain | string | ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする |  |
 
 #### Source.Source Schema
 
@@ -935,6 +1045,23 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | item_count | integer or null | 読み取れた件数。null は終わっていないか、失敗した | Yes |
 | titles | [ string ] | 読み取れた記事の題名。先頭の20件まで | Yes |
 | error | string or null | 失敗した理由。null は失敗していない | Yes |
+
+#### Source.UnreadableSite Schema
+
+記事のページを読めずにあきらめた記事があるサイト
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| domain | string | 記事の URL のホスト名。先頭の「www.」は除く | Yes |
+| article_count | integer | 記事のページを読めずにあきらめた記事の件数 | Yes |
+
+#### Source.UnreadableSiteList Schema
+
+記事のページを読めずにあきらめた記事がある、すべてのサイト
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| unreadable_sites | [ [Source.UnreadableSite](#sourceunreadablesite-schema) ] | 件数の多い順。同じ件数なら、ドメインの順。除外したサイトは含まない | Yes |
 
 #### Source.UpdateSourceRequest Schema
 

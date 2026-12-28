@@ -232,6 +232,64 @@ model CreateTrialFetchRequest {
   ...FetchTarget;
 }
 
+@doc("記事を取り込まないサイト")
+@extension("additionalProperties", false)
+model ExcludedSite {
+  @doc("除外するサイトの ID")
+  id: int64;
+
+  @doc("ドメイン。サブドメインも含めて、記事の URL のホスト名に当てはめる")
+  domain: string;
+}
+
+@doc("登録したすべての除外するサイト")
+@extension("additionalProperties", false)
+model ExcludedSiteList {
+  @doc("ドメインの順")
+  excluded_sites: ExcludedSite[];
+}
+
+@doc("除外するサイトを登録したときに消える記事の件数")
+@extension("additionalProperties", false)
+model ExcludedSiteDeletionPreview {
+  @doc("登録するドメイン。渡した値から取り出したもの")
+  domain: string;
+
+  @doc("消える記事の件数。ほかの情報源にも載った記事も含む")
+  deleted_article_count: int32;
+
+  @doc("消える記事のうち、「あとで読む」に取っておいた記事の件数")
+  deleted_saved_article_count: int32;
+}
+
+@doc("ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする")
+@minLength(1)
+@maxLength(2000)
+scalar SiteDomain extends string;
+
+@doc("登録する除外するサイト")
+@extension("additionalProperties", false)
+model CreateExcludedSiteRequest {
+  domain: SiteDomain;
+}
+
+@doc("記事のページを読めずにあきらめた記事があるサイト")
+@extension("additionalProperties", false)
+model UnreadableSite {
+  @doc("記事の URL のホスト名。先頭の「www.」は除く")
+  domain: string;
+
+  @doc("記事のページを読めずにあきらめた記事の件数")
+  article_count: int32;
+}
+
+@doc("記事のページを読めずにあきらめた記事がある、すべてのサイト")
+@extension("additionalProperties", false)
+model UnreadableSiteList {
+  @doc("件数の多い順。同じ件数なら、ドメインの順。除外したサイトは含まない")
+  unreadable_sites: UnreadableSite[];
+}
+
 @tag("Source")
 @route("/api/v1/source/sources")
 interface SourceOperations {
@@ -336,4 +394,57 @@ interface TrialFetchOperations {
     @path
     id: int64,
   ): TrialFetch | Common.NotFound<"試し取得がないか、1日を過ぎて消えた">;
+}
+
+@tag("Source")
+@route("/api/v1/source/excluded_sites")
+interface ExcludedSiteOperations {
+  @doc("除外するサイトをすべて返す")
+  @returnsDoc("登録した除外するサイト")
+  @get
+  index(): ExcludedSiteList;
+
+  @doc("除外するサイトを登録し、すでにあるそのサイトの記事を、その反応と一緒に消す。消した記事は戻せない。「あとで読む」に取っておいた記事と、ほかの情報源にも載った記事も含む。登録したあとは、どの情報源に載っても取り込まない")
+  @returnsDoc("登録した除外するサイト")
+  @post
+  create(@body body: CreateExcludedSiteRequest):
+    | {
+        @statusCode _: 201;
+        @body body: ExcludedSite;
+      }
+    | Common.BadRequest<"ドメインの形が正しくない">
+    | Common.Conflict<"同じドメインが登録済み">;
+
+  @doc("サイトの除外を外す。次の取得から、また記事を取り込む。登録したときに消した記事は戻さない")
+  @returnsDoc("外した")
+  @delete
+  delete(
+    @doc("外す除外するサイトの ID")
+    @path
+    id: int64,
+  ):
+    | {
+        @statusCode _: 204;
+      }
+    | Common.NotFound<"除外するサイトがない">;
+
+  @doc("登録すると消える記事の件数を返す。何も登録せず、何も消さない")
+  @returnsDoc("登録するドメインと、消える記事の件数")
+  @route("deletion_preview")
+  @get
+  deletion_preview(
+    @query
+    domain: SiteDomain,
+  ):
+    | ExcludedSiteDeletionPreview
+    | Common.BadRequest<"ドメインの形が正しくないか、すでに登録済み">;
+}
+
+@tag("Source")
+@route("/api/v1/source/unreadable_sites")
+interface UnreadableSiteOperations {
+  @doc("記事のページを読めずにあきらめた記事があるサイトを返す")
+  @returnsDoc("読めなかったサイトと、記事の件数")
+  @get
+  index(): UnreadableSiteList;
 }

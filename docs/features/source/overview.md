@@ -34,6 +34,7 @@ flowchart LR
 - [試し取得](#試し取得)
 - [休止と再開](#休止と再開)
 - [情報源の削除](#情報源の削除)
+- [サイトの除外](#サイトの除外)
 - [情報源の取得](#情報源の取得)
 
 ## 機能詳細
@@ -97,6 +98,21 @@ flowchart LR
 - 記事の識別子も残さないので、同じ情報源を登録し直すと、相手サイトがまだ配っている記事が未読で戻る。
 - 削除の間は、記事の表全体への書き込みを止める。記事の保存や別の情報源の削除と重なっても、デッドロックや消し残しを起こさないためである。
 
+### サイトの除外
+
+- ドメインを登録すると、そのサイトの記事を、どの情報源に載っても取り込まない。本文を取得できないサイトの記事を出さないために使う。
+- ドメインは、サブドメインも含めて当てはめる。`nytimes.com` を登録すると `www.nytimes.com` の記事も除外し、`notnytimes.com` の記事は除外しない。
+- 当てはめるのは、[束ねるときに揃えた](crawling.md#記事の保存)記事の URL である。情報源として登録した URL、リダイレクト先、URL のない記事には当てはめない。
+- 入力は、ドメインでも URL でも受ける。URL はホスト名だけを使い、小文字にして、先頭の `www.` と末尾の `.` を除く。同じドメインは2つ登録できない。
+- X のポストの URL は `x.com` に揃えて保存しているので、`twitter.com` は `x.com` として登録する。
+- 登録の前に、消える記事の件数を示して確認する。「あとで読む」に入れた記事が消えるなら、その件数も示す。
+- 登録すると、すでにあるそのサイトの記事を、[情報源の削除](#情報源の削除)と同じものと一緒に消す。ほかの情報源にも載った記事と、「あとで読む」に取っておいた記事も消す。取得と重なっても消し残さないよう、消す間は記事の表全体への書き込みを止め、取得はそのあとに除外するサイトの一覧を読む。
+- 除外を外すと、次の取得から、相手サイトがまだ配っている記事をまた取り込む。応答が変わっていなくても読み取るよう、すべての情報源の `ETag`、`Last-Modified`、本文のハッシュを消す。消した記事の既読や反応は戻らない。
+- [試し取得](#試し取得)の件数と題名には、除外するサイトの記事も含む。
+- 失敗が続いたサイトを、自動では除外しない。一時的な障害でも記事が消え、気づかないまま減るためである。
+
+登録しやすいように、[記事のページを読めずにあきらめた](../article/preview.md#記事のページと画像の取得)記事があるサイトを、件数の多い順に同じ画面に出す。Togetter の続きのページだけを読めなかった記事は数えない。
+
 ### 情報源の取得
 
 登録した情報源を、worker が予定の時刻にプロキシを通して取得し、記事を保存する。取得の状況は、情報源の画面に表示する。詳しくは[情報源の取得](crawling.md)にある。
@@ -112,7 +128,7 @@ flowchart LR
 
 | 画面 | パス | 役割 |
 | --- | --- | --- |
-| 情報源 | `/source` | 情報源を登録した順に並べ、取得の状況を見る。情報源ごとのメニューから、今すぐ取得、休止、再開、変更、削除をする |
+| 情報源 | `/source` | 情報源を登録した順に並べ、取得の状況を見る。情報源ごとのメニューから、今すぐ取得、休止、再開、変更、削除をする。除外するサイトを登録し、外す |
 | 情報源の登録 | `/source/new` | 情報源を登録する。試しに取得する |
 | 情報源の変更 | `/source/<id>` | 情報源の設定を変える。試しに取得する |
 
@@ -149,6 +165,11 @@ flowchart LR
 | [`POST /api/v1/source/sources/{id}/fetch`](../../development/api/schema/README.md#post-apiv1sourcesourcesidfetch) | 「今すぐ取得」で、取得のジョブを入れる |
 | [`POST /api/v1/source/trial_fetches`](../../development/api/schema/README.md#post-apiv1sourcetrial_fetches) | 試し取得のジョブを入れる |
 | [`GET /api/v1/source/trial_fetches/{id}`](../../development/api/schema/README.md#get-apiv1sourcetrial_fetchesid) | 試し取得の結果を読む |
+| [`GET /api/v1/source/excluded_sites`](../../development/api/schema/README.md#get-apiv1sourceexcluded_sites) | 除外するサイトの一覧を読む |
+| [`POST /api/v1/source/excluded_sites`](../../development/api/schema/README.md#post-apiv1sourceexcluded_sites) | 除外するサイトを登録し、すでにある記事を消す |
+| [`DELETE /api/v1/source/excluded_sites/{id}`](../../development/api/schema/README.md#delete-apiv1sourceexcluded_sitesid) | 除外を外す |
+| [`GET /api/v1/source/excluded_sites/deletion_preview`](../../development/api/schema/README.md#get-apiv1sourceexcluded_sitesdeletion_preview) | 登録の確認で、登録するドメインと、消える記事の件数を読む |
+| [`GET /api/v1/source/unreadable_sites`](../../development/api/schema/README.md#get-apiv1sourceunreadable_sites) | 記事のページを読めなかったサイトと、その件数を読む |
 
 ## テーブル一覧
 
@@ -159,6 +180,7 @@ flowchart LR
 | [`fetch_results`](../../development/database/schema/public.fetch_results.md) | 取得した応答を残す。画面には出さない |
 | [`fetch_histories`](../../development/database/schema/public.fetch_histories.md) | 取得の1回ごとの結果を残す。画面には出さない |
 | [`trial_fetches`](../../development/database/schema/public.trial_fetches.md) | 試し取得の結果を持つ |
+| [`excluded_sites`](../../development/database/schema/public.excluded_sites.md) | 除外するサイトのドメインを持つ。取得が読む |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源にどの記事が載ったかを持つ。取得が書き、記事の画面も読む |
 
 取得が保存する記事のテーブルは、[記事のテーブル一覧](../article/overview.md#テーブル一覧)にある。
@@ -185,6 +207,10 @@ erDiagram
     bigint id PK
     text url
   }
+  excluded_sites {
+    bigint id PK
+    string domain
+  }
   entries {
     bigint id PK
     bigint source_id FK
@@ -197,6 +223,7 @@ erDiagram
   sources ||--o{ fetch_histories : "has many"
   sources ||--o{ entries : "has many"
   articles ||--o{ entries : "has many"
+  excluded_sites |o..o{ articles : "外部キーのない、URL のホスト名での対応。登録すると記事は消える"
   sites |o..o{ sources : "外部キーのない、URL のホスト名での対応"
   sites |o..o{ trial_fetches : "外部キーのない、URL のホスト名での対応"
 ```
