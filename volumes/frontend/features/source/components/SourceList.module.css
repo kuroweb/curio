@@ -1,0 +1,13 @@
+.failures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--mantine-spacing-md);
+}
+
+.failing {
+  overflow-wrap: anywhere;
+
+  @media (pointer: coarse) {
+    padding-block: 10px;
+  }
+}
