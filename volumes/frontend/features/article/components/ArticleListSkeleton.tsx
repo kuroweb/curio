@@ -20,7 +20,7 @@ export function ArticleListSkeleton({ layout = 'detail', byDay = false }: Props)
       <VisuallyHidden>読み込み中</VisuallyHidden>
       <div aria-hidden='true'>
         {byDay && (
-          <Group h={22} className={pagesClasses.dayTitle}>
+          <Group h={25} className={pagesClasses.dayTitle}>
             <Skeleton height={16} width={144} />
           </Group>
         )}
