@@ -2,9 +2,6 @@ class ArticlePreview < ApplicationRecord
   # RSS の本文がこれより短ければ、LLM に渡す材料には足りない。
   MIN_BODY_LENGTH = 1000
 
-  # 列を消す migration は、worker の入れ替わりより先に走るので、先に使うのをやめる。
-  self.ignored_columns += ["reread_requested"]
-
   belongs_to :article
 
   scope :due, lambda {
