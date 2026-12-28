@@ -1,0 +1,7 @@
+/* 既読の薄い字の中でも見分けられるよう、文字は薄くしない。 */
+.mark {
+  border-radius: 2px;
+  background: light-dark(var(--mantine-color-yellow-2), var(--mantine-color-yellow-8));
+  color: var(--mantine-color-text);
+  box-decoration-break: clone;
+}

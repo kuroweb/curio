@@ -18,22 +18,24 @@ import { ArticleItem } from './ArticleItem'
 import { ArticleListSkeleton } from './ArticleListSkeleton'
 import classes from './ArticlePages.module.css'
 
-import type { Article, ArticleList } from '../api/types'
+import type { ListedArticle, SavedArticleList } from '../api/types'
 import type { ArticleLayout } from '../hooks/useArticleLayout'
 
 interface Props {
   name: string
   label: string
+  query?: string
   layout: ArticleLayout
   byDay?: boolean
   toolbar?: ReactNode
-  fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<ArticleList>
+  fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<SavedArticleList>
   empty: ReactNode
 }
 
 export function ArticlePages({
   name,
   label,
+  query,
   layout,
   byDay = false,
   toolbar,
@@ -56,7 +58,7 @@ export function ArticlePages({
     reload,
     loadMore,
     update,
-  } = useCursorPages<Article>(name, fetchItems, articleElementId, withLatestChange)
+  } = useCursorPages<ListedArticle>(name, fetchItems, articleElementId, withLatestChange)
 
   if (articles === null) {
     if (error === null) return <ArticleListSkeleton />
@@ -64,12 +66,13 @@ export function ArticlePages({
   }
   if (articles.length === 0) return empty
 
-  const list = (listLabel: string, shown: Article[]) => (
+  const list = (listLabel: string, shown: ListedArticle[]) => (
     <ul aria-label={listLabel} className={classes.list}>
       {shown.map((article) => (
         <ArticleItem
           key={article.id}
           article={article}
+          query={query}
           layout={layout}
           dateFormat={byDay ? 'time' : 'date'}
           onChange={(id, change) => update((current) => withChange(current, id, change))}

@@ -6,7 +6,7 @@ class Article
       MAX_QUERY_LENGTH = 100
       ID = /\A\d{1,18}\z/
 
-      Page = Data.define(:articles, :next_cursor)
+      Page = Data.define(:articles, :match_excerpts, :next_cursor)
 
       def self.call(...)
         new(...).call
@@ -24,7 +24,8 @@ class Article
       def call
         articles = words.empty? ? first_page(scope) : search
         next_cursor = Cursor.build(*articles[PAGE_SIZE - 1].values_at(:posted_at, :id)) if articles.size > PAGE_SIZE
-        Page.new(articles: articles.first(PAGE_SIZE), next_cursor:)
+        shown = articles.first(PAGE_SIZE)
+        Page.new(articles: shown, match_excerpts: MatchExcerpts.call(shown, words), next_cursor:)
       end
 
       private
