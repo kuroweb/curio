@@ -124,6 +124,58 @@ RSpec.describe Source::Crawling::Syncer do
     expect(sync.all_items_new).to be(false)
   end
 
+  context "除外するサイトがあるとき" do
+    let(:excluded_item) { rss_item(9, link: "https://www.nytimes.com/9") }
+
+    before { ExcludedSite.create!(domain: "nytimes.com") }
+
+    it "そのサイトの記事を保存せず、読み取れた件数にだけ数えること" do
+      stub_request(:get, url).to_return(body: rss(excluded_item, rss_item(1)))
+
+      expect(sync).to have_attributes(item_count: 2, new_item_count: 1, last_error: nil)
+      expect(Entry.sole.identifier).to eq("guid:id-1")
+    end
+
+    it "除外していない掲載だけで、全件新着かを決めること" do
+      stub_request(:get, url).to_return({ body: rss(rss_item(1)) }, { body: rss(excluded_item, rss_item(2)) },
+                                        { body: rss(excluded_item, rss_item(2), rss_item(3)) })
+
+      expect(Array.new(3) { sync.all_items_new }).to eq([false, true, false])
+    end
+
+    it "掲載がすべて除外したサイトのものでも、0件の失敗にも、全件新着にもしないこと" do
+      responses = (1..4).map { |n| { body: rss(rss_item(n, link: "https://nytimes.com/#{n}")) } }
+      stub_request(:get, url).to_return(*responses)
+
+      expect(Array.new(4) { sync.slice(:item_count, :new_item_count, :all_items_new, :failure_count).values })
+        .to all(eq([1, 0, false, 0]))
+    end
+
+    it "除外を外すと、応答が変わっていなくても、次の取得で取り込むこと" do
+      stub_request(:get, url).to_return(body: rss(excluded_item, rss_item(1)), headers: { "ETag" => '"v1"' })
+      sync
+
+      ExcludedSite::Remover.call(ExcludedSite.sole)
+      source.reload
+
+      expect(sync).to have_attributes(new_item_count: 1, all_items_new: false)
+      expect(Article.pluck(:title)).to contain_exactly("記事1", "記事9")
+    end
+
+    it "取得している間に除外を外しても、応答が変わっていなければ、その次の取得で取り込むこと" do
+      response = { body: rss(excluded_item, rss_item(1)), headers: { "ETag" => '"v1"' } }
+      restore = lambda do |_request|
+        ExcludedSite.find_each { |excluded_site| ExcludedSite::Remover.call(excluded_site) }
+        response
+      end
+      stub_request(:get, url).to_return(response, restore, response)
+
+      expect(Array.new(2) { sync.slice(:new_item_count, :etag, :content_digest).values }.last).to eq([0, nil, nil])
+      expect(sync.new_item_count).to eq(1)
+      expect(Article.pluck(:title)).to contain_exactly("記事1", "記事9")
+    end
+  end
+
   it "失敗が続くと次回時刻を延ばし、成功したら元に戻すこと" do
     stub_request(:get, url).to_return({ status: 500 }, { status: 500 }, { body: rss(rss_item(1)) })
 

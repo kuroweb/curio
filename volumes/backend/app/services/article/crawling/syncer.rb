@@ -59,10 +59,11 @@ class Article
 
       # 次の予定がなければ最後の回なので、ページはあきらめ、画像だけでも取る。
       def fail_with(message)
-        last = (@preview.page_needed? || @preview.next_page_needed?) && @preview.next_fetch_at.nil?
+        page_needed = @preview.page_needed?
+        last = (page_needed || @preview.next_page_needed?) && @preview.next_fetch_at.nil?
         return save(last_error: message) unless last
 
-        finish_page(last_error: message, next_page_url: nil)
+        finish_page(last_error: message, next_page_url: nil, **(page_needed ? { page_error: message } : {}))
       end
 
       def finish_page(**attributes)
@@ -88,7 +89,7 @@ class Article
 
       def fill_from(page)
         excerpt = Preview::Excerpt.call(page.lead, title: @preview.article.title)
-        finish_page(last_error: nil, next_page_url: page.next_url) do
+        finish_page(last_error: nil, page_error: nil, next_page_url: page.next_url) do
           @preview.excerpt ||= excerpt
           assign_image(page) unless @preview.image_url
           PageBodyWriter.new(@preview.article_id).save(page) if page.text

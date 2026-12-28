@@ -246,6 +246,58 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/source/excluded_sites': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 除外するサイトをすべて返す */
+    get: operations['ExcludedSiteOperations_index']
+    put?: never
+    /** @description 除外するサイトを登録し、すでにあるそのサイトの記事を、その反応と一緒に消す。消した記事は戻せない。「あとで読む」に取っておいた記事と、ほかの情報源にも載った記事も含む。登録したあとは、どの情報源に載っても取り込まない */
+    post: operations['ExcludedSiteOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/source/excluded_sites/deletion_preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 登録すると消える記事の件数を返す。何も登録せず、何も消さない */
+    get: operations['ExcludedSiteOperations_deletion_preview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/source/excluded_sites/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** @description サイトの除外を外す。次の取得から、また記事を取り込む。登録したときに消した記事は戻さない */
+    delete: operations['ExcludedSiteOperations_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/source/sources': {
     parameters: {
       query?: never
@@ -343,6 +395,23 @@ export interface paths {
     }
     /** @description 試し取得の状況と結果を返す。作ってから1日で消える */
     get: operations['TrialFetchOperations_show']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/source/unreadable_sites': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 記事のページを読めずにあきらめた記事があるサイトを返す */
+    get: operations['UnreadableSiteOperations_index']
     put?: never
     post?: never
     delete?: never
@@ -793,6 +862,10 @@ export interface components {
      * @enum {string}
      */
     'Feedback.ReactionKind': 'opened' | 'read' | 'unread'
+    /** @description 登録する除外するサイト */
+    'Source.CreateExcludedSiteRequest': {
+      domain: components['schemas']['Source.SiteDomain']
+    }
     /** @description 登録する情報源の設定 */
     'Source.CreateSourceRequest': {
       name: components['schemas']['Source.SourceName']
@@ -875,6 +948,36 @@ export interface components {
        */
       kept_article_count: number
     }
+    /** @description 記事を取り込まないサイト */
+    'Source.ExcludedSite': {
+      /**
+       * Format: int64
+       * @description 除外するサイトの ID
+       */
+      id: number
+      /** @description ドメイン。サブドメインも含めて、記事の URL のホスト名に当てはめる */
+      domain: string
+    }
+    /** @description 除外するサイトを登録したときに消える記事の件数 */
+    'Source.ExcludedSiteDeletionPreview': {
+      /** @description 登録するドメイン。渡した値から取り出したもの */
+      domain: string
+      /**
+       * Format: int32
+       * @description 消える記事の件数。ほかの情報源にも載った記事も含む
+       */
+      deleted_article_count: number
+      /**
+       * Format: int32
+       * @description 消える記事のうち、「あとで読む」に取っておいた記事の件数
+       */
+      deleted_saved_article_count: number
+    }
+    /** @description 登録したすべての除外するサイト */
+    'Source.ExcludedSiteList': {
+      /** @description ドメインの順 */
+      excluded_sites: components['schemas']['Source.ExcludedSite'][]
+    }
     /** @description http か https の URL。ユーザー名とパスワードは含められない。フラグメントは除いて保存する */
     'Source.FeedUrl': string
     /**
@@ -896,6 +999,8 @@ export interface components {
     'Source.SearchAttribute': 'title' | 'url'
     /** @description 投稿を探す検索語。前後の空白を除いて保存する。空白で区切るとすべての語、"" で囲むと語の並び、語の前に - を付けると除外 */
     'Source.SearchQuery': string
+    /** @description ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする */
+    'Source.SiteDomain': string
     /** @description 情報源の設定と、いまの取得の状況 */
     'Source.Source': {
       /**
@@ -989,6 +1094,21 @@ export interface components {
       titles: string[]
       /** @description 失敗した理由。null は失敗していない */
       error: string | null
+    }
+    /** @description 記事のページを読めずにあきらめた記事があるサイト */
+    'Source.UnreadableSite': {
+      /** @description 記事の URL のホスト名。先頭の「www.」は除く */
+      domain: string
+      /**
+       * Format: int32
+       * @description 記事のページを読めずにあきらめた記事の件数
+       */
+      article_count: number
+    }
+    /** @description 記事のページを読めずにあきらめた記事がある、すべてのサイト */
+    'Source.UnreadableSiteList': {
+      /** @description 件数の多い順。同じ件数なら、ドメインの順。除外したサイトは含まない */
+      unreadable_sites: components['schemas']['Source.UnreadableSite'][]
     }
     /** @description 省略した項目は変えない。取得方法は変えられない。url、link_selector、search_query、search_attribute、min_points を変えると、取得の状況を消し、有効なら1分以内に取得のジョブを入れる */
     'Source.UpdateSourceRequest': {
@@ -1638,6 +1758,129 @@ export interface operations {
       }
     }
   }
+  ExcludedSiteOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 登録した除外するサイト */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.ExcludedSiteList']
+        }
+      }
+    }
+  }
+  ExcludedSiteOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Source.CreateExcludedSiteRequest']
+      }
+    }
+    responses: {
+      /** @description 登録した除外するサイト */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.ExcludedSite']
+        }
+      }
+      /** @description ドメインの形が正しくない */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 同じドメインが登録済み */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ExcludedSiteOperations_deletion_preview: {
+    parameters: {
+      query: {
+        domain: components['schemas']['Source.SiteDomain']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 登録するドメインと、消える記事の件数 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.ExcludedSiteDeletionPreview']
+        }
+      }
+      /** @description ドメインの形が正しくないか、すでに登録済み */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ExcludedSiteOperations_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 外す除外するサイトの ID */
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 外した */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 除外するサイトがない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
   SourceOperations_index: {
     parameters: {
       query?: never
@@ -1950,6 +2193,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  UnreadableSiteOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 読めなかったサイトと、記事の件数 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.UnreadableSiteList']
         }
       }
     }

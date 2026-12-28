@@ -27,6 +27,10 @@ Rails.application.routes.draw do
           get :deletion_preview, on: :member
         end
         resources :trial_fetches, only: %i[show create]
+        resources :excluded_sites, only: %i[index create destroy] do
+          get :deletion_preview, on: :collection
+        end
+        resources :unreadable_sites, only: :index
       end
     end
   end

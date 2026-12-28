@@ -12,6 +12,7 @@ class ArticlePreview < ApplicationRecord
     where.not(article_id: Entry.joins(:source).where(sources: { read_article_pages: false }).select(:article_id))
          .or(where(article_id: Article.recent.x_posts.select(:id)))
   }
+  scope :page_unreadable, -> { where.not(page_error: nil) }
   scope :insufficient, lambda {
     left_joins(article: :content)
       .where("article_previews.excerpt IS NULL OR article_previews.image_url IS NULL OR " \

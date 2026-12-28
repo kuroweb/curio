@@ -8,7 +8,7 @@
 | [public.article_digests](public.article_digests.md) | 10 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
 | [public.article_fields](public.article_fields.md) | 5 | 記事に付けた分野 | BASE TABLE |
 | [public.article_images](public.article_images.md) | 10 | 本文の画像のうち、元のページに大きさが書かれていないものと、調べた大きさ | BASE TABLE |
-| [public.article_previews](public.article_previews.md) | 11 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
+| [public.article_previews](public.article_previews.md) | 12 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
 | [public.article_reading_aids](public.article_reading_aids.md) | 10 | 記事を読む助けとして、頼まれてから LLM が書いた日本語訳か詳しい要点 | BASE TABLE |
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_social_counts](public.article_social_counts.md) | 9 | 記事に相手のサービスで付いた、いいねやブックマークの数。種類ごとに1行 | BASE TABLE |
@@ -19,6 +19,7 @@
 | [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
 | [public.editions](public.editions.md) | 5 | 「今日」の1日分の紙面 | BASE TABLE |
 | [public.entries](public.entries.md) | 10 | 情報源への記事の掲載。同じ記事が複数の情報源に載ることがある | BASE TABLE |
+| [public.excluded_sites](public.excluded_sites.md) | 4 | 記事を取り込まないサイト | BASE TABLE |
 | [public.fetch_histories](public.fetch_histories.md) | 9 | 取得の1回ごとの結果 | BASE TABLE |
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
 | [public.fields](public.fields.md) | 5 | 記事が何についてのものかを表す分野 | BASE TABLE |
@@ -139,6 +140,8 @@ erDiagram
 "public.entries" {
   bigint source_id FK
   bigint article_id FK
+}
+"public.excluded_sites" {
 }
 "public.fetch_histories" {
   bigint source_id FK

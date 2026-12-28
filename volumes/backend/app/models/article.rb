@@ -3,6 +3,8 @@ class Article < ApplicationRecord
   # 一覧に出す項目を、記事ごとに読まないためのもの。
   LISTED_ASSOCIATIONS = [:preview, :digest, :thumbnail, :fields, :social_counts, { entries: :source }].freeze
 
+  HOST = "substring(articles.normalized_url FROM '^https?://(?:[^/?#@]*@)?([^/?#:]+)')".freeze
+
   has_one :content, class_name: "ArticleContent", dependent: :restrict_with_exception
   has_one :preview, class_name: "ArticlePreview", dependent: :restrict_with_exception
   has_one :digest, class_name: "ArticleDigest", dependent: :restrict_with_exception
@@ -30,6 +32,9 @@ class Article < ApplicationRecord
   scope :fetchable, -> { recent.in_enabled_source }
   scope :x_posts, -> { where("articles.normalized_url LIKE ?", "#{Source::XPostUrl::PREFIX}%") }
   scope :in_source, ->(source_id) { where(id: Entry.where(source_id:).select(:article_id)) }
+  scope :in_domain, lambda { |domain|
+    where("'.' || #{HOST} LIKE :pattern", pattern: "%.#{sanitize_sql_like(domain)}")
+  }
   scope :of_kind, ->(kind) { where(id: ArticleDigest.where(kind:).select(:article_id)) }
   scope :in_field, ->(field_id) { where(id: ArticleField.where(field_id:).select(:article_id)) }
   scope :only_in_source, lambda { |source_id|
