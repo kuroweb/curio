@@ -1,11 +1,16 @@
 export function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(value).toLocaleString('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
 }
 
 export function formatDate(value: string): string {
   const date = new Date(value)
-  const sameYear = date.getFullYear() === new Date().getFullYear()
+  const sameYear = dayInJapan(date).slice(0, 4) === todayInJapan().slice(0, 4)
   return date.toLocaleDateString('ja-JP', {
+    timeZone: 'Asia/Tokyo',
     ...(!sameYear && { year: 'numeric' }),
     month: 'long',
     day: 'numeric',
