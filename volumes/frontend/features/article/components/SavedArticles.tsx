@@ -4,6 +4,7 @@ import { Group } from '@mantine/core'
 
 import { LinkButton } from '@/components/ui/LinkButton'
 import { Notice } from '@/components/ui/Notice'
+import { SavedIcon } from '@/components/ui/icons'
 
 import { fetchSavedArticles } from '../api/savedArticles'
 import { useArticleLayout } from '../hooks/useArticleLayout'
@@ -23,16 +24,22 @@ export function SavedArticles() {
   return (
     <>
       <ReadingKeys />
-      <Group justify='flex-end' mb='md'>
-        <ArticleLayoutControl value={layout} onChange={setLayout} />
-      </Group>
       <ArticlePages
         name='saved'
         label='あとで読む記事'
         layout={layout}
+        toolbar={
+          <Group justify='flex-end' mb='md'>
+            <ArticleLayoutControl value={layout} onChange={setLayout} />
+          </Group>
+        }
         fetchPage={fetchPage}
         empty={
-          <Notice title='「あとで読む」に入れた記事はありません'>
+          <Notice
+            title='あとで読む記事はありません'
+            description='記事のしおりの印を押すと、ここに並びます'
+            icon={<SavedIcon />}
+          >
             <LinkButton href={ARTICLE_PATH}>すべての記事を見る</LinkButton>
           </Notice>
         }
