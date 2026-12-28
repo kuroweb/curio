@@ -25,6 +25,7 @@ import {
   StatusIcon,
   TodayIcon,
 } from '@/components/ui/icons'
+import { findOrigin } from '@/lib/returnPosition'
 
 import classes from './AppLayout.module.css'
 import { ColorSchemeControl } from './ColorSchemeControl'
@@ -50,7 +51,7 @@ function findCurrentHref(pathname: string): string | undefined {
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  const currentHref = findCurrentHref(pathname)
+  const currentHref = findCurrentHref(findOrigin(pathname) ?? pathname)
   const currentState = (href: string) => {
     if (href !== currentHref) return undefined
     return href === pathname ? 'page' : 'true'
