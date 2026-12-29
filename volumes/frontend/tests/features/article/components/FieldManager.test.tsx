@@ -50,12 +50,12 @@ async function add(name: string) {
 }
 
 async function rename(from: string, to: string) {
-  await userEvent.click(await screen.findByRole('button', { name: `${from}の名前を変える` }))
-  const dialog = within(await screen.findByRole('dialog', { name: `「${from}」の名前を変える` }))
+  await userEvent.click(await screen.findByRole('button', { name: `${from}の名前を変更` }))
+  const dialog = within(await screen.findByRole('dialog', { name: `「${from}」の名前を変更` }))
   const input = dialog.getByRole('textbox', { name: '新しい名前' })
   await userEvent.clear(input)
   if (to !== '') await userEvent.type(input, to)
-  await userEvent.click(dialog.getByRole('button', { name: '変える' }))
+  await userEvent.click(dialog.getByRole('button', { name: '変更する' }))
   return input
 }
 
@@ -127,7 +127,7 @@ describe('FieldManager', () => {
 
     await rename('料理', '食')
 
-    expect(await screen.findByRole('status')).toHaveTextContent('「料理」を「食」に変えました')
+    expect(await screen.findByRole('status')).toHaveTextContent('「料理」を「食」に変更しました')
     expect(screen.getByRole('status')).toHaveFocus()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect((await findRows('分野')).getByText('食')).toBeInTheDocument()
@@ -153,7 +153,7 @@ describe('FieldManager', () => {
     await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    await userEvent.click(screen.getByRole('button', { name: '園芸の名前を変える' }))
+    await userEvent.click(screen.getByRole('button', { name: '園芸の名前を変更' }))
 
     expect(await screen.findByRole('textbox', { name: '新しい名前' })).toHaveValue('園芸')
     expect(screen.queryByText('すでに登録されています')).not.toBeInTheDocument()

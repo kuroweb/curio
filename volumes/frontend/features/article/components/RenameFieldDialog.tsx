@@ -30,7 +30,7 @@ export function RenameFieldDialog({ field, opened, onRename, onClose }: Props) {
       onClose={() => {
         if (!saving) onClose()
       }}
-      title={`「${field.name}」の名前を変える`}
+      title={`「${field.name}」の名前を変更`}
       closeButtonProps={{ 'aria-label': '閉じる' }}
       centered
       styles={{ title: { fontWeight: 600, overflowWrap: 'anywhere' } }}
@@ -67,7 +67,7 @@ function RenameFieldForm({ field, saving, onSavingChange, onRename, onClose }: F
     onSavingChange(true)
     try {
       const { name } = await updateField(field.id, { name: input })
-      onRename(`「${field.name}」を「${name}」に変えました`)
+      onRename(`「${field.name}」を「${name}」に変更しました`)
     } catch (error) {
       form.setFieldError('name', errorMessage(error))
       form.getInputNode('name')?.focus()
@@ -96,7 +96,7 @@ function RenameFieldForm({ field, saving, onSavingChange, onRename, onClose }: F
             キャンセル
           </Button>
           <PendingButton type='submit' pending={saving}>
-            {saving ? '変えています' : '変える'}
+            {saving ? '変更しています' : '変更する'}
           </PendingButton>
         </Group>
       </Stack>

@@ -112,7 +112,7 @@ export function FieldManager() {
         </Alert>
       )}
       <Text size='sm' c='dimmed'>
-        LLM が記事に付ける分野です。合う分野がない記事が続くと、LLM が新しい分野を足します。
+        記事の内容に合わせて、自動で付けるラベルです。合う分野がない記事が増えると、新しい分野も自動で加わります。名前を変えたり除外したりしても、紙面で重視する分野は変わりません。
       </Text>
       <form
         noValidate
@@ -152,10 +152,10 @@ export function FieldManager() {
                   variant='default'
                   size='xs'
                   className={classes.button}
-                  aria-label={`${field.name}の名前を変える`}
+                  aria-label={`${field.name}の名前を変更`}
                   onClick={() => openRename(field)}
                 >
-                  変更
+                  名前を変更
                 </Button>
                 <PendingButton
                   variant='default'

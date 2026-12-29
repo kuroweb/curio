@@ -236,6 +236,7 @@ flowchart LR
     header -->|"「紙面の設定」"| setting
     setting -->|"組み直した紙面"| past
     setting -->|"候補の記事"| detail
+    setting -->|"「記事の分野」"| field
     today -->|"話題がないとき「すべての記事を見る」"| all
     today -->|"記事"| detail
     today -->|"前の紙面の日付"| past
@@ -277,8 +278,8 @@ flowchart LR
 | [`PUT /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#put-apiv1articleedition_field_setting) | 重視する分野の名前を画面で指定する。空なら指定をやめる |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{id}`](../../development/api/schema/README.md#get-apiv1articlearticlesid) | 記事の画面で、記事1件を本文つきで読む |
-| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」の絞り込みと、「紙面の設定」の重視する分野の候補に使う分野を読む |
-| [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「記事の分野」で、除外した分野も含めて、すべての分野を読む |
+| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」の絞り込みに使う分野を読む |
+| [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「記事の分野」と「紙面の設定」で、除外した分野も含めて、すべての分野を読む |
 | [`POST /api/v1/article/managed_fields`](../../development/api/schema/README.md#post-apiv1articlemanaged_fields) | 分野を足す |
 | [`PATCH /api/v1/article/managed_fields/{id}`](../../development/api/schema/README.md#patch-apiv1articlemanaged_fieldsid) | 分野の名前を変え、除外し、戻す |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
