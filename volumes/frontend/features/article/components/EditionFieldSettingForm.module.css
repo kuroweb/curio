@@ -1,50 +1,20 @@
-.names {
+.fields {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--mantine-spacing-xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+
+  /* 指で押せる範囲を上下に12pxずつ広げた分が、上下の行と重ならないようにする。 */
+  @media (pointer: coarse) {
+    row-gap: 24px;
+  }
 }
 
-.name {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding-block: 3px;
-  padding-inline: 10px 4px;
-  border: 1px solid light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
-  border-radius: var(--mantine-radius-sm);
-  font-size: var(--mantine-font-size-sm);
+.label {
   overflow-wrap: anywhere;
-}
-
-.remove {
-  flex-shrink: 0;
 
   @media (pointer: coarse) {
-    width: 44px;
-    height: 44px;
-  }
-}
-
-.add {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--mantine-spacing-xs);
-
-  > :first-child {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-.input {
-  /* 16px より小さいと、iOS の Safari が入力のときに画面を拡大する。 */
-  @media (pointer: coarse) {
-    min-height: 44px;
-    font-size: 16px;
+    margin-block: -12px;
+    padding-block: 12px;
   }
 }
 

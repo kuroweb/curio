@@ -8,20 +8,29 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { errorMessage } from '@/lib/format'
 
 import { fetchEditionFieldSetting } from '../api/editionFieldSetting'
+import { fetchManagedFields } from '../api/managedFields'
 
 import { EditionFieldSettingForm } from './EditionFieldSettingForm'
 
-import type { EditionFieldSetting } from '../api/types'
+import type { EditionFieldSetting, ManagedField } from '../api/types'
+
+interface Loaded {
+  setting: EditionFieldSetting
+  fields: ManagedField[]
+}
 
 export function EditionFieldSettingPanel() {
-  const [setting, setSetting] = useState<EditionFieldSetting | null>(null)
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async (signal: AbortSignal) => {
     try {
-      const next = await fetchEditionFieldSetting(signal)
+      const [setting, fields] = await Promise.all([
+        fetchEditionFieldSetting(signal),
+        fetchManagedFields(signal),
+      ])
       if (signal.aborted) return
-      setSetting(next)
+      setLoaded({ setting, fields })
       setError(null)
     } catch (error) {
       if (!signal.aborted) setError(errorMessage(error))
@@ -40,8 +49,7 @@ export function EditionFieldSettingPanel() {
         重視する分野
       </Title>
       <Text size='sm'>
-        これらの分野にとって大きな出来事かどうかで、記事の重要度を判断します。保存すると、次に組む紙面から使います。1つも指定しなければ、LLM
-        が候補の記事から読み取ります。
+        チェックした分野にとって重要な記事ほど、紙面で大きく扱います。1つもチェックしなければ、集めた記事から分野を自動で判断します。保存すると、次に組む紙面から反映されます。
       </Text>
       {error !== null && (
         <ErrorAlert
@@ -49,13 +57,18 @@ export function EditionFieldSettingPanel() {
           onRetry={() => load(new AbortController().signal)}
         />
       )}
-      {setting === null && error === null && (
+      {loaded === null && error === null && (
         <div role='status'>
           <VisuallyHidden>読み込み中</VisuallyHidden>
           <Skeleton height={36} aria-hidden='true' />
         </div>
       )}
-      {setting !== null && <EditionFieldSettingForm setting={setting} />}
+      {loaded !== null && (
+        <EditionFieldSettingForm
+          setting={loaded.setting}
+          fieldNames={loaded.fields.filter(({ excluded }) => !excluded).map(({ name }) => name)}
+        />
+      )}
     </Stack>
   )
 }
