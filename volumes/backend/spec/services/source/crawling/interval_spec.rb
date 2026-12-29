@@ -63,6 +63,26 @@ RSpec.describe Source::Crawling::Interval do
     expect(described_class.call(create_source(fetch_interval_minutes: 1440))).to eq(30.minutes)
   end
 
+  context "トレンドの情報源のとき" do
+    let(:source) { create_source(fetch_interval_minutes: 1440, trending: true) }
+
+    it "朝5時20分（日本時間）をまたぐ間隔は、朝5時20分までに縮めること" do
+      expect(described_class.call(source, from: now - 2.hours)).to eq(140.minutes)
+      expect(described_class.call(source, from: now - 10.minutes)).to eq(30.minutes)
+      expect(described_class.call(source, from: now + 20.minutes)).to eq(24.hours)
+    end
+
+    it "朝5時20分の直前でも、30分は空けること" do
+      expect(described_class.call(source, from: now + 10.minutes)).to eq(30.minutes)
+    end
+
+    it "失敗が続いている間は、朝5時20分に合わせて縮めないこと" do
+      source.failure_count = 1
+
+      expect(described_class.call(source, from: now - 2.hours)).to eq(24.hours)
+    end
+  end
+
   it "失敗が続いている間は、朝5時に合わせて縮めないこと" do
     travel_to(now - 2.hours)
 
