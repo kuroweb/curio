@@ -126,6 +126,31 @@
 | 200 | 本文つきの記事 | **application/json**: [Article.ArticleDetail](#articlearticledetail-schema)<br> |
 | 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/edition_field_setting
+紙面の重要度を判断するときに重視する分野を返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 重視する分野 | **application/json**: [Article.EditionFieldSetting](#articleeditionfieldsetting-schema)<br> |
+
+### [PUT] /api/v1/article/edition_field_setting
+重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.UpdateEditionFieldSettingRequest](#articleupdateeditionfieldsettingrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 変えたあとの重視する分野 | **application/json**: [Article.EditionFieldSetting](#articleeditionfieldsetting-schema)<br> |
+| 400 | fields がないか、長すぎる | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/edition_recompositions
 最近の組み直しと、今日の残りの回数を返す
 
@@ -697,6 +722,15 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 | articles | [ [Article.Article](#articlearticle-schema) ] | LLM に渡す記事。posted_at の新しい順。60件まで | Yes |
 | omitted_count | integer | 候補が多すぎて、LLM に渡さない記事の件数 | Yes |
 
+#### Article.EditionFieldSetting Schema
+
+紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| fields | string or null | 画面で指定した分野。null は指定していない | Yes |
+| default_fields | string or null | api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない | Yes |
+
 #### Article.EditionList Schema
 
 組み終えた紙面の、1回分
@@ -831,6 +865,14 @@ front は一面、main は主な話題、brief はその他の話題
 | ---- | ---- | ----------- | -------- |
 | articles | [ [Article.Article](#articlearticle-schema) ] | 取っておいた日時の新しい順。50件まで | Yes |
 | next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
+
+#### Article.UpdateEditionFieldSettingRequest Schema
+
+重視する分野の変更
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| fields | string | 画面で指定する分野を並べた文。前後の空白を除き、続く空白と改行は1つの空白にして保存する。空なら、画面での指定をやめる | Yes |
 
 #### Common.Error Schema
 

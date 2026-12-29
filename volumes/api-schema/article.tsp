@@ -300,6 +300,24 @@ model CreateEditionRecompositionRequest {
   issued_on: plainDate;
 }
 
+@doc("紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る")
+@extension("additionalProperties", false)
+model EditionFieldSetting {
+  @doc("画面で指定した分野。null は指定していない")
+  fields: string | null;
+
+  @doc("api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない")
+  default_fields: string | null;
+}
+
+@doc("重視する分野の変更")
+@extension("additionalProperties", false)
+model UpdateEditionFieldSettingRequest {
+  @doc("画面で指定する分野を並べた文。前後の空白を除き、続く空白と改行は1つの空白にして保存する。空なら、画面での指定をやめる")
+  @maxLength(200)
+  fields: string;
+}
+
 @doc("queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった")
 enum ArticleReadingAidStatus {
   queued,
@@ -580,4 +598,20 @@ interface EditionRecompositionOperations {
       }
     | Common.BadRequest<"組めない日付か、同じ日付を組んでいる途中か、1日の回数を使い切った">
     | Common.Conflict<"同じ日付の要求が重なった">;
+}
+
+@tag("Article")
+@route("/api/v1/article/edition_field_setting")
+interface EditionFieldSettingOperations {
+  @doc("紙面の重要度を判断するときに重視する分野を返す")
+  @returnsDoc("重視する分野")
+  @get
+  show(): EditionFieldSetting;
+
+  @doc("重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない")
+  @returnsDoc("変えたあとの重視する分野")
+  @put
+  update(@body body: UpdateEditionFieldSettingRequest):
+    | EditionFieldSetting
+    | Common.BadRequest<"fields がないか、長すぎる">;
 }

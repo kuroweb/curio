@@ -37,10 +37,12 @@ class Article
 
       private
 
-      # 関心事は公開リポジトリに置かないので、環境変数で受け取る。
+      # 途中で設定が変わっても、渡す文と版が食い違わないよう、1回だけ読む。
       def system
-        fields = ENV["EDITION_FIELDS"].presence
-        format(TEMPLATE, fields: fields ? "分野は「#{fields}」です。" : "分野は、候補の情報源と記事から読み取ります。")
+        @system ||= begin
+          fields = ::EditionFieldSetting.fields || ::EditionFieldSetting.default_fields
+          format(TEMPLATE, fields: fields ? "分野は「#{fields}」です。" : "分野は、候補の情報源と記事から読み取ります。")
+        end
       end
 
       # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
