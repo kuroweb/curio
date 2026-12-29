@@ -9,9 +9,10 @@
 | Name | Type | Default | Nullable | Comment |
 | ---- | ---- | ------- | -------- | ------- |
 | id | bigint | nextval('edition_field_settings_id_seq'::regclass) | false |  |
-| fields | varchar |  | true | 分野を並べた文。NULL は画面で指定していない |
+| fields | varchar |  | true | names に分ける前の、分野を並べた文。もう使わない |
 | created_at | timestamp(6) with time zone |  | false |  |
 | updated_at | timestamp(6) with time zone |  | false |  |
+| names | varchar[] | '{}'::character varying[] | false | 重視する分野の名前。足した順。空は指定していない |
 
 ## Constraints
 
@@ -19,6 +20,7 @@
 | ---- | ---- | ---------- |
 | edition_field_settings_created_at_not_null | n | NOT NULL created_at |
 | edition_field_settings_id_not_null | n | NOT NULL id |
+| edition_field_settings_names_not_null | n | NOT NULL names |
 | edition_field_settings_updated_at_not_null | n | NOT NULL updated_at |
 | edition_field_settings_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 

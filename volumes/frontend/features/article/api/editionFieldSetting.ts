@@ -10,8 +10,8 @@ export async function fetchEditionFieldSetting(signal: AbortSignal): Promise<Edi
   return data
 }
 
-export async function updateEditionFieldSetting(fields: string): Promise<EditionFieldSetting> {
-  const { data, error } = await http<EditionFieldSetting>(PATH, { method: 'PUT', body: { fields } })
+export async function updateEditionFieldSetting(names: string[]): Promise<EditionFieldSetting> {
+  const { data, error } = await http<EditionFieldSetting>(PATH, { method: 'PUT', body: { names } })
   if (error) throw new Error(error.message)
   return data
 }

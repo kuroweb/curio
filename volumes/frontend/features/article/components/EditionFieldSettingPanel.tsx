@@ -2,16 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { Group, Skeleton, Stack, Text, TextInput, Title, VisuallyHidden } from '@mantine/core'
-import { useForm } from '@mantine/form'
+import { Skeleton, Stack, Text, Title, VisuallyHidden } from '@mantine/core'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
-import { PendingButton } from '@/components/ui/PendingButton'
 import { errorMessage } from '@/lib/format'
 
-import { fetchEditionFieldSetting, updateEditionFieldSetting } from '../api/editionFieldSetting'
+import { fetchEditionFieldSetting } from '../api/editionFieldSetting'
 
-import classes from './EditionFieldSettingPanel.module.css'
+import { EditionFieldSettingForm } from './EditionFieldSettingForm'
 
 import type { EditionFieldSetting } from '../api/types'
 
@@ -41,6 +39,10 @@ export function EditionFieldSettingPanel() {
       <Title order={2} id='edition-field-setting'>
         紙面で重視する分野
       </Title>
+      <Text size='sm'>
+        これらの分野にとって大きな出来事かどうかで、記事の重要度を判断します。1つも指定しなければ、LLM
+        が候補の記事から読み取ります。
+      </Text>
       {error !== null && (
         <ErrorAlert
           message={`重視する分野を読み込めません: ${error}`}
@@ -55,61 +57,5 @@ export function EditionFieldSettingPanel() {
       )}
       {setting !== null && <EditionFieldSettingForm setting={setting} />}
     </Stack>
-  )
-}
-
-function EditionFieldSettingForm({ setting }: { setting: EditionFieldSetting }) {
-  const form = useForm({
-    initialValues: { fields: setting.fields ?? '' },
-    onValuesChange: () => setSaved(false),
-  })
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const submit = async (fields: string) => {
-    setSaving(true)
-    setSaved(false)
-    setError(null)
-    try {
-      const next = await updateEditionFieldSetting(fields)
-      form.setValues({ fields: next.fields ?? '' })
-      setSaved(true)
-    } catch (error) {
-      setError(`保存できませんでした: ${errorMessage(error)}`)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <form
-      noValidate
-      onSubmit={form.onSubmit(({ fields }) => {
-        if (!saving) void submit(fields)
-      })}
-    >
-      <Stack>
-        <TextInput
-          label='分野'
-          description='この分野にとって大きな出来事かどうかで、記事の重要度を判断します。空にすると、LLM が候補の記事から読み取ります。'
-          placeholder='例: 料理、園芸'
-          maxLength={200}
-          autoComplete='off'
-          readOnly={saving}
-          classNames={{ input: classes.input }}
-          {...form.getInputProps('fields')}
-        />
-        {error !== null && <ErrorAlert message={error} />}
-        <Group gap='sm'>
-          <PendingButton type='submit' className={classes.button} pending={saving}>
-            {saving ? '保存しています' : '保存する'}
-          </PendingButton>
-          <Text role='status' size='sm'>
-            {saved && '保存しました。次に組む紙面から使います'}
-          </Text>
-        </Group>
-      </Stack>
-    </form>
   )
 }

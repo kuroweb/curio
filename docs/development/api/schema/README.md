@@ -149,7 +149,7 @@
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
 | 200 | 変えたあとの重視する分野 | **application/json**: [Article.EditionFieldSetting](#articleeditionfieldsetting-schema)<br> |
-| 400 | fields がないか、長すぎる | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 400 | names がないか、足した名前が長すぎるか、多すぎる | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/edition_recompositions
 最近の組み直しと、今日の残りの回数を返す
@@ -740,11 +740,11 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 
 #### Article.EditionFieldSetting Schema
 
-紙面の重要度を判断するときに重視する分野。fields が null なら、LLM が候補の記事から読み取る
+紙面の重要度を判断するときに重視する分野。names が空なら、LLM が候補の記事から読み取る
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fields | string or null | 画面で指定した分野。null は指定していない | Yes |
+| names | [ string ] | 画面で指定した分野の名前。足した順。記事に付ける分野とは別に持ち、記事の分野が一覧から外れても残る。空は指定していない | Yes |
 
 #### Article.EditionList Schema
 
@@ -887,7 +887,7 @@ front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fields | string | 画面で指定する分野を並べた文。前後の空白を除き、続く空白と改行は1つの空白にして保存する。空なら、画面での指定をやめる | Yes |
+| names | [ string ] | 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる | Yes |
 
 #### Common.Error Schema
 

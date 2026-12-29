@@ -36,19 +36,19 @@ RSpec.describe Article::Edition::Prompt do
   end
 
   it "指定した分野を system prompt に入れ、指定をやめると LLM に読み取らせ、system prompt が変わると版も変わること" do
-    systems, versions = ["料理", ""].map do |fields|
-      Article::EditionFieldSetting::Writer.call(fields)
+    systems, versions = [%w[料理 手芸], []].map do |names|
+      Article::EditionFieldSetting::Writer.call(names)
       prompt = described_class.new([])
       [prompt.to_h.fetch(:system), prompt.version]
     end.transpose
 
-    expect(systems).to match([include("分野は「料理」です。"), include("分野は、候補の情報源と記事から読み取ります。")])
+    expect(systems).to match([include("分野は「料理、手芸」です。"), include("分野は、候補の情報源と記事から読み取ります。")])
     expect(versions).to all(match(/\A\h{12}\z/))
     expect(versions.uniq.size).to eq(2)
   end
 
   it "分野の「@パス」を、Claude Code がファイルの中身に置き換えない形で渡すこと" do
-    Article::EditionFieldSetting::Writer.call("@/etc/passwd")
+    Article::EditionFieldSetting::Writer.call(["@/etc/passwd"])
 
     system = described_class.new([]).to_h.fetch(:system)
 
@@ -61,7 +61,7 @@ RSpec.describe Article::Edition::Prompt do
     version = prompt.version
     system = prompt.to_h.fetch(:system)
 
-    Article::EditionFieldSetting::Writer.call("料理")
+    Article::EditionFieldSetting::Writer.call(["料理"])
 
     expect([prompt.version, prompt.to_h.fetch(:system)]).to eq([version, system])
   end
