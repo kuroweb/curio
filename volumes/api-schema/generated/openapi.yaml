@@ -643,6 +643,32 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Source
+  /api/v1/source/opml_imports:
+    post:
+      operationId: OpmlImportOperations_create
+      description: OPML ファイルに書かれた RSS と Atom のフィードを、情報源としてまとめて登録し、1分以内に取得のジョブを入れる。フォルダの入れ子は無視する。設定は、情報源の登録の既定値にする。登録済みの URL と値の正しくないフィードは飛ばし、残りを登録する
+      parameters: []
+      responses:
+        '200':
+          description: 登録した件数と、飛ばしたフィード。1件も登録しなかったときも含む
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.OpmlImport'
+        '400':
+          description: OPML として読めないか、フィードがないか、大きさか件数の上限を超えている。1件も登録しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Source.CreateOpmlImportRequest'
   /api/v1/source/sources:
     get:
       operationId: SourceOperations_index
@@ -911,7 +937,7 @@ paths:
   /api/v1/status:
     get:
       operationId: StatusOperations_show
-      description: DB に接続できるか、worker が動いているか、紙面を組めたかを返す
+      description: DB に接続できるか、worker が動いているか、紙面を組めたか、LLM をどれだけ使ったかを返す
       parameters: []
       responses:
         '200':
@@ -1752,6 +1778,18 @@ components:
           $ref: '#/components/schemas/Source.SiteDomain'
       description: 登録する除外するサイト
       additionalProperties: false
+    Source.CreateOpmlImportRequest:
+      type: object
+      required:
+        - opml
+      properties:
+        opml:
+          type: string
+          minLength: 1
+          maxLength: 512000
+          description: OPML ファイルの中身。UTF-8 で500KBまで、フィードは300件まで。文書型宣言は含められない
+      description: 取り込む OPML ファイル
+      additionalProperties: false
     Source.CreateSourceRequest:
       type: object
       required:
@@ -1933,6 +1971,23 @@ components:
       minimum: 1
       maximum: 10000
       description: 投稿のポイントの下限
+    Source.OpmlImport:
+      type: object
+      required:
+        - imported_count
+        - skipped
+      properties:
+        imported_count:
+          type: integer
+          format: int32
+          description: 情報源に登録した件数
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source.SkippedFeed'
+          description: 飛ばしたフィード。ファイルに書かれた順
+      description: OPML ファイルを取り込んだ結果
+      additionalProperties: false
     Source.SearchAttribute:
       type: string
       enum:
@@ -1949,6 +2004,24 @@ components:
       minLength: 1
       maxLength: 2000
       description: ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする
+    Source.SkippedFeed:
+      type: object
+      required:
+        - name
+        - url
+        - reason
+      properties:
+        name:
+          type: string
+          description: ファイルに書かれた名前。text 属性の値で、なければ title 属性の値。どちらもなければ空
+        url:
+          type: string
+          description: ファイルに書かれた URL。空のこともある
+        reason:
+          type: string
+          description: 飛ばした理由。利用者に見せる日本語の文言
+      description: OPML ファイルのフィードのうち、情報源に登録しなかったもの
+      additionalProperties: false
     Source.Source:
       type: object
       required:
@@ -2208,15 +2281,75 @@ components:
       enum:
         - composing
         - published
+        - no_candidates
         - not_configured
         - failed
-      description: composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+      description: composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+    Status.LlmDailyUsage:
+      type: object
+      required:
+        - date
+        - call_count
+        - cost_usd
+        - purposes
+      properties:
+        date:
+          type: string
+          format: date
+          description: 呼び出しを始めた日付。日本時間
+        call_count:
+          type: integer
+          format: int32
+          description: すべての用途の、呼び出した回数の合計
+        cost_usd:
+          type: number
+          format: double
+          description: すべての用途の、見積もった金額の合計（米ドル）
+        purposes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status.LlmPurposeUsage'
+          description: 用途ごとの内訳。金額の大きい順。呼び出しのなかった用途は含まない
+      description: 1日の LLM の利用量
+      additionalProperties: false
+    Status.LlmPurpose:
+      type: string
+      enum:
+        - edition
+        - article_digest
+        - topic_deep_dive
+        - edition_recomposition
+        - recomposed_topic_deep_dive
+        - article_translation
+        - article_detailed_digest
+        - article_field_discovery
+      description: edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
+    Status.LlmPurposeUsage:
+      type: object
+      required:
+        - purpose
+        - call_count
+        - cost_usd
+      properties:
+        purpose:
+          $ref: '#/components/schemas/Status.LlmPurpose'
+        call_count:
+          type: integer
+          format: int32
+          description: 呼び出した回数。失敗した呼び出しと、終わっていない呼び出しも含む
+        cost_usd:
+          type: number
+          format: double
+          description: Claude Code が見積もった金額の合計（米ドル）。請求される額ではない。応答のなかった呼び出しの分は含まない
+      description: 1日の LLM の呼び出しのうち、1つの用途の分
+      additionalProperties: false
     Status.Status:
       type: object
       required:
         - database
         - worker_last_processed_at
         - latest_edition
+        - llm_usage
       properties:
         database:
           $ref: '#/components/schemas/Status.DatabaseState'
@@ -2231,5 +2364,11 @@ components:
             - $ref: '#/components/schemas/Status.EditionState'
           nullable: true
           description: 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null
+        llm_usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status.LlmDailyUsage'
+          nullable: true
+          description: 今日を含む直近7日の LLM の利用量。今日から日付の新しい順で、呼び出しのなかった日も含む。DB に接続できないときは null
       description: 稼働状況
       additionalProperties: false

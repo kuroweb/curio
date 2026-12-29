@@ -27,6 +27,7 @@ Rails.application.routes.draw do
           post :fetch, on: :member
           get :deletion_preview, on: :member
         end
+        resources :opml_imports, only: :create
         resources :trial_fetches, only: %i[show create]
         resources :excluded_sites, only: %i[index create destroy] do
           get :deletion_preview, on: :collection

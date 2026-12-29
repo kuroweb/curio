@@ -1,0 +1,25 @@
+.input {
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.button {
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.skipped {
+  max-height: 480px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.feed {
+  padding-block: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  overflow-wrap: anywhere;
+}

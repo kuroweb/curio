@@ -1,0 +1,19 @@
+# 既定のルールは、curio が使う次の2つの値を見逃す。
+[extend]
+useDefault = true
+
+[[rules]]
+id = "claude-code-oauth-token"
+description = "Claude Code の OAuth トークン"
+regex = '''sk-ant-oat01-[\w-]{20,}'''
+keywords = ["sk-ant-oat01-"]
+
+[[rules]]
+id = "dynamic-proxy-list-url"
+description = "プロキシの一覧の URL"
+regex = '''DYNAMIC_PROXY_LIST_URL\W{0,10}https?://[^\s'"<]+'''
+keywords = ["DYNAMIC_PROXY_LIST_URL"]
+
+[[rules.allowlists]]
+description = "spec で使う偽の値"
+regexes = ['''https://secret-token/$''']

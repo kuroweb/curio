@@ -316,6 +316,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/source/opml_imports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description OPML ファイルに書かれた RSS と Atom のフィードを、情報源としてまとめて登録し、1分以内に取得のジョブを入れる。フォルダの入れ子は無視する。設定は、情報源の登録の既定値にする。登録済みの URL と値の正しくないフィードは飛ばし、残りを登録する */
+    post: operations['OpmlImportOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/source/sources': {
     parameters: {
       query?: never
@@ -445,7 +462,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description DB に接続できるか、worker が動いているか、紙面を組めたかを返す */
+    /** @description DB に接続できるか、worker が動いているか、紙面を組めたか、LLM をどれだけ使ったかを返す */
     get: operations['StatusOperations_show']
     put?: never
     post?: never
@@ -896,6 +913,11 @@ export interface components {
     'Source.CreateExcludedSiteRequest': {
       domain: components['schemas']['Source.SiteDomain']
     }
+    /** @description 取り込む OPML ファイル */
+    'Source.CreateOpmlImportRequest': {
+      /** @description OPML ファイルの中身。UTF-8 で500KBまで、フィードは300件まで。文書型宣言は含められない */
+      opml: string
+    }
     /** @description 登録する情報源の設定 */
     'Source.CreateSourceRequest': {
       name: components['schemas']['Source.SourceName']
@@ -1022,6 +1044,16 @@ export interface components {
      * @description 投稿のポイントの下限
      */
     'Source.MinPoints': number
+    /** @description OPML ファイルを取り込んだ結果 */
+    'Source.OpmlImport': {
+      /**
+       * Format: int32
+       * @description 情報源に登録した件数
+       */
+      imported_count: number
+      /** @description 飛ばしたフィード。ファイルに書かれた順 */
+      skipped: components['schemas']['Source.SkippedFeed'][]
+    }
     /**
      * @description 検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。検索語がなければ使わない
      * @enum {string}
@@ -1031,6 +1063,15 @@ export interface components {
     'Source.SearchQuery': string
     /** @description ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする */
     'Source.SiteDomain': string
+    /** @description OPML ファイルのフィードのうち、情報源に登録しなかったもの */
+    'Source.SkippedFeed': {
+      /** @description ファイルに書かれた名前。text 属性の値で、なければ title 属性の値。どちらもなければ空 */
+      name: string
+      /** @description ファイルに書かれた URL。空のこともある */
+      url: string
+      /** @description 飛ばした理由。利用者に見せる日本語の文言 */
+      reason: string
+    }
     /** @description 情報源の設定と、いまの取得の状況 */
     'Source.Source': {
       /**
@@ -1180,10 +1221,58 @@ export interface components {
       status: components['schemas']['Status.EditionStatus']
     }
     /**
-     * @description composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+     * @description composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
      * @enum {string}
      */
-    'Status.EditionStatus': 'composing' | 'published' | 'not_configured' | 'failed'
+    'Status.EditionStatus':
+      'composing' | 'published' | 'no_candidates' | 'not_configured' | 'failed'
+    /** @description 1日の LLM の利用量 */
+    'Status.LlmDailyUsage': {
+      /**
+       * Format: date
+       * @description 呼び出しを始めた日付。日本時間
+       */
+      date: string
+      /**
+       * Format: int32
+       * @description すべての用途の、呼び出した回数の合計
+       */
+      call_count: number
+      /**
+       * Format: double
+       * @description すべての用途の、見積もった金額の合計（米ドル）
+       */
+      cost_usd: number
+      /** @description 用途ごとの内訳。金額の大きい順。呼び出しのなかった用途は含まない */
+      purposes: components['schemas']['Status.LlmPurposeUsage'][]
+    }
+    /**
+     * @description edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
+     * @enum {string}
+     */
+    'Status.LlmPurpose':
+      | 'edition'
+      | 'article_digest'
+      | 'topic_deep_dive'
+      | 'edition_recomposition'
+      | 'recomposed_topic_deep_dive'
+      | 'article_translation'
+      | 'article_detailed_digest'
+      | 'article_field_discovery'
+    /** @description 1日の LLM の呼び出しのうち、1つの用途の分 */
+    'Status.LlmPurposeUsage': {
+      purpose: components['schemas']['Status.LlmPurpose']
+      /**
+       * Format: int32
+       * @description 呼び出した回数。失敗した呼び出しと、終わっていない呼び出しも含む
+       */
+      call_count: number
+      /**
+       * Format: double
+       * @description Claude Code が見積もった金額の合計（米ドル）。請求される額ではない。応答のなかった呼び出しの分は含まない
+       */
+      cost_usd: number
+    }
     /** @description 稼働状況 */
     'Status.Status': {
       database: components['schemas']['Status.DatabaseState']
@@ -1194,6 +1283,8 @@ export interface components {
       worker_last_processed_at: string | null
       /** @description 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null */
       latest_edition: components['schemas']['Status.EditionState'] | null
+      /** @description 今日を含む直近7日の LLM の利用量。今日から日付の新しい順で、呼び出しのなかった日も含む。DB に接続できないときは null */
+      llm_usage: components['schemas']['Status.LlmDailyUsage'][] | null
     }
   }
   responses: never
@@ -1955,6 +2046,39 @@ export interface operations {
       }
       /** @description 除外するサイトがない */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  OpmlImportOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Source.CreateOpmlImportRequest']
+      }
+    }
+    responses: {
+      /** @description 登録した件数と、飛ばしたフィード。1件も登録しなかったときも含む */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.OpmlImport']
+        }
+      }
+      /** @description OPML として読めないか、フィードがないか、大きさか件数の上限を超えている。1件も登録しない */
+      400: {
         headers: {
           [name: string]: unknown
         }
