@@ -691,10 +691,10 @@ export interface components {
        */
       omitted_count: number
     }
-    /** @description 紙面の重要度を判断するときに重視する分野。fields が null なら、LLM が候補の記事から読み取る */
+    /** @description 紙面の重要度を判断するときに重視する分野。names が空なら、LLM が候補の記事から読み取る */
     'Article.EditionFieldSetting': {
-      /** @description 画面で指定した分野。null は指定していない */
-      fields: string | null
+      /** @description 画面で指定した分野の名前。足した順。記事に付ける分野とは別に持ち、記事の分野が一覧から外れても残る。空は指定していない */
+      names: string[]
     }
     /** @description 組み終えた紙面の、1回分 */
     'Article.EditionList': {
@@ -855,8 +855,8 @@ export interface components {
     }
     /** @description 重視する分野の変更 */
     'Article.UpdateEditionFieldSettingRequest': {
-      /** @description 画面で指定する分野を並べた文。前後の空白を除き、続く空白と改行は1つの空白にして保存する。空なら、画面での指定をやめる */
-      fields: string
+      /** @description 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる */
+      names: string[]
     }
     /** @description 失敗したときの応答 */
     'Common.Error': {
@@ -1587,7 +1587,7 @@ export interface operations {
           'application/json': components['schemas']['Article.EditionFieldSetting']
         }
       }
-      /** @description fields がないか、長すぎる */
+      /** @description names がないか、足した名前が長すぎるか、多すぎる */
       400: {
         headers: {
           [name: string]: unknown

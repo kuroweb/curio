@@ -41,8 +41,8 @@ class Article
       def system
         @system ||= begin
           # 「@パス」を置き換えさせない。system prompt は JSON ではないので、エスケープの代わりに全角にする。
-          fields = ::EditionFieldSetting.fields&.tr("@", "＠")
-          format(TEMPLATE, fields: fields ? "分野は「#{fields}」です。" : "分野は、候補の情報源と記事から読み取ります。")
+          fields = ::EditionFieldSetting.names.join("、").tr("@", "＠")
+          format(TEMPLATE, fields: fields.empty? ? "分野は、候補の情報源と記事から読み取ります。" : "分野は「#{fields}」です。")
         end
       end
 

@@ -7,14 +7,14 @@ module Api
         end
 
         def update
-          ::Article::EditionFieldSetting::Writer.call(params.permit(:fields)[:fields])
+          ::Article::EditionFieldSetting::Writer.call(params.permit(names: [])[:names])
           render json: setting_json
         end
 
         private
 
         def setting_json
-          { fields: EditionFieldSetting.fields }
+          { names: EditionFieldSetting.names }
         end
       end
     end

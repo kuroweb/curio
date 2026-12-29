@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000070) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000080) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -150,9 +150,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000070) do
   end
 
   create_table "edition_field_settings", comment: "紙面の重要度を判断するときに重視する分野の、画面での指定。1行だけを持つ", force: :cascade do |t|
-    t.string "fields", comment: "分野を並べた文。NULL は画面で指定していない"
+    t.string "fields", comment: "names に分ける前の、分野を並べた文。もう使わない"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "names", default: [], null: false, comment: "重視する分野の名前。足した順。空は指定していない", array: true
   end
 
   create_table "edition_recompositions", comment: "紙面の手動の組み直しの1回ごとの記録", force: :cascade do |t|

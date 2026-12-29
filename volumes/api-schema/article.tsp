@@ -300,19 +300,18 @@ model CreateEditionRecompositionRequest {
   issued_on: plainDate;
 }
 
-@doc("紙面の重要度を判断するときに重視する分野。fields が null なら、LLM が候補の記事から読み取る")
+@doc("紙面の重要度を判断するときに重視する分野。names が空なら、LLM が候補の記事から読み取る")
 @extension("additionalProperties", false)
 model EditionFieldSetting {
-  @doc("画面で指定した分野。null は指定していない")
-  fields: string | null;
+  @doc("画面で指定した分野の名前。足した順。記事に付ける分野とは別に持ち、記事の分野が一覧から外れても残る。空は指定していない")
+  names: string[];
 }
 
 @doc("重視する分野の変更")
 @extension("additionalProperties", false)
 model UpdateEditionFieldSettingRequest {
-  @doc("画面で指定する分野を並べた文。前後の空白を除き、続く空白と改行は1つの空白にして保存する。空なら、画面での指定をやめる")
-  @maxLength(200)
-  fields: string;
+  @doc("画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる")
+  names: string[];
 }
 
 @doc("queued は順番待ち、running は書いている途中、succeeded は書き終えた、failed は書けなかった")
@@ -610,5 +609,5 @@ interface EditionFieldSettingOperations {
   @put
   update(@body body: UpdateEditionFieldSettingRequest):
     | EditionFieldSetting
-    | Common.BadRequest<"fields がないか、長すぎる">;
+    | Common.BadRequest<"names がないか、足した名前が長すぎるか、多すぎる">;
 }
