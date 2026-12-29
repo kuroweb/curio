@@ -45,7 +45,7 @@ model Field {
   @doc("分野の ID。記事の一覧の field_id に渡せる")
   id: int64;
 
-  @doc("LLM が最初に書いたとおりの名前")
+  @doc("LLM が最初に書いたとおりの名前か、利用者が付けた名前")
   name: string;
 }
 
@@ -70,8 +70,47 @@ model ArticleSocialCount {
 @doc("記事の絞り込みに使う分野")
 @extension("additionalProperties", false)
 model FieldList {
-  @doc("公開から30日以内の記事に付いた分野。名前の順")
+  @doc("公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順")
   fields: Field[];
+}
+
+@doc("利用者が管理する分野")
+@extension("additionalProperties", false)
+model ManagedField {
+  ...Field;
+
+  @doc("LLM が選び、絞り込みの選択肢に出る分野か")
+  active: boolean;
+
+  @doc("利用者が除外した分野か。true なら、active はいつも false")
+  excluded: boolean;
+
+  @doc("付いている記事の数。公開から30日を過ぎた記事も数える")
+  article_count: int32;
+}
+
+@doc("利用者が管理する分野の一覧")
+@extension("additionalProperties", false)
+model ManagedFieldList {
+  @doc("すべての分野。名前の順")
+  fields: ManagedField[];
+}
+
+@doc("分野の追加")
+@extension("additionalProperties", false)
+model CreateFieldRequest {
+  @doc("分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで")
+  name: string;
+}
+
+@doc("分野の変更。渡した項目だけを変える")
+@extension("additionalProperties", false)
+model UpdateFieldRequest {
+  @doc("新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで")
+  name?: string;
+
+  @doc("true なら除外し、false なら戻す")
+  excluded?: boolean;
 }
 
 @doc("同じ URL の掲載を1つに束ねた記事")
@@ -417,9 +456,44 @@ interface ArticleOperations {
 @route("/api/v1/article/fields")
 interface FieldOperations {
   @doc("記事の絞り込みに使う分野をすべて返す")
-  @returnsDoc("公開から30日以内の記事に付いた分野")
+  @returnsDoc("絞り込みに使う分野")
   @get
   index(): FieldList;
+}
+
+@tag("Article")
+@route("/api/v1/article/managed_fields")
+interface ManagedFieldOperations {
+  @doc("絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す")
+  @returnsDoc("すべての分野")
+  @get
+  index(): ManagedFieldList;
+
+  @doc("分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ")
+  @returnsDoc("足した分野")
+  @post
+  create(@body body: CreateFieldRequest):
+    | {
+        @statusCode _: 201;
+        @body field: Field;
+      }
+    | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
+    | Common.Conflict<"同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
+
+  @doc("分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない")
+  @returnsDoc("変えたあとの分野")
+  @patch(#{ implicitOptionality: false })
+  update(
+    @doc("変える分野の ID")
+    @path
+    id: int64,
+
+    @body body: UpdateFieldRequest,
+  ):
+    | Field
+    | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
+    | Common.NotFound<"分野がない">
+    | Common.Conflict<"同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
 }
 
 @tag("Article")

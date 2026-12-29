@@ -438,13 +438,103 @@ paths:
       parameters: []
       responses:
         '200':
-          description: 公開から30日以内の記事に付いた分野
+          description: 絞り込みに使う分野
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.FieldList'
       tags:
         - Article
+  /api/v1/article/managed_fields:
+    get:
+      operationId: ManagedFieldOperations_index
+      description: 絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す
+      parameters: []
+      responses:
+        '200':
+          description: すべての分野
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ManagedFieldList'
+      tags:
+        - Article
+    post:
+      operationId: ManagedFieldOperations_create
+      description: 分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ
+      parameters: []
+      responses:
+        '201':
+          description: 足した分野
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.Field'
+        '400':
+          description: 名前がないか、長すぎるか、使えない文字がある
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '409':
+          description: 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Article.CreateFieldRequest'
+  /api/v1/article/managed_fields/{id}:
+    patch:
+      operationId: ManagedFieldOperations_update
+      description: 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 変える分野の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 変えたあとの分野
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.Field'
+        '400':
+          description: 名前がないか、長すぎるか、使えない文字がある
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: 分野がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '409':
+          description: 同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Article.UpdateFieldRequest'
   /api/v1/article/saved_articles:
     get:
       operationId: SavedArticleOperations_index
@@ -1326,6 +1416,16 @@ components:
           description: 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる
       description: 組み直しの始め方
       additionalProperties: false
+    Article.CreateFieldRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: 分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで
+      description: 分野の追加
+      additionalProperties: false
     Article.Edition:
       type: object
       required:
@@ -1550,7 +1650,7 @@ components:
           description: 分野の ID。記事の一覧の field_id に渡せる
         name:
           type: string
-          description: LLM が最初に書いたとおりの名前
+          description: LLM が最初に書いたとおりの名前か、利用者が付けた名前
       description: 記事が何についてのものかを表す分野
       additionalProperties: false
     Article.FieldList:
@@ -1562,7 +1662,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Field'
-          description: 公開から30日以内の記事に付いた分野。名前の順
+          description: 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順
       description: 記事の絞り込みに使う分野
       additionalProperties: false
     Article.FoundArticle:
@@ -1663,6 +1763,46 @@ components:
           description: 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない
       description: 最新の紙面
       additionalProperties: false
+    Article.ManagedField:
+      type: object
+      required:
+        - id
+        - name
+        - active
+        - excluded
+        - article_count
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 分野の ID。記事の一覧の field_id に渡せる
+        name:
+          type: string
+          description: LLM が最初に書いたとおりの名前か、利用者が付けた名前
+        active:
+          type: boolean
+          description: LLM が選び、絞り込みの選択肢に出る分野か
+        excluded:
+          type: boolean
+          description: 利用者が除外した分野か。true なら、active はいつも false
+        article_count:
+          type: integer
+          format: int32
+          description: 付いている記事の数。公開から30日を過ぎた記事も数える
+      description: 利用者が管理する分野
+      additionalProperties: false
+    Article.ManagedFieldList:
+      type: object
+      required:
+        - fields
+      properties:
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ManagedField'
+          description: すべての分野。名前の順
+      description: 利用者が管理する分野の一覧
+      additionalProperties: false
     Article.SavedArticleList:
       type: object
       required:
@@ -1691,6 +1831,17 @@ components:
             type: string
           description: 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる
       description: 重視する分野の変更
+      additionalProperties: false
+    Article.UpdateFieldRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで
+        excluded:
+          type: boolean
+          description: true なら除外し、false なら戻す
+      description: 分野の変更。渡した項目だけを変える
       additionalProperties: false
     Common.Error:
       type: object

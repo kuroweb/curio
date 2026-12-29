@@ -4,9 +4,7 @@ RSpec.describe Article::DigestBatch::FieldRegistry do
   end
 
   def add_field(name, published_at:)
-    Field.create!(name:, normalized_name: Field.normalize(name)).tap do |field|
-      create_article(published_at:).article_fields.create!(field:, position: 1)
-    end
+    create_field(name, create_article(published_at:), created_at: published_at)
   end
 
   it "表記の違いを除いて、いまある分野に揃えること" do
@@ -48,5 +46,19 @@ RSpec.describe Article::DigestBatch::FieldRegistry do
     described_class.call([item("料理"), item("料理")])
 
     expect(Field.pluck(:name)).to contain_exactly("天文", "料理")
+  end
+
+  it "除外した分野は、いくつの記事に書かれても付けず、足さないこと" do
+    add_field("料理", published_at: 1.day.ago).update!(excluded: true)
+
+    expect(described_class.call([item("料理"), item("料 理")])).to eq({})
+    expect(Field.sole.excluded).to be(true)
+  end
+
+  it "利用者が足した分野は、記事がなくても30日の間は、1つの記事に書かれただけで付けること" do
+    field = create_field("料理")
+
+    expect(described_class.call([item("料理")])).to eq("料理" => field)
+    travel(31.days) { expect(described_class.call([item("料理")])).to eq({}) }
   end
 end
