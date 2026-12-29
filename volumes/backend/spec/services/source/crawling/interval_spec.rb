@@ -63,6 +63,43 @@ RSpec.describe Source::Crawling::Interval do
     expect(described_class.call(create_source(fetch_interval_minutes: 1440))).to eq(30.minutes)
   end
 
+  context "トレンドの情報源のとき" do
+    let(:source) { create_source(fetch_interval_minutes: 1440, trending: true) }
+
+    it "朝5時20分（日本時間）をまたぐ間隔は、朝5時20分までに縮めること" do
+      expect(described_class.call(source, from: now - 2.hours)).to eq(140.minutes)
+      expect(described_class.call(source, from: now - 10.minutes)).to eq(30.minutes)
+      expect(described_class.call(source, from: now + 20.minutes)).to eq(24.hours)
+    end
+
+    it "朝5時20分の直前でも、30分は空けること" do
+      expect(described_class.call(source, from: now + 10.minutes)).to eq(30.minutes)
+    end
+
+    it "次の予定が朝5時20分の直前30分に入るときは、朝5時20分まで遅らせること" do
+      source.fetch_interval_minutes = 180
+      before_window = Time.utc(2026, 5, 31, 16, 49, 59)
+
+      expect(described_class.call(source, from: before_window)).to eq(3.hours)
+      expect(described_class.call(source, from: before_window + 1.second)).to eq(210.minutes)
+      expect(described_class.call(source, from: before_window + 30.minutes)).to eq(3.hours + 1.second)
+    end
+
+    it "失敗が続いている間は、朝5時20分に合わせて縮めず、遅らせないこと" do
+      source.failure_count = 1
+      expect(described_class.call(source, from: now - 2.hours)).to eq(24.hours)
+
+      source.fetch_interval_minutes = 180
+      expect(described_class.call(source, from: now - 3.hours)).to eq(3.hours)
+    end
+  end
+
+  it "トレンドでない情報源は、次の予定が朝5時の直前30分に入っても遅らせないこと" do
+    source = create_source(fetch_interval_minutes: 180)
+
+    expect(described_class.call(source, from: now - 190.minutes)).to eq(3.hours)
+  end
+
   it "失敗が続いている間は、朝5時に合わせて縮めないこと" do
     travel_to(now - 2.hours)
 

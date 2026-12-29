@@ -11,7 +11,7 @@ compose_edition:
   class: Article::Edition::ComposeJob
   schedule: "*/5 6-23 * * * Asia/Tokyo"
 
-# 朝5時台の取得と記事のページの読み込みのあとに始め、LLM が時間切れになっても6時の紙面の前に終える。
+# 朝5時の取得と記事のページの読み込みのあとに始め、5時20分に取得するトレンドの記事は2回目に渡す。LLM が時間切れになっても6時の紙面の前に終える。
 compose_article_digests_before_edition:
   class: Article::DigestBatch::ComposeJob
   schedule: "20,45 5 * * * Asia/Tokyo"
