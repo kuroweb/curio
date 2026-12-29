@@ -4,6 +4,8 @@ RSpec.describe Article::Edition::ComposeJob do
   it "今日の紙面を組むこと" do
     travel_to(Time.utc(2026, 1, 1, 21))
     stub_llm_env
+    article = create_article(create_source, published_at: 1.hour.ago)
+    stub_llm(llm_result(edition_output(dropped: [article.id])))
 
     described_class.perform_now
 

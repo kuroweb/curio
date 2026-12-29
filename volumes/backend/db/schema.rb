@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000030) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000050) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -172,7 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000030) do
 
   create_table "editions", comment: "「今日」の1日分の紙面", force: :cascade do |t|
     t.date "issued_on", null: false, comment: "日本時間の日付"
-    t.string "status", null: false, comment: "composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した"
+    t.string "status", null: false, comment: "composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["issued_on"], name: "index_editions_on_issued_on", unique: true

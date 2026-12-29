@@ -1191,10 +1191,11 @@ export interface components {
       status: components['schemas']['Status.EditionStatus']
     }
     /**
-     * @description composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+     * @description composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
      * @enum {string}
      */
-    'Status.EditionStatus': 'composing' | 'published' | 'not_configured' | 'failed'
+    'Status.EditionStatus':
+      'composing' | 'published' | 'no_candidates' | 'not_configured' | 'failed'
     /** @description 稼働状況 */
     'Status.Status': {
       database: components['schemas']['Status.DatabaseState']

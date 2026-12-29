@@ -26,6 +26,15 @@ RSpec.describe "GET /api/v1/status", type: :request do
     expect(response.parsed_body["latest_edition"]).to eq("issued_on" => "2026-01-02", "status" => "failed")
   end
 
+  it "候補の記事がなくて組んでいないことを返すこと" do
+    Edition.create!(issued_on: Date.new(2026, 1, 2), status: :no_candidates)
+
+    get "/api/v1/status"
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["latest_edition"]).to eq("issued_on" => "2026-01-02", "status" => "no_candidates")
+  end
+
   it "DB に接続できなければ 503 を返すこと" do
     allow(WorkerHeartbeat).to receive(:last_processed_at).and_raise(ActiveRecord::ConnectionNotEstablished)
 
