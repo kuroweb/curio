@@ -1,9 +1,11 @@
 class Article
   module DigestBatch
     class Composer
-      DAILY_LIMIT = 8
+      DAILY_LIMIT = 93
       # 途中で止まった呼び出しを待つ時間。Llm::Client::TIMEOUT より長くする。
       CALL_LEASE = 10.minutes
+      # 利用枠を使い切ったときなどに、1つの記事を渡せる回数を短い時間で使い切らないようにする。
+      FAILURE_INTERVAL = 3.hours
 
       def self.call(...)
         new(...).call
@@ -23,7 +25,7 @@ class Article
       def start_call
         LlmCall.transaction do
           lock_calls
-          next if calling? || exhausted?
+          next if calling? || failed_recently? || exhausted?
 
           @articles = CandidateSelector.call
           count_attempts
@@ -45,6 +47,12 @@ class Article
 
       def calling?
         calls.exists?(finished_at: nil, created_at: CALL_LEASE.ago..)
+      end
+
+      # 朝の紙面を組む前の失敗は、次の予定ですぐに渡し直す。
+      def failed_recently?
+        opening_time = ::Edition.opening_time(::Edition.today)
+        calls.where.not(error: nil).exists?(created_at: [FAILURE_INTERVAL.ago, opening_time].max..)
       end
 
       def exhausted?

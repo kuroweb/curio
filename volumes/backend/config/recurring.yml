@@ -16,10 +16,18 @@ compose_article_digests_before_edition:
   class: Article::DigestBatch::ComposeJob
   schedule: "20,45 5 * * * Asia/Tokyo"
 
-# 朝の紙面を組み終えたあとに始める。
+# 朝の紙面を組み終えたあとに始める。1つの cron では6時30分から21時30分までを書けないので、3つに分ける。
+compose_article_digests_from_half_past_six:
+  class: Article::DigestBatch::ComposeJob
+  schedule: "30-59/10 6 * * * Asia/Tokyo"
+
 compose_article_digests:
   class: Article::DigestBatch::ComposeJob
-  schedule: "30 6-21/3 * * * Asia/Tokyo"
+  schedule: "*/10 7-20 * * * Asia/Tokyo"
+
+compose_article_digests_until_half_past_nine:
+  class: Article::DigestBatch::ComposeJob
+  schedule: "0-30/10 21 * * * Asia/Tokyo"
 
 fill_article_previews:
   class: Article::Preview::FillJob
