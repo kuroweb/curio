@@ -132,7 +132,7 @@ export function FieldManager() {
           />
           <FieldSection
             title='外した分野'
-            description='記事のラベルにも絞り込みにも出さず、これからの記事にも付けません。戻すと、前に付いていた記事にもまた付きます。'
+            description='記事のラベルにも絞り込みにも出さず、これからの記事にも付けません。戻すと、前に付いていた記事にも、分野がまだ2つなければまた付きます。'
             empty='外した分野はありません'
             fields={fields.filter(({ state }) => state === 'excluded')}
             limit={10}

@@ -11,10 +11,11 @@ class Article
         @names = names.map { |name| Field.normalize(name) } & registered.keys
       end
 
-      # 記事に残してある外した分野は、戻したときにまた出せるよう、上限に収まる分だけ後ろに残す。
+      # 外した分野は、戻したときにまた出せるよう、上限に数えずに後ろに残す。
       def call
         Field.lock_names_shared
-        fields = (named_fields | @article.article_fields.preload(:field).map(&:field)).first(Output::MAX_FIELDS)
+        excluded, shown = @article.article_fields.preload(:field).map(&:field).partition(&:excluded?)
+        fields = (named_fields | shown).first(Output::MAX_FIELDS) + excluded
         ArticleField.where(article: @article).delete_all
         fields.each.with_index(1) { |field, position| ArticleField.create!(article: @article, field:, position:) }
       end

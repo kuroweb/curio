@@ -257,7 +257,7 @@ export interface paths {
     /** @description 分野を外す。記事のラベルと絞り込みに出さず、LLM が書いても付けない。外してある分野なら何も変えない */
     put: operations['FieldExclusionOperations_update']
     post?: never
-    /** @description 外した分野を戻す。外す前に付いていた記事にも、また付く。外していない分野なら何も変えない */
+    /** @description 外した分野を戻す。外す前に付いていた記事にも、また付く。外している間に別の分野が2つ付いた記事には付かない。外していない分野なら何も変えない */
     delete: operations['FieldExclusionOperations_delete']
     options?: never
     head?: never
@@ -932,7 +932,7 @@ export interface components {
       state: components['schemas']['Article.FieldState']
       /**
        * Format: int32
-       * @description 付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、戻すとまた付く記事の数
+       * @description 付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、外す前に付いていた記事の数
        */
       article_count: number
       /** @description LLM が書いたら、この分野として扱う名前。変える前の名前と、この分野にまとめた分野の名前。空は、どちらもない */

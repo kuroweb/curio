@@ -92,7 +92,7 @@ model ManagedField {
 
   state: FieldState;
 
-  @doc("付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、戻すとまた付く記事の数")
+  @doc("付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、外す前に付いていた記事の数")
   article_count: int32;
 
   @doc("LLM が書いたら、この分野として扱う名前。変える前の名前と、この分野にまとめた分野の名前。空は、どちらもない")
@@ -526,7 +526,7 @@ interface FieldExclusionOperations {
       }
     | Common.NotFound<"分野がない">;
 
-  @doc("外した分野を戻す。外す前に付いていた記事にも、また付く。外していない分野なら何も変えない")
+  @doc("外した分野を戻す。外す前に付いていた記事にも、また付く。外している間に別の分野が2つ付いた記事には付かない。外していない分野なら何も変えない")
   @returnsDoc("戻した")
   @delete
   delete(

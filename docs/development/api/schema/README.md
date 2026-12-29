@@ -292,7 +292,7 @@
 | 404 | 分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [DELETE] /api/v1/article/managed_fields/{id}/exclusion
-外した分野を戻す。外す前に付いていた記事にも、また付く。外していない分野なら何も変えない
+外した分野を戻す。外す前に付いていた記事にも、また付く。外している間に別の分野が2つ付いた記事には付かない。外していない分野なら何も変えない
 
 #### Parameters
 
@@ -976,7 +976,7 @@ active は、公開から30日以内の記事に付いていて、LLM が選ぶ�
 | id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
 | name | string | LLM が最初に書いたとおりの名前か、利用者が変えた名前 | Yes |
 | state | [Article.FieldState](#articlefieldstate-schema) |  | Yes |
-| article_count | integer | 付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、戻すとまた付く記事の数 | Yes |
+| article_count | integer | 付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、外す前に付いていた記事の数 | Yes |
 | aliases | [ string ] | LLM が書いたら、この分野として扱う名前。変える前の名前と、この分野にまとめた分野の名前。空は、どちらもない | Yes |
 
 #### Article.ManagedFieldList Schema
