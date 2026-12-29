@@ -15,7 +15,7 @@
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
-| [public.edition_field_settings](public.edition_field_settings.md) | 5 | 紙面の重要度を判断するときに重視する分野の、画面での指定。1行だけを持つ | BASE TABLE |
+| [public.edition_field_settings](public.edition_field_settings.md) | 4 | 紙面の重要度を判断するときに重視する分野の、画面での指定。1行だけを持つ | BASE TABLE |
 | [public.edition_recompositions](public.edition_recompositions.md) | 7 | 紙面の手動の組み直しの1回ごとの記録 | BASE TABLE |
 | [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
 | [public.editions](public.editions.md) | 5 | 「今日」の1日分の紙面 | BASE TABLE |
