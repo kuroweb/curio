@@ -48,7 +48,7 @@ function databaseItem({ database }: Status): Item {
 }
 
 function workerItem({ database, workerLastProcessedAt }: Status, checkedAt: number): Item {
-  const name = '取得の処理（worker）'
+  const name = '定期処理（worker）'
   if (database === 'unavailable') return { name, state: '確認できません', color: 'gray' }
   if (workerLastProcessedAt === null) return { name, state: 'まだ処理していません', color: 'gray' }
 

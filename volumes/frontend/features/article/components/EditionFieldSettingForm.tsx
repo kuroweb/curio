@@ -55,7 +55,7 @@ export function EditionFieldSettingForm({ setting }: { setting: EditionFieldSett
 
   const save = async () => {
     form.clearErrors()
-    // 足すボタンを押し忘れた名前を、保存したつもりのまま失わせない。
+    // 「追加する」を押し忘れた名前を、保存したつもりのまま失わせない。
     const next = form.values.name.trim() === '' ? names : addTyped()
     if (next === null) return
 
@@ -116,8 +116,8 @@ export function EditionFieldSettingForm({ setting }: { setting: EditionFieldSett
         }}
       >
         <TextInput
-          label='分野の名前'
-          description={`候補にない分野も、書いて足せます。1つ${MAX_NAME_LENGTH}文字、全部で${MAX_NAMES}個までです。「、」で区切ると、まとめて足せます。`}
+          label='ほかの分野を追加'
+          description={`記事の分野にない名前も使えます。1つ${MAX_NAME_LENGTH}文字、全部で${MAX_NAMES}個までです。「、」で区切ると、まとめて追加できます。`}
           placeholder='例: 料理'
           autoComplete='off'
           classNames={{ input: classes.input }}
@@ -125,7 +125,7 @@ export function EditionFieldSettingForm({ setting }: { setting: EditionFieldSett
             <div className={classes.add}>
               {input}
               <Button type='submit' variant='default' className={classes.button}>
-                足す
+                追加する
               </Button>
             </div>
           )}

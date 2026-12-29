@@ -37,10 +37,10 @@ export function EditionFieldSettingPanel() {
   return (
     <Stack component='section' aria-labelledby='edition-field-setting' maw={720}>
       <Title order={2} id='edition-field-setting'>
-        紙面で重視する分野
+        重視する分野
       </Title>
       <Text size='sm'>
-        これらの分野にとって大きな出来事かどうかで、記事の重要度を判断します。1つも指定しなければ、LLM
+        これらの分野にとって大きな出来事かどうかで、記事の重要度を判断します。保存すると、次に組む紙面から使います。1つも指定しなければ、LLM
         が候補の記事から読み取ります。
       </Text>
       {error !== null && (

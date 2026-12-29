@@ -24,7 +24,7 @@ export function FieldCandidates({ names, full, onAdd, onRemove }: Props) {
   return (
     <div role='group' aria-labelledby='field-candidates' className={classes.root}>
       <Input.Label labelElement='div' id='field-candidates'>
-        記事の分野から足す
+        記事の分野から追加
       </Input.Label>
       {error !== null && (
         <ErrorAlert message={`記事の分野を読み込めません: ${error}`} onRetry={refresh} />
@@ -63,7 +63,7 @@ export function FieldCandidates({ names, full, onAdd, onRemove }: Props) {
       )}
       {full && (
         <Text size='sm' c='dimmed'>
-          指定できるのは{MAX_NAMES}個までです。ほかの分野を足すには、どれかを外してください
+          指定できるのは{MAX_NAMES}個までです。ほかの分野を追加するには、どれかを外してください
         </Text>
       )}
     </div>

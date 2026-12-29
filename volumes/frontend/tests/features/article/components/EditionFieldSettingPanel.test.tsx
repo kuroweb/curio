@@ -34,7 +34,7 @@ function failure(message: string) {
 }
 
 function findInput() {
-  return screen.findByRole('textbox', { name: '分野の名前' })
+  return screen.findByRole('textbox', { name: 'ほかの分野を追加' })
 }
 
 function namesGroup() {
@@ -89,7 +89,7 @@ describe('EditionFieldSettingPanel', () => {
     expect(input).toHaveValue('')
     expect(input).toHaveFocus()
     await userEvent.type(input, '手芸')
-    await click('足す')
+    await click('追加する')
 
     expect(shownNames()).toEqual(['料理', '手芸'])
     expect(savedBodies(fetchMock)).toEqual([])
@@ -140,7 +140,7 @@ describe('EditionFieldSettingPanel', () => {
     render(<EditionFieldSettingPanel />)
 
     const input = await findInput()
-    await click('足す')
+    await click('追加する')
     expect(input).toHaveAccessibleDescription(/分野の名前を入力してください/)
 
     await userEvent.type(input, 'あ'.repeat(21))

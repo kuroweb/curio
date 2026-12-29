@@ -50,7 +50,7 @@ async function add(name: string) {
 }
 
 async function rename(from: string, to: string) {
-  await userEvent.click(await screen.findByRole('button', { name: `${from}の名前を変える` }))
+  await userEvent.click(await screen.findByRole('button', { name: `${from}の名前を変更` }))
   const dialog = within(await screen.findByRole('dialog', { name: `「${from}」の名前を変える` }))
   const input = dialog.getByRole('textbox', { name: '新しい名前' })
   await userEvent.clear(input)
@@ -153,7 +153,7 @@ describe('FieldManager', () => {
     await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    await userEvent.click(screen.getByRole('button', { name: '園芸の名前を変える' }))
+    await userEvent.click(screen.getByRole('button', { name: '園芸の名前を変更' }))
 
     expect(await screen.findByRole('textbox', { name: '新しい名前' })).toHaveValue('園芸')
     expect(screen.queryByText('すでに登録されています')).not.toBeInTheDocument()
