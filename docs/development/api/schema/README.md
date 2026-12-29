@@ -1119,11 +1119,11 @@ DB に接続できるか。ok は接続できる、unavailable は接続でき�
 
 #### Status.EditionStatus Schema
 
-composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| Status.EditionStatus | string, <br>**Available values:** "composing", "published", "not_configured", "failed" | composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
+| Status.EditionStatus | string, <br>**Available values:** "composing", "published", "no_candidates", "not_configured", "failed" | composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
 
 #### Status.Status Schema
 

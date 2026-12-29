@@ -53,6 +53,7 @@ test('worker がまだ処理していないことを表示すること', async (
 test.each([
   ['composing', '組んでいます'],
   ['published', '組み終えました'],
+  ['no_candidates', '候補の記事がありません'],
   ['not_configured', 'Claude のトークンが設定されていません'],
   ['failed', '組めませんでした'],
 ] as const)('最も新しい紙面が %s なら、その状態と日付を表示すること', async (status, state) => {

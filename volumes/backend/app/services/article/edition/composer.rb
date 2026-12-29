@@ -18,14 +18,18 @@ class Article
         return if @edition.settled?
         return @edition.not_configured! unless Llm::Client.configured?
 
-        compose(CandidateSelector.call(issued_on: @edition.issued_on, base_time: Time.current))
+        selection = CandidateSelector.call(issued_on: @edition.issued_on, base_time: Time.current)
+        selection.articles.empty? ? wait_for_candidates : compose(selection)
       end
 
       private
 
-      def compose(selection)
-        return Publisher.call(@edition, selection) if selection.articles.empty?
+      # 候補を選ぶ間に別のジョブが組み終えることがあるので、ロックして確かめる。
+      def wait_for_candidates
+        @edition.with_lock { @edition.no_candidates! unless @edition.settled? || calling? }
+      end
 
+      def compose(selection)
         prompt = Prompt.new(selection.articles)
         llm_call = start_call(prompt.version)
         return unless llm_call
