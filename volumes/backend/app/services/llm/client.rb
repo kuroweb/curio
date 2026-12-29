@@ -8,6 +8,7 @@ module Llm
     ].freeze
     ENVIRONMENT = {
       "DISABLE_UPDATES" => "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" => "1",
+      "DISABLE_PROMPT_CACHING" => "1",
       # 既定の10回だと、エラーの理由が分かる前に TIMEOUT が過ぎる。
       "CLAUDE_CODE_MAX_RETRIES" => "2"
     }.freeze
