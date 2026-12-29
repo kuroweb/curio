@@ -145,6 +145,20 @@ describe('FieldManager', () => {
     expect(input).toHaveFocus()
   })
 
+  it('名前の変更をやめたら、入力と誤りを、次に開いた分野に残さないこと', async () => {
+    stubApi([field(1, '料理'), field(2, '園芸')], { PATCH: 'すでに登録されています' })
+    render(<FieldManager />)
+    await rename('料理', '食')
+    await screen.findByText('すでに登録されています')
+    await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: '園芸の名前を変える' }))
+
+    expect(await screen.findByRole('textbox', { name: '新しい名前' })).toHaveValue('園芸')
+    expect(screen.queryByText('すでに登録されています')).not.toBeInTheDocument()
+  })
+
   it('追加の誤りを、ほかの操作のあとに残さないこと', async () => {
     stubApi([field(1, '料理')], { POST: 'すでに登録されています' })
     render(<FieldManager />)
