@@ -83,6 +83,14 @@ export function SourceIcon() {
   )
 }
 
+export function FieldIcon() {
+  return (
+    <Icon>
+      <path d='M10 4 8 20M16 4l-2 16M5 9h15M4 15h15' />
+    </Icon>
+  )
+}
+
 export function StatusIcon() {
   return (
     <Icon>

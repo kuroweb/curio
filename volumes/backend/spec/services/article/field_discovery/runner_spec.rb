@@ -129,4 +129,17 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect { described_class.call }.to raise_error(NoMethodError)
     expect(calls.sole).to have_attributes(error: /想定外/, finished_at: Time.current)
   end
+
+  it "利用者が足した分野と、除外した分野を分けて渡し、除外した分野は返っても付けず、足さないこと" do
+    articles = Array.new(2) { add_article }
+    create_field("料理")
+    create_field("園芸", excluded: true)
+    stub_llm(discovered("料理" => articles, "園芸" => articles))
+
+    described_class.call
+
+    expect(claude_received("input")).to include(%(いまある分野:\n["料理"]\n除外した分野:\n["園芸"]\n))
+    expect(articles.map { |article| field_names(article) }).to eq([["料理"], ["料理"]])
+    expect(Field.count).to eq(2)
+  end
 end

@@ -241,7 +241,57 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | 公開から30日以内の記事に付いた分野 | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
+| 200 | 絞り込みに使う分野 | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
+
+### [GET] /api/v1/article/managed_fields
+絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | すべての分野 | **application/json**: [Article.ManagedFieldList](#articlemanagedfieldlist-schema)<br> |
+
+### [POST] /api/v1/article/managed_fields
+分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.CreateFieldRequest](#articlecreatefieldrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 201 | 足した分野 | **application/json**: [Article.Field](#articlefield-schema)<br> |
+| 400 | 名前がないか、長すぎるか、使えない文字がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [PATCH] /api/v1/article/managed_fields/{id}
+分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| id | path | 変える分野の ID | Yes | long |
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.UpdateFieldRequest](#articleupdatefieldrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 変えたあとの分野 | **application/json**: [Article.Field](#articlefield-schema)<br> |
+| 400 | 名前がないか、長すぎるか、使えない文字がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | 分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/saved_articles
 「あとで読む」に取っておいた記事を、取っておいた日時の新しい順に返す
@@ -718,6 +768,14 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 | ---- | ---- | ----------- | -------- |
 | issued_on | date | 組む紙面の日付。日本時間の今日まで。今日は朝6時を過ぎてから指定できる | Yes |
 
+#### Article.CreateFieldRequest Schema
+
+分野の追加
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| name | string | 分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで | Yes |
+
 #### Article.Edition Schema
 
 1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む
@@ -832,7 +890,7 @@ front は一面、main は主な話題、brief はその他の話題
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
-| name | string | LLM が最初に書いたとおりの名前 | Yes |
+| name | string | LLM が最初に書いたとおりの名前か、利用者が付けた名前 | Yes |
 
 #### Article.FieldList Schema
 
@@ -840,7 +898,7 @@ front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いた分野。名前の順 | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順 | Yes |
 
 #### Article.FoundArticle Schema
 
@@ -872,6 +930,26 @@ front は一面、main は主な話題、brief はその他の話題
 | ---- | ---- | ----------- | -------- |
 | edition | [Article.Edition](#articleedition-schema) or null | 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない | Yes |
 
+#### Article.ManagedField Schema
+
+利用者が管理する分野
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
+| name | string | LLM が最初に書いたとおりの名前か、利用者が付けた名前 | Yes |
+| active | boolean | LLM が選び、絞り込みの選択肢に出る分野か | Yes |
+| excluded | boolean | 利用者が除外した分野か。true なら、active はいつも false | Yes |
+| article_count | integer | 付いている記事の数。公開から30日を過ぎた記事も数える | Yes |
+
+#### Article.ManagedFieldList Schema
+
+利用者が管理する分野の一覧
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| fields | [ [Article.ManagedField](#articlemanagedfield-schema) ] | すべての分野。名前の順 | Yes |
+
 #### Article.SavedArticleList Schema
 
 「あとで読む」に取っておいた記事の、1回分
@@ -888,6 +966,15 @@ front は一面、main は主な話題、brief はその他の話題
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | names | [ string ] | 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる | Yes |
+
+#### Article.UpdateFieldRequest Schema
+
+分野の変更。渡した項目だけを変える
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| name | string | 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで | No |
+| excluded | boolean | true なら除外し、false なら戻す | No |
 
 #### Common.Error Schema
 

@@ -19,6 +19,7 @@ import { usePathname } from 'next/navigation'
 
 import {
   EditionIcon,
+  FieldIcon,
   ListIcon,
   MoreIcon,
   SavedIcon,
@@ -43,6 +44,7 @@ const READING_ITEMS = [
 ]
 const MANAGEMENT_ITEMS = [
   { href: '/source', label: '情報源', Icon: SourceIcon },
+  { href: '/article/field', label: '分野', Icon: FieldIcon },
   { href: '/status', label: '稼働状況', Icon: StatusIcon },
 ]
 
