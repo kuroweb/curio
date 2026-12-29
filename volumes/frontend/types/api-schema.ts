@@ -691,12 +691,10 @@ export interface components {
        */
       omitted_count: number
     }
-    /** @description 紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る */
+    /** @description 紙面の重要度を判断するときに重視する分野。fields が null なら、LLM が候補の記事から読み取る */
     'Article.EditionFieldSetting': {
       /** @description 画面で指定した分野。null は指定していない */
       fields: string | null
-      /** @description api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない */
-      default_fields: string | null
     }
     /** @description 組み終えた紙面の、1回分 */
     'Article.EditionList': {

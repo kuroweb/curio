@@ -1,8 +1,7 @@
 module LlmHelper
   # 手元の環境変数に影響されず、本物の Claude Code も起動しない。
-  def stub_llm_env(token: "test-token", fields: nil)
-    values = { "CLAUDE_CODE_OAUTH_TOKEN" => token, "EDITION_FIELDS" => fields,
-               "PATH" => "#{fake_claude_directory}:#{ENV.fetch('PATH')}" }
+  def stub_llm_env(token: "test-token")
+    values = { "CLAUDE_CODE_OAUTH_TOKEN" => token, "PATH" => "#{fake_claude_directory}:#{ENV.fetch('PATH')}" }
     stub_const("ENV", ENV.to_h.merge(values).compact)
   end
 

@@ -14,7 +14,7 @@ module Api
         private
 
         def setting_json
-          { fields: EditionFieldSetting.fields, default_fields: EditionFieldSetting.default_fields }
+          { fields: EditionFieldSetting.fields }
         end
       end
     end

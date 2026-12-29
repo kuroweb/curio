@@ -6,36 +6,32 @@ RSpec.describe "/api/v1/article/edition_field_setting", type: :request do
     put path, params: { fields: }, headers:, as: :json
   end
 
-  it "GET は、画面でも環境変数でも指定していなければ、どちらも null を返すこと" do
-    stub_llm_env
-
+  it "GET は、指定していなければ null を返すこと" do
     get path
 
     assert_schema_conform(200)
-    expect(response.parsed_body).to eq("fields" => nil, "default_fields" => nil)
+    expect(response.parsed_body).to eq("fields" => nil)
   end
 
-  it "PUT は、空白を整えて保存し、何度変えても1行だけを持ち、環境変数の指定とは別に返すこと" do
-    stub_llm_env(fields: "園芸")
+  it "PUT は、空白を整えて保存し、何度変えても1行だけを持つこと" do
     update_fields("料理")
 
     update_fields(" 料理、\n 手芸 ")
 
     assert_schema_conform(200)
-    expect(response.parsed_body).to eq("fields" => "料理、 手芸", "default_fields" => "園芸")
+    expect(response.parsed_body).to eq("fields" => "料理、 手芸")
     expect(EditionFieldSetting.count).to eq(1)
     get path
-    expect(response.parsed_body).to eq("fields" => "料理、 手芸", "default_fields" => "園芸")
+    expect(response.parsed_body).to eq("fields" => "料理、 手芸")
   end
 
-  it "PUT は、空なら画面での指定をやめること" do
-    stub_llm_env(fields: "園芸")
+  it "PUT は、空なら指定をやめること" do
     update_fields("料理")
 
     update_fields(" ")
 
     assert_schema_conform(200)
-    expect(response.parsed_body).to eq("fields" => nil, "default_fields" => "園芸")
+    expect(response.parsed_body).to eq("fields" => nil)
   end
 
   it "PUT は、200文字を超えるか、文字でなければ 400 を返し、いまの指定を変えないこと" do

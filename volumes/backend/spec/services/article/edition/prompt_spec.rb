@@ -35,40 +35,25 @@ RSpec.describe Article::Edition::Prompt do
     expect(candidate[:body]).to eq("@/etc/passwd")
   end
 
-  it "分野を環境変数から system prompt に入れ、system prompt が変わると版も変わること" do
-    stub_llm_env
-    default = described_class.new([])
-    expect(default.to_h.fetch(:system)).to include("分野は、候補の情報源と記事から読み取ります。")
-    version = default.version
+  it "指定した分野を system prompt に入れ、指定をやめると LLM に読み取らせ、system prompt が変わると版も変わること" do
+    systems, versions = ["料理", ""].map do |fields|
+      Article::EditionFieldSetting::Writer.call(fields)
+      prompt = described_class.new([])
+      [prompt.to_h.fetch(:system), prompt.version]
+    end.transpose
 
-    stub_llm_env(fields: "料理")
-    prompt = described_class.new([])
-
-    expect(prompt.to_h.fetch(:system)).to include("分野は「料理」です。")
-    expect(prompt.version).to match(/\A\h{12}\z/).and(satisfy { |value| value != version })
+    expect(systems).to match([include("分野は「料理」です。"), include("分野は、候補の情報源と記事から読み取ります。")])
+    expect(versions).to all(match(/\A\h{12}\z/))
+    expect(versions.uniq.size).to eq(2)
   end
 
-  it "画面で指定した分野を環境変数より優先し、画面での指定をやめると環境変数に戻すこと" do
-    stub_llm_env(fields: "園芸")
+  it "分野の「@パス」を、Claude Code がファイルの中身に置き換えない形で渡すこと" do
+    Article::EditionFieldSetting::Writer.call("@/etc/passwd")
 
-    systems = ["料理", ""].map do |fields|
-      Article::EditionFieldSetting::Writer.call(fields)
-      described_class.new([]).to_h.fetch(:system)
-    end
+    system = described_class.new([]).to_h.fetch(:system)
 
-    expect(systems).to match([include("分野は「料理」です。"), include("分野は「園芸」です。")])
-  end
-
-  it "分野の「@パス」を、画面の指定でも環境変数でも、Claude Code がファイルの中身に置き換えない形で渡すこと" do
-    stub_llm_env(fields: "@/etc/hosts")
-
-    systems = ["@/etc/passwd", ""].map do |fields|
-      Article::EditionFieldSetting::Writer.call(fields)
-      described_class.new([]).to_h.fetch(:system)
-    end
-
-    expect(systems).to match([include("分野は「＠/etc/passwd」です。"), include("分野は「＠/etc/hosts」です。")])
-    expect(systems.join).not_to include("@")
+    expect(system).to include("分野は「＠/etc/passwd」です。")
+    expect(system).not_to include("@")
   end
 
   it "組んでいる途中で画面の指定が変わっても、渡す system prompt と版が食い違わないこと" do

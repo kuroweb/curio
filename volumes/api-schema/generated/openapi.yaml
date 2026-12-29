@@ -1376,17 +1376,12 @@ components:
       type: object
       required:
         - fields
-        - default_fields
       properties:
         fields:
           type: string
           nullable: true
           description: 画面で指定した分野。null は指定していない
-        default_fields:
-          type: string
-          nullable: true
-          description: api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない
-      description: 紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る
+      description: 紙面の重要度を判断するときに重視する分野。fields が null なら、LLM が候補の記事から読み取る
       additionalProperties: false
     Article.EditionList:
       type: object

@@ -22,7 +22,6 @@ just build-production-image frontend
 | `SECRET_KEY_BASE` | Rails の秘密鍵。`openssl rand -hex 64` で作る |
 | `DYNAMIC_PROXY_LIST_URL` | プロキシの一覧の URL（[形式](../../../README.md#プロキシを設定する)）。接続情報を含むので、worker にだけ渡し、秘密情報として扱う。ないと取得がすべて失敗する |
 | `CLAUDE_CODE_OAUTH_TOKEN` | 紙面、記事の要点、日本語訳、詳しい要点を書く LLM のトークン（[発行の手順](../../../README.md#llm-を設定する)）。worker にだけ渡し、秘密情報として扱う。ないと、どれも書かない。有効期間は1年 |
-| `EDITION_FIELDS` | 任意。紙面の重要度を判断する分野（[書き方](../../../README.md#llm-を設定する)、[画面の指定との優先順位](../../features/article/edition.md#重視する分野)）。使うのは worker で、api にも同じ値を渡すと、画面に出る。api に渡さなくても、紙面には効く |
 
 backend のイメージは、役割ごとに次のコマンドで動かす。
 

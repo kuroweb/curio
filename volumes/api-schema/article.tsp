@@ -300,14 +300,11 @@ model CreateEditionRecompositionRequest {
   issued_on: plainDate;
 }
 
-@doc("紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る")
+@doc("紙面の重要度を判断するときに重視する分野。fields が null なら、LLM が候補の記事から読み取る")
 @extension("additionalProperties", false)
 model EditionFieldSetting {
   @doc("画面で指定した分野。null は指定していない")
   fields: string | null;
-
-  @doc("api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない")
-  default_fields: string | null;
 }
 
 @doc("重視する分野の変更")
