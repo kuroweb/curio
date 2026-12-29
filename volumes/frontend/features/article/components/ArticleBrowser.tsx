@@ -64,7 +64,7 @@ export function ArticleBrowser() {
           </NativeSelect>
           <ItemSelect
             label='分野'
-            missingLabel='最近の記事にない分野'
+            missingLabel='一覧にない分野'
             items={fields}
             value={filter.field}
             onChange={(field) => void setFilter({ field })}

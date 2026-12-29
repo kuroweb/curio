@@ -1,0 +1,7 @@
+.button {
+  flex-shrink: 0;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}

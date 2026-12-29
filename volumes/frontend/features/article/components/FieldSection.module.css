@@ -1,0 +1,38 @@
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 48px;
+  padding-block: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.names {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.count {
+  flex-shrink: 0;
+
+  @media (pointer: coarse) {
+    padding-block: 12px;
+  }
+}
+
+.button {
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
