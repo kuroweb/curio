@@ -2,7 +2,7 @@ class Source
   module Opml
     class Importer
       # type は省かれることがある。FreshRSS は、RSS でない取得元も xmlUrl に書き、type で区別する。
-      FEED_TYPE = /\A(rss|atom|\z)/i
+      FEED_TYPE = /\A(rss|atom)?\z/i
 
       def self.call(...)
         new(...).call

@@ -30,7 +30,8 @@ RSpec.describe Source::Opml::Importer do
                     outline(text: "", url: "https://example.com/c"),
                     outline(text: "d", url: "javascript:alert(1)"),
                     outline(text: "e", url: "https://example.com/e", type: "HTML+XPath"),
-                    outline(text: "f", url: "https://example.com/f"))
+                    outline(text: "f", url: "https://example.com/f"),
+                    outline(text: "g", url: "https://example.com/g", type: "rss+xpath"))
 
     expect(result).to eq(
       imported_count: 2,
@@ -39,7 +40,8 @@ RSpec.describe Source::Opml::Importer do
         { name: "bb", url: "https://example.com/b", reason: "すでに登録されています" },
         { name: "", url: "https://example.com/c", reason: "名前を入力してください" },
         { name: "d", url: "javascript:alert(1)", reason: "URL は http:// か https:// で始めてください" },
-        { name: "e", url: "https://example.com/e", reason: "RSS か Atom のフィードではありません" }
+        { name: "e", url: "https://example.com/e", reason: "RSS か Atom のフィードではありません" },
+        { name: "g", url: "https://example.com/g", reason: "RSS か Atom のフィードではありません" }
       ]
     )
     expect(Source.order(:id).pluck(:name)).to eq(%w[元の名前 b f])
