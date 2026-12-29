@@ -13,6 +13,7 @@ function stubStatus(attributes: Partial<Status>, status = 200) {
     database: 'ok',
     worker_last_processed_at: null,
     latest_edition: null,
+    llm_usage: [],
     ...attributes,
   }
   vi.stubGlobal(
@@ -73,7 +74,7 @@ test('紙面をまだ組んでいないことを表示すること', async () =>
 })
 
 test('503 のときは DB に接続できないことを表示すること', async () => {
-  stubStatus({ database: 'unavailable' }, 503)
+  stubStatus({ database: 'unavailable', llm_usage: null }, 503)
 
   render(<StatusPanel />)
 

@@ -510,7 +510,7 @@ URL か Hacker News の検索を試しに取得する。取得は非同期に行
 DB、worker、紙面が動いているかを確かめる
 
 ### [GET] /api/v1/status
-DB に接続できるか、worker が動いているか、紙面を組めたかを返す
+DB に接続できるか、worker が動いているか、紙面を組めたか、LLM をどれだけ使ったかを返す
 
 #### Responses
 
@@ -1125,6 +1125,35 @@ composing は組んでいる途中、published は組み終えた、not_configur
 | ---- | ---- | ----------- | -------- |
 | Status.EditionStatus | string, <br>**Available values:** "composing", "published", "not_configured", "failed" | composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
 
+#### Status.LlmDailyUsage Schema
+
+1日の LLM の利用量
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| date | date | 呼び出しを始めた日付。日本時間 | Yes |
+| call_count | integer | すべての用途の、呼び出した回数の合計 | Yes |
+| cost_usd | double | すべての用途の、見積もった金額の合計（米ドル） | Yes |
+| purposes | [ [Status.LlmPurposeUsage](#statusllmpurposeusage-schema) ] | 用途ごとの内訳。金額の大きい順。呼び出しのなかった用途は含まない | Yes |
+
+#### Status.LlmPurpose Schema
+
+edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Status.LlmPurpose | string, <br>**Available values:** "edition", "article_digest", "topic_deep_dive", "edition_recomposition", "recomposed_topic_deep_dive", "article_translation", "article_detailed_digest", "article_field_discovery" | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない |  |
+
+#### Status.LlmPurposeUsage Schema
+
+1日の LLM の呼び出しのうち、1つの用途の分
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| purpose | [Status.LlmPurpose](#statusllmpurpose-schema) |  | Yes |
+| call_count | integer | 呼び出した回数。失敗した呼び出しと、終わっていない呼び出しも含む | Yes |
+| cost_usd | double | Claude Code が見積もった金額の合計（米ドル）。請求される額ではない。応答のなかった呼び出しの分は含まない | Yes |
+
 #### Status.Status Schema
 
 稼働状況
@@ -1134,3 +1163,4 @@ composing は組んでいる途中、published は組み終えた、not_configur
 | database | [Status.DatabaseState](#statusdatabasestate-schema) |  | Yes |
 | worker_last_processed_at | dateTime or null | worker が最後に定期タスクを処理した時刻。まだ処理していないときと、DB に接続できないときは null | Yes |
 | latest_edition | [Status.EditionState](#statuseditionstate-schema) or null | 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null | Yes |
+| llm_usage | [ [Status.LlmDailyUsage](#statusllmdailyusage-schema) ] or null | 今日を含む直近7日の LLM の利用量。今日から日付の新しい順で、呼び出しのなかった日も含む。DB に接続できないときは null | Yes |

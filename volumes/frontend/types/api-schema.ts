@@ -427,7 +427,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description DB に接続できるか、worker が動いているか、紙面を組めたかを返す */
+    /** @description DB に接続できるか、worker が動いているか、紙面を組めたか、LLM をどれだけ使ったかを返す */
     get: operations['StatusOperations_show']
     put?: never
     post?: never
@@ -1154,6 +1154,53 @@ export interface components {
      * @enum {string}
      */
     'Status.EditionStatus': 'composing' | 'published' | 'not_configured' | 'failed'
+    /** @description 1日の LLM の利用量 */
+    'Status.LlmDailyUsage': {
+      /**
+       * Format: date
+       * @description 呼び出しを始めた日付。日本時間
+       */
+      date: string
+      /**
+       * Format: int32
+       * @description すべての用途の、呼び出した回数の合計
+       */
+      call_count: number
+      /**
+       * Format: double
+       * @description すべての用途の、見積もった金額の合計（米ドル）
+       */
+      cost_usd: number
+      /** @description 用途ごとの内訳。金額の大きい順。呼び出しのなかった用途は含まない */
+      purposes: components['schemas']['Status.LlmPurposeUsage'][]
+    }
+    /**
+     * @description edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
+     * @enum {string}
+     */
+    'Status.LlmPurpose':
+      | 'edition'
+      | 'article_digest'
+      | 'topic_deep_dive'
+      | 'edition_recomposition'
+      | 'recomposed_topic_deep_dive'
+      | 'article_translation'
+      | 'article_detailed_digest'
+      | 'article_field_discovery'
+    /** @description 1日の LLM の呼び出しのうち、1つの用途の分 */
+    'Status.LlmPurposeUsage': {
+      purpose: components['schemas']['Status.LlmPurpose']
+      /**
+       * Format: int32
+       * @description 呼び出した回数。失敗した呼び出しと、終わっていない呼び出しも含む
+       */
+      call_count: number
+      /**
+       * Format: double
+       * @description Claude Code が見積もった金額の合計（米ドル）。請求される額ではない。応答のなかった呼び出しの分は含まない
+       */
+      cost_usd: number
+    }
     /** @description 稼働状況 */
     'Status.Status': {
       database: components['schemas']['Status.DatabaseState']
@@ -1164,6 +1211,8 @@ export interface components {
       worker_last_processed_at: string | null
       /** @description 組み終えていないものも含めて、最も新しい紙面。まだないときと、DB に接続できないときは null */
       latest_edition: components['schemas']['Status.EditionState'] | null
+      /** @description 今日を含む直近7日の LLM の利用量。今日から日付の新しい順で、呼び出しのなかった日も含む。DB に接続できないときは null */
+      llm_usage: components['schemas']['Status.LlmDailyUsage'][] | null
     }
   }
   responses: never
