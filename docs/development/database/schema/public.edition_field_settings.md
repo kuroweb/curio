@@ -9,7 +9,6 @@
 | Name | Type | Default | Nullable | Comment |
 | ---- | ---- | ------- | -------- | ------- |
 | id | bigint | nextval('edition_field_settings_id_seq'::regclass) | false |  |
-| fields | varchar |  | true | names に分ける前の、分野を並べた文。もう使わない |
 | created_at | timestamp(6) with time zone |  | false |  |
 | updated_at | timestamp(6) with time zone |  | false |  |
 | names | varchar[] | '{}'::character varying[] | false | 重視する分野の名前。足した順。空は指定していない |
