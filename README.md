@@ -67,7 +67,7 @@ docker compose up -d
 
 - 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日に、紙面が3回まで、[要点](docs/features/article/digest.md)が93回まで（まだ要点のない記事があるときだけ呼び出す）、[新しい分野を探す](docs/features/article/label.md#新しい分野を探す)のが1回、[日本語訳](docs/features/article/reading-aid.md#順番と回数の上限)が20回まで、詳しい要点が30回までである。日本語訳と詳しい要点は、画面で頼んだときだけ呼び出す。[紙面を手動で組み直す](docs/features/article/edition.md#紙面を組み直す)と、これとは別に、紙面が5回まで増える
 - 呼び出した回数と費用の目安は、「稼働状況」の画面で[日ごとに確かめられる](docs/features/article/edition.md#llm-の利用量)
-- 紙面の重要度を判断する分野は、「稼働状況」の画面で[指定できる](docs/features/article/edition.md#重視する分野)
+- 紙面の重要度を判断する分野は、「紙面の設定」の画面で[指定できる](docs/features/article/edition.md#重視する分野)
 - トークンは秘密情報なので、人に見せない
 
 ## 使う
