@@ -131,7 +131,7 @@ pre-commit install --allow-missing-config
 - `--allow-missing-config` は、`.pre-commit-config.yaml` がまだないブランチでのコミットを止めないために付ける
 - gitleaks は、最初の検査のときに pre-commit がビルドして用意する。コミットせずに検査だけするときは、ステージしてから `pre-commit run` を実行する
 - 検査に止められたら、`--no-verify` で回避せず、該当箇所を取り除く
-- 検査は gitleaks の既定のルールで行うので、`CLAUDE_CODE_OAUTH_TOKEN` の値や、プロキシの一覧の URL と中身は、通ってしまうことがある。検査に通っても、`.env` の値を他のファイルに書き写さない
+- ルールは、gitleaks の既定のものに、Claude Code のトークンと、`DYNAMIC_PROXY_LIST_URL` に書いた URL を見つけるものを [.gitleaks.toml](.gitleaks.toml) で足している。変数名を付けずに書いたプロキシの一覧の URL と、一覧の中身の行（`host:port:username:password`）は、通ってしまうことがある。検査に通っても、`.env` の値を他のファイルに書き写さない
 
 ## 文書の一覧
 
