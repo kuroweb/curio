@@ -13,8 +13,8 @@ function stubFetch(...responses: Response[]) {
   return fetchMock
 }
 
-function setting(fields: string | null, defaultFields: string | null = null) {
-  return Response.json({ fields, default_fields: defaultFields })
+function setting(fields: string | null) {
+  return Response.json({ fields })
 }
 
 function failure(message: string) {
@@ -36,7 +36,6 @@ describe('EditionFieldSettingPanel', () => {
 
     const field = await findField()
     expect(field).toHaveValue('料理')
-    expect(screen.queryByText(/の指定: /)).not.toBeInTheDocument()
     await userEvent.type(field, '、手芸 ')
     await save()
 
@@ -51,12 +50,11 @@ describe('EditionFieldSettingPanel', () => {
     expect(screen.queryByText(/保存しました/)).not.toBeInTheDocument()
   })
 
-  it('環境変数の指定があれば、画面の指定とは別に示し、空にして保存できること', async () => {
-    const fetchMock = stubFetch(setting('料理', '園芸'), setting(null, '園芸'))
+  it('空にして保存できること', async () => {
+    const fetchMock = stubFetch(setting('料理'), setting(null))
     render(<EditionFieldSettingPanel />)
 
     const field = await findField()
-    expect(screen.getByText('環境変数 EDITION_FIELDS の指定: 園芸')).toBeInTheDocument()
     await userEvent.clear(field)
     await save()
 

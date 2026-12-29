@@ -92,7 +92,7 @@ function EditionFieldSettingForm({ setting }: { setting: EditionFieldSetting }) 
       <Stack>
         <TextInput
           label='分野'
-          description='この分野にとって大きな出来事かどうかで、記事の重要度を判断します。空にすると、環境変数 EDITION_FIELDS の指定を使い、それもなければ LLM が候補の記事から読み取ります。'
+          description='この分野にとって大きな出来事かどうかで、記事の重要度を判断します。空にすると、LLM が候補の記事から読み取ります。'
           placeholder='例: 料理、園芸'
           maxLength={200}
           autoComplete='off'
@@ -100,11 +100,6 @@ function EditionFieldSettingForm({ setting }: { setting: EditionFieldSetting }) 
           classNames={{ input: classes.input }}
           {...form.getInputProps('fields')}
         />
-        {setting.defaultFields !== null && (
-          <Text size='sm' style={{ overflowWrap: 'anywhere' }}>
-            環境変数 EDITION_FIELDS の指定: {setting.defaultFields}
-          </Text>
-        )}
         {error !== null && <ErrorAlert message={error} />}
         <Group gap='sm'>
           <PendingButton type='submit' className={classes.button} pending={saving}>

@@ -40,9 +40,6 @@ services:
 
   api:
     <<: *backend
-    environment:
-      <<: *backend-environment
-      EDITION_FIELDS: ${EDITION_FIELDS:-}
     depends_on:
       db:
         condition: service_healthy
@@ -61,7 +58,6 @@ services:
       <<: *backend-environment
       DYNAMIC_PROXY_LIST_URL: ${DYNAMIC_PROXY_LIST_URL:-}
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
-      EDITION_FIELDS: ${EDITION_FIELDS:-}
     depends_on:
       db:
         condition: service_healthy

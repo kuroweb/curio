@@ -740,12 +740,11 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 
 #### Article.EditionFieldSetting Schema
 
-紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る
+紙面の重要度を判断するときに重視する分野。fields が null なら、LLM が候補の記事から読み取る
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | fields | string or null | 画面で指定した分野。null は指定していない | Yes |
-| default_fields | string or null | api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない | Yes |
 
 #### Article.EditionList Schema
 
