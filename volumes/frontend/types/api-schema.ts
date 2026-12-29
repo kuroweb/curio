@@ -298,6 +298,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/source/opml_imports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description OPML ファイルに書かれた RSS と Atom のフィードを、情報源としてまとめて登録し、1分以内に取得のジョブを入れる。フォルダの入れ子は無視する。設定は、情報源の登録の既定値にする。登録済みの URL と値の正しくないフィードは飛ばし、残りを登録する */
+    post: operations['OpmlImportOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/source/sources': {
     parameters: {
       query?: never
@@ -866,6 +883,11 @@ export interface components {
     'Source.CreateExcludedSiteRequest': {
       domain: components['schemas']['Source.SiteDomain']
     }
+    /** @description 取り込む OPML ファイル */
+    'Source.CreateOpmlImportRequest': {
+      /** @description OPML ファイルの中身。UTF-8 で500KBまで、フィードは300件まで。文書型宣言は含められない */
+      opml: string
+    }
     /** @description 登録する情報源の設定 */
     'Source.CreateSourceRequest': {
       name: components['schemas']['Source.SourceName']
@@ -992,6 +1014,16 @@ export interface components {
      * @description 投稿のポイントの下限
      */
     'Source.MinPoints': number
+    /** @description OPML ファイルを取り込んだ結果 */
+    'Source.OpmlImport': {
+      /**
+       * Format: int32
+       * @description 情報源に登録した件数
+       */
+      imported_count: number
+      /** @description 飛ばしたフィード。ファイルに書かれた順 */
+      skipped: components['schemas']['Source.SkippedFeed'][]
+    }
     /**
      * @description 検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。検索語がなければ使わない
      * @enum {string}
@@ -1001,6 +1033,15 @@ export interface components {
     'Source.SearchQuery': string
     /** @description ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする */
     'Source.SiteDomain': string
+    /** @description OPML ファイルのフィードのうち、情報源に登録しなかったもの */
+    'Source.SkippedFeed': {
+      /** @description ファイルに書かれた名前。text 属性の値で、なければ title 属性の値。どちらもなければ空 */
+      name: string
+      /** @description ファイルに書かれた URL。空のこともある */
+      url: string
+      /** @description 飛ばした理由。利用者に見せる日本語の文言 */
+      reason: string
+    }
     /** @description 情報源の設定と、いまの取得の状況 */
     'Source.Source': {
       /**
@@ -1872,6 +1913,39 @@ export interface operations {
       }
       /** @description 除外するサイトがない */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  OpmlImportOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Source.CreateOpmlImportRequest']
+      }
+    }
+    responses: {
+      /** @description 登録した件数と、飛ばしたフィード。1件も登録しなかったときも含む */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Source.OpmlImport']
+        }
+      }
+      /** @description OPML として読めないか、フィードがないか、大きさか件数の上限を超えている。1件も登録しない */
+      400: {
         headers: {
           [name: string]: unknown
         }

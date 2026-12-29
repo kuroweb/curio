@@ -604,6 +604,32 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Source
+  /api/v1/source/opml_imports:
+    post:
+      operationId: OpmlImportOperations_create
+      description: OPML ファイルに書かれた RSS と Atom のフィードを、情報源としてまとめて登録し、1分以内に取得のジョブを入れる。フォルダの入れ子は無視する。設定は、情報源の登録の既定値にする。登録済みの URL と値の正しくないフィードは飛ばし、残りを登録する
+      parameters: []
+      responses:
+        '200':
+          description: 登録した件数と、飛ばしたフィード。1件も登録しなかったときも含む
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source.OpmlImport'
+        '400':
+          description: OPML として読めないか、フィードがないか、大きさか件数の上限を超えている。1件も登録しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Source.CreateOpmlImportRequest'
   /api/v1/source/sources:
     get:
       operationId: SourceOperations_index
@@ -1686,6 +1712,18 @@ components:
           $ref: '#/components/schemas/Source.SiteDomain'
       description: 登録する除外するサイト
       additionalProperties: false
+    Source.CreateOpmlImportRequest:
+      type: object
+      required:
+        - opml
+      properties:
+        opml:
+          type: string
+          minLength: 1
+          maxLength: 512000
+          description: OPML ファイルの中身。UTF-8 で500KBまで、フィードは300件まで。文書型宣言は含められない
+      description: 取り込む OPML ファイル
+      additionalProperties: false
     Source.CreateSourceRequest:
       type: object
       required:
@@ -1867,6 +1905,23 @@ components:
       minimum: 1
       maximum: 10000
       description: 投稿のポイントの下限
+    Source.OpmlImport:
+      type: object
+      required:
+        - imported_count
+        - skipped
+      properties:
+        imported_count:
+          type: integer
+          format: int32
+          description: 情報源に登録した件数
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source.SkippedFeed'
+          description: 飛ばしたフィード。ファイルに書かれた順
+      description: OPML ファイルを取り込んだ結果
+      additionalProperties: false
     Source.SearchAttribute:
       type: string
       enum:
@@ -1883,6 +1938,24 @@ components:
       minLength: 1
       maxLength: 2000
       description: ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする
+    Source.SkippedFeed:
+      type: object
+      required:
+        - name
+        - url
+        - reason
+      properties:
+        name:
+          type: string
+          description: ファイルに書かれた名前。text 属性の値で、なければ title 属性の値。どちらもなければ空
+        url:
+          type: string
+          description: ファイルに書かれた URL。空のこともある
+        reason:
+          type: string
+          description: 飛ばした理由。利用者に見せる日本語の文言
+      description: OPML ファイルのフィードのうち、情報源に登録しなかったもの
+      additionalProperties: false
     Source.Source:
       type: object
       required:
