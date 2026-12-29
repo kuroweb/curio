@@ -31,7 +31,7 @@ export function EditionRecomposePanel() {
   }
 
   return (
-    <Stack component='section' aria-labelledby='edition-recompose' maw={720} mt='xl'>
+    <Stack component='section' aria-labelledby='edition-recompose' maw={720}>
       <Title order={2} id='edition-recompose'>
         紙面を組み直す
       </Title>
