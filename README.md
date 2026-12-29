@@ -71,7 +71,7 @@ docker compose up -d
 
 ## 使う
 
-1. http://localhost:8480/source で、RSS か Atom の URL を[情報源](docs/features/source/overview.md)として登録する。1分以内に最初の取得が始まる
+1. http://localhost:8480/source で、RSS か Atom の URL を[情報源](docs/features/source/overview.md)として登録する。ほかの RSS リーダーからは、[OPML ファイルでまとめて取り込める](docs/features/source/overview.md#opml-の取り込み)。1分以内に最初の取得が始まる
 2. http://localhost:8480 の「今日」で、最新の[紙面](docs/features/article/edition.md)を読む。集めた[記事](docs/features/article/overview.md)は、すべて「すべての記事」にある
 
 ## 構成

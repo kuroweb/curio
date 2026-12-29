@@ -204,6 +204,38 @@ model UpdateSourceRequest {
   trending?: boolean;
 }
 
+@doc("取り込む OPML ファイル")
+@extension("additionalProperties", false)
+model CreateOpmlImportRequest {
+  @doc("OPML ファイルの中身。UTF-8 で500KBまで、フィードは300件まで。文書型宣言は含められない")
+  @minLength(1)
+  @maxLength(512000)
+  opml: string;
+}
+
+@doc("OPML ファイルのフィードのうち、情報源に登録しなかったもの")
+@extension("additionalProperties", false)
+model SkippedFeed {
+  @doc("ファイルに書かれた名前。text 属性の値で、なければ title 属性の値。どちらもなければ空")
+  name: string;
+
+  @doc("ファイルに書かれた URL。空のこともある")
+  url: string;
+
+  @doc("飛ばした理由。利用者に見せる日本語の文言")
+  reason: string;
+}
+
+@doc("OPML ファイルを取り込んだ結果")
+@extension("additionalProperties", false)
+model OpmlImport {
+  @doc("情報源に登録した件数")
+  imported_count: int32;
+
+  @doc("飛ばしたフィード。ファイルに書かれた順")
+  skipped: SkippedFeed[];
+}
+
 @doc("登録前の試し取得。情報源と記事は保存しない")
 @extension("additionalProperties", false)
 model TrialFetch {
@@ -371,6 +403,17 @@ interface SourceOperations {
       }
     | Common.BadRequest<"情報源が休止中">
     | Common.NotFound<"情報源がない">;
+}
+
+@tag("Source")
+@route("/api/v1/source/opml_imports")
+interface OpmlImportOperations {
+  @doc("OPML ファイルに書かれた RSS と Atom のフィードを、情報源としてまとめて登録し、1分以内に取得のジョブを入れる。フォルダの入れ子は無視する。設定は、情報源の登録の既定値にする。登録済みの URL と値の正しくないフィードは飛ばし、残りを登録する")
+  @returnsDoc("登録した件数と、飛ばしたフィード。1件も登録しなかったときも含む")
+  @post
+  create(@body body: CreateOpmlImportRequest):
+    | OpmlImport
+    | Common.BadRequest<"OPML として読めないか、フィードがないか、大きさか件数の上限を超えている。1件も登録しない">;
 }
 
 @tag("Source")
