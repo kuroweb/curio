@@ -9,16 +9,18 @@
 | Name | Type | Default | Nullable | Children | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- |
 | id | bigint | nextval('fields_id_seq'::regclass) | false | [public.article_fields](public.article_fields.md) |  |
-| name | text |  | false |  | LLM が最初に書いたとおりの名前 |
+| name | text |  | false |  | LLM が最初に書いたとおりの名前か、利用者が付けた名前 |
 | normalized_name | text |  | false |  | 全角と半角、大文字と小文字、空白の違いを除いた名前 |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
+| excluded | boolean | false | false |  | 利用者が除外した分野。記事のラベルと絞り込みに出さず、LLM が書いても付けない |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | fields_created_at_not_null | n | NOT NULL created_at |
+| fields_excluded_not_null | n | NOT NULL excluded |
 | fields_id_not_null | n | NOT NULL id |
 | fields_name_not_null | n | NOT NULL name |
 | fields_normalized_name_not_null | n | NOT NULL normalized_name |

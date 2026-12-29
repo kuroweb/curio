@@ -23,7 +23,8 @@ class Article
       # 1つの記事にしか合わない名前や、記事に仕込まれた名前で一覧が増えないよう、2記事以上に付いた名前だけを足す。
       def additions(existing)
         room = [LIMIT - existing.size, 0].max
-        shared_names.except(*existing.keys).first(room).to_h { |key, names| [key, names.first] }
+        excluded = Field.where(excluded: true).pluck(:normalized_name)
+        shared_names.except(*existing.keys, *excluded).first(room).to_h { |key, names| [key, names.first] }
       end
 
       def shared_names

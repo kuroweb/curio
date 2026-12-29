@@ -24,10 +24,10 @@ export function FieldCandidates({ names, full, onAdd, onRemove }: Props) {
   return (
     <div role='group' aria-labelledby='field-candidates' className={classes.root}>
       <Input.Label labelElement='div' id='field-candidates'>
-        最近の記事の分野から足す
+        記事の分野から足す
       </Input.Label>
       {error !== null && (
-        <ErrorAlert message={`最近の記事の分野を読み込めません: ${error}`} onRetry={refresh} />
+        <ErrorAlert message={`記事の分野を読み込めません: ${error}`} onRetry={refresh} />
       )}
       {fields === null && error === null && (
         <div role='status'>
@@ -37,7 +37,7 @@ export function FieldCandidates({ names, full, onAdd, onRemove }: Props) {
       )}
       {fields?.length === 0 && (
         <Text size='sm' c='dimmed'>
-          分野の付いた記事は、まだありません
+          記事の分野は、まだありません
         </Text>
       )}
       {fields !== null && fields.length > 0 && (

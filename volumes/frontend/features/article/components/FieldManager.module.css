@@ -1,0 +1,55 @@
+.form {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+.input {
+  /* 誤りがあると赤くなり、入力した値に見える。 */
+  &::placeholder {
+    color: var(--mantine-color-placeholder);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+    /* 16px より小さいと、iOS の Safari が入力のときに画面を拡大する。 */
+    font-size: 16px;
+  }
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding-block: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  flex-shrink: 0;
+}
+
+.button {
+  flex-shrink: 0;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}

@@ -27,9 +27,16 @@ class Article
           @articles = candidates
           next if @articles.size < DigestBatch::FieldRegistry::MIN_ARTICLES
 
-          @prompt = Prompt.new(@articles, field_names: Field.active.order(:id).pluck(:name))
+          @prompt = build_prompt
           @llm_call = calls.create!(model: Llm::Client::MODEL, prompt_version: @prompt.version)
         end
+      end
+
+      # 除外した分野を渡さないと、毎日同じ名前が返り、1回に足せる数を使ってしまう。
+      def build_prompt
+        excluded = Field.where(excluded: true)
+        Prompt.new(@articles, field_names: Field.active.order(:id).pluck(:name),
+                              excluded_field_names: excluded.order(:id).pluck(:name))
       end
 
       def lock_calls

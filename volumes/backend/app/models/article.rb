@@ -13,7 +13,7 @@ class Article < ApplicationRecord
                                                        dependent: :restrict_with_exception
   has_one :search_text, class_name: "ArticleSearchText", dependent: :restrict_with_exception
   has_many :article_fields, -> { order(:position) }, inverse_of: :article, dependent: :restrict_with_exception
-  has_many :fields, through: :article_fields
+  has_many :fields, -> { where(excluded: false) }, through: :article_fields
   has_many :entries, dependent: :restrict_with_exception
   has_many :reactions, dependent: :restrict_with_exception
   has_many :images, class_name: "ArticleImage", dependent: :restrict_with_exception

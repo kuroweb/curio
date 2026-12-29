@@ -212,6 +212,41 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/managed_fields': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す */
+    get: operations['ManagedFieldOperations_index']
+    put?: never
+    /** @description 分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ */
+    post: operations['ManagedFieldOperations_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/managed_fields/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** @description 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない */
+    patch: operations['ManagedFieldOperations_update']
+    trace?: never
+  }
   '/api/v1/article/saved_articles': {
     parameters: {
       query?: never
@@ -661,6 +696,11 @@ export interface components {
        */
       issued_on: string
     }
+    /** @description 分野の追加 */
+    'Article.CreateFieldRequest': {
+      /** @description 分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで */
+      name: string
+    }
     /** @description 1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む */
     'Article.Edition': {
       /**
@@ -791,12 +831,12 @@ export interface components {
        * @description 分野の ID。記事の一覧の field_id に渡せる
        */
       id: number
-      /** @description LLM が最初に書いたとおりの名前 */
+      /** @description LLM が最初に書いたとおりの名前か、利用者が付けた名前 */
       name: string
     }
     /** @description 記事の絞り込みに使う分野 */
     'Article.FieldList': {
-      /** @description 公開から30日以内の記事に付いた分野。名前の順 */
+      /** @description 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順 */
       fields: components['schemas']['Article.Field'][]
     }
     /** @description 条件に合う記事 */
@@ -846,6 +886,30 @@ export interface components {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
       edition: components['schemas']['Article.Edition'] | null
     }
+    /** @description 利用者が管理する分野 */
+    'Article.ManagedField': {
+      /**
+       * Format: int64
+       * @description 分野の ID。記事の一覧の field_id に渡せる
+       */
+      id: number
+      /** @description LLM が最初に書いたとおりの名前か、利用者が付けた名前 */
+      name: string
+      /** @description LLM が選び、絞り込みの選択肢に出る分野か */
+      active: boolean
+      /** @description 利用者が除外した分野か。true なら、active はいつも false */
+      excluded: boolean
+      /**
+       * Format: int32
+       * @description 付いている記事の数。公開から30日を過ぎた記事も数える
+       */
+      article_count: number
+    }
+    /** @description 利用者が管理する分野の一覧 */
+    'Article.ManagedFieldList': {
+      /** @description すべての分野。名前の順 */
+      fields: components['schemas']['Article.ManagedField'][]
+    }
     /** @description 「あとで読む」に取っておいた記事の、1回分 */
     'Article.SavedArticleList': {
       /** @description 取っておいた日時の新しい順。50件まで */
@@ -857,6 +921,13 @@ export interface components {
     'Article.UpdateEditionFieldSettingRequest': {
       /** @description 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる */
       names: string[]
+    }
+    /** @description 分野の変更。渡した項目だけを変える */
+    'Article.UpdateFieldRequest': {
+      /** @description 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで */
+      name?: string
+      /** @description true なら除外し、false なら戻す */
+      excluded?: boolean
     }
     /** @description 失敗したときの応答 */
     'Common.Error': {
@@ -1785,13 +1856,129 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description 公開から30日以内の記事に付いた分野 */
+      /** @description 絞り込みに使う分野 */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['Article.FieldList']
+        }
+      }
+    }
+  }
+  ManagedFieldOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description すべての分野 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ManagedFieldList']
+        }
+      }
+    }
+  }
+  ManagedFieldOperations_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.CreateFieldRequest']
+      }
+    }
+    responses: {
+      /** @description 足した分野 */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.Field']
+        }
+      }
+      /** @description 名前がないか、長すぎるか、使えない文字がある */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ManagedFieldOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 変える分野の ID */
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.UpdateFieldRequest']
+      }
+    }
+    responses: {
+      /** @description 変えたあとの分野 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.Field']
+        }
+      }
+      /** @description 名前がないか、長すぎるか、使えない文字がある */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 分野がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
         }
       }
     }
