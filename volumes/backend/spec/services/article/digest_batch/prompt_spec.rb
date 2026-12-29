@@ -32,6 +32,13 @@ RSpec.describe Article::DigestBatch::Prompt do
     expect(material[:body]).to eq("@/etc/passwd")
   end
 
+  it "題名の訳より先に、要点を書かせること" do
+    schema = described_class.new([article], field_names: []).to_h.fetch(:schema)
+    digest = schema.dig(:properties, :digests, :items)
+
+    expect(digest[:properties].keys).to eq(%i[id summary title kind fields])
+  end
+
   it "いまある分野を渡し、分野が増えてもプロンプトの版を変えないこと" do
     expect(content(field_names: %w[料理 園芸])).to include(%(["料理","園芸"]))
     expect(described_class.new([], field_names: ["料理"]).version).to eq(described_class.new([], field_names: []).version)

@@ -37,11 +37,12 @@ class Article
         digests
       end
 
-      # 要点を書き終えた記事では、ラベルだけを使う。題名しか渡していない記事の要点は、推測で書かれている。
+      # 要点を書き終えた記事では、ラベルだけを使う。題名しか渡していない記事の要点は、推測で書かれている。日本語の題名は、訳ではなく言い換えが返ることがある。
       def drop_unused(digest)
         article = @articles.fetch(digest[:id])
         return digest.merge(title: nil, summary: nil) if article.digest&.finished_at
 
+        digest = digest.merge(title: nil) if KANA.match?(article.title)
         article.longest_text ? digest : digest.merge(summary: nil)
       end
 
