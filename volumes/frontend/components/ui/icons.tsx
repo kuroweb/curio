@@ -91,6 +91,14 @@ export function FieldIcon() {
   )
 }
 
+export function EditionSettingIcon() {
+  return (
+    <Icon>
+      <path d='M4 8h8M18 8h2M4 16h2M12 16h8M12 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0' />
+    </Icon>
+  )
+}
+
 export function StatusIcon() {
   return (
     <Icon>

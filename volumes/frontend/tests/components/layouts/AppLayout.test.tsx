@@ -24,6 +24,7 @@ describe('AppLayout', () => {
     ['/article', 'すべての記事', 'page'],
     ['/article/edition', '紙面一覧', 'page'],
     ['/article/edition/2026-01-02', '紙面一覧', 'true'],
+    ['/article/edition-setting', '紙面の設定', 'page'],
     ['/source/new', '情報源', 'true'],
   ])('%s では、「%s」だけを現在地として示すこと', (pathname, label, current) => {
     usePathname.mockReturnValue(pathname)
@@ -148,7 +149,7 @@ describe('AppLayout', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('スマートフォンでは、情報源、分野、稼働状況を「その他」から開けること', async () => {
+  it('スマートフォンでは、情報源、記事の分野、紙面の設定、稼働状況を「その他」から開けること', async () => {
     usePathname.mockReturnValue('/status')
     render(<AppLayout>本文</AppLayout>)
     // jsdom の画面の幅は1024pxなので、スマートフォンのナビゲーションは隠れている。
@@ -161,9 +162,13 @@ describe('AppLayout', () => {
       'href',
       '/source',
     )
-    expect(screen.getByRole('menuitem', { name: '分野', hidden: true })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: '記事の分野', hidden: true })).toHaveAttribute(
       'href',
       '/article/field',
+    )
+    expect(screen.getByRole('menuitem', { name: '紙面の設定', hidden: true })).toHaveAttribute(
+      'href',
+      '/article/edition-setting',
     )
     expect(screen.getByRole('menuitem', { name: '稼働状況', hidden: true })).toHaveAttribute(
       'aria-current',

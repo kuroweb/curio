@@ -35,7 +35,7 @@ export function EditionFieldSettingPanel() {
   }, [load])
 
   return (
-    <Stack component='section' aria-labelledby='edition-field-setting' maw={720} mt='xl'>
+    <Stack component='section' aria-labelledby='edition-field-setting' maw={720}>
       <Title order={2} id='edition-field-setting'>
         紙面で重視する分野
       </Title>
