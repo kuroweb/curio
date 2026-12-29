@@ -44,6 +44,18 @@ RSpec.describe Article::DigestBatch::Output do
     expect(output(digest(ids[1], title: "記事")).items.sole.title).to be_nil
   end
 
+  it "日本語の題名の記事では、返ってきた題名だけを捨て、要点は残すこと" do
+    article = create_article(title: "日本語の題名")
+    ArticleContent.create!(article:, body: "本文")
+
+    ["言い換えた題名", "あ" * 151].each do |title|
+      digests = [digest(article.id, title:)]
+
+      expect(described_class.new({ digests: }, articles: [article]).items.sole)
+        .to have_attributes(title: nil, summary: "記事の要点")
+    end
+  end
+
   it "使えない要点と、抜けた記事だけを除くこと" do
     [digest(ids[0], summary: " "), digest(ids[0], summary: "あ" * 161), digest(ids[0], summary: "In English"),
      digest(ids[0], summary: "文字\u{FFFD}け"), digest(ids[0], summary: 1), digest(ids[0], title: " "),
