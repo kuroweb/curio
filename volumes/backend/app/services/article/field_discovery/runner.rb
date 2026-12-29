@@ -27,7 +27,7 @@ class Article
           @articles = candidates
           next if @articles.size < DigestBatch::FieldRegistry::MIN_ARTICLES
 
-          @prompt = Prompt.new(@articles, field_names: Field.active.order(:id).pluck(:name))
+          @prompt = Prompt.new(@articles, **DigestBatch::FieldRegistry.names)
           @llm_call = calls.create!(model: Llm::Client::MODEL, prompt_version: @prompt.version)
         end
       end
@@ -46,7 +46,7 @@ class Article
 
       def candidates
         Article.recent.joins(:digest).where.not(article_digests: { labeled_at: nil })
-               .where.not(id: ArticleField.select(:article_id))
+               .where.not(id: ArticleField.where(field: Field.shown).select(:article_id))
                .newest_first.limit(SIZE).preload(:digest).to_a
       end
 

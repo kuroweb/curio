@@ -8,11 +8,12 @@
 
 | Name | Type | Default | Nullable | Children | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- |
-| id | bigint | nextval('fields_id_seq'::regclass) | false | [public.article_fields](public.article_fields.md) |  |
-| name | text |  | false |  | LLM が最初に書いたとおりの名前 |
+| id | bigint | nextval('fields_id_seq'::regclass) | false | [public.article_fields](public.article_fields.md) [public.field_aliases](public.field_aliases.md) |  |
+| name | text |  | false |  | LLM が最初に書いたとおりの名前か、利用者が変えた名前 |
 | normalized_name | text |  | false |  | 全角と半角、大文字と小文字、空白の違いを除いた名前 |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
+| excluded_at | timestamp(6) with time zone |  | true |  | 利用者が一覧と記事のラベルから外した日時。NULL は外していない |
 
 ## Constraints
 
@@ -38,12 +39,16 @@
 erDiagram
 
 "public.article_fields" }o--|| "public.fields" : ""
+"public.field_aliases" }o--|| "public.fields" : ""
 
 "public.fields" {
   bigint id
 }
 "public.article_fields" {
   bigint article_id FK
+  bigint field_id FK
+}
+"public.field_aliases" {
   bigint field_id FK
 }
 ```

@@ -14,9 +14,10 @@ class Article
       SCHEMA = { type: "object", properties: { digests: { type: "array", items: DIGEST } },
                  required: %w[digests], additionalProperties: false }.freeze
 
-      def initialize(articles, field_names:)
+      def initialize(articles, field_names:, excluded_field_names: [])
         @articles = articles
         @field_names = field_names
+        @excluded_field_names = excluded_field_names
       end
 
       def to_h
@@ -32,7 +33,8 @@ class Article
 
       # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
-        "いまある分野:\n#{json_of(@field_names)}\n記事:\n#{json_of(@articles.map { |article| material(article) })}"
+        excluded = "外した分野:\n#{json_of(@excluded_field_names)}\n" if @excluded_field_names.any?
+        "いまある分野:\n#{json_of(@field_names)}\n#{excluded}記事:\n#{json_of(@articles.map { |article| material(article) })}"
       end
 
       def json_of(value)

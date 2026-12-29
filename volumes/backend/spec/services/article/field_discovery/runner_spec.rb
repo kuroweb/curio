@@ -129,4 +129,45 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect { described_class.call }.to raise_error(NoMethodError)
     expect(calls.sole).to have_attributes(error: /想定外/, finished_at: Time.current)
   end
+
+  it "外した分野だけが付いた記事も渡し、外した分野は返っても付けず、戻せるように残すこと" do
+    articles = Array.new(2) { add_article }
+    excluded = create_field("料理", *articles, excluded_at: Time.current)
+    stub_llm(discovered("料理" => articles, "園芸" => articles))
+
+    described_class.call
+
+    expect(claude_received("input")).to include(%(外した分野:\n["料理"]))
+    expect(articles.map { |article| field_names(article) }).to eq([["園芸"], ["園芸"]])
+    excluded.update!(excluded_at: nil)
+    expect(articles.map { |article| field_names(article) }).to eq([%w[園芸 料理], %w[園芸 料理]])
+  end
+
+  it "変える前の名前が返ったら、変えた先の分野を付けること" do
+    articles = Array.new(2) { add_article }
+    field = create_field("調理", create_article)
+    Article::FieldManagement::Renamer.call(field, "料理")
+    stub_llm(discovered("調理" => articles))
+
+    described_class.call
+
+    expect(articles.map { |article| field_names(article) }).to eq([["料理"], ["料理"]])
+    expect(Field.count).to eq(1)
+  end
+
+  it "LLM を待つ間に外した分野は付けず、まとめた分野は、まとめた先を付けること" do
+    articles = Array.new(2) { add_article }
+    excluded, merged, into = %w[天文 調理 料理].map { |name| create_field(name, create_article) }
+    stub_llm(discovered("天文" => articles, "調理" => articles))
+    allow(Article::DigestBatch::FieldRegistry).to receive(:call).and_wrap_original do |original, *arguments|
+      original.call(*arguments).tap do
+        Article::FieldManagement::ExclusionWriter.call(excluded, excluded: true)
+        Article::FieldManagement::Merger.call(merged, into:)
+      end
+    end
+
+    described_class.call
+
+    expect(articles.map { |article| field_names(article) }).to eq([["料理"], ["料理"]])
+  end
 end

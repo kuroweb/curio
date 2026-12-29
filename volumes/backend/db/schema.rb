@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000080) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000090) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -232,11 +232,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000080) do
     t.index ["source_id", "content_digest"], name: "index_fetch_results_on_source_id_and_content_digest", unique: true
   end
 
+  create_table "field_aliases", comment: "LLM が書いたら、別の分野として扱う名前。利用者が変える前の名前と、まとめて無くなった分野の名前", force: :cascade do |t|
+    t.bigint "field_id", null: false, comment: "この名前で付ける分野"
+    t.text "name", null: false, comment: "変えるか、まとめる前の名前"
+    t.text "normalized_name", null: false, comment: "全角と半角、大文字と小文字、空白の違いを除いた名前。fields の normalized_name とも重ならない"
+    t.datetime "created_at", null: false
+    t.index ["field_id"], name: "index_field_aliases_on_field_id"
+    t.index ["normalized_name"], name: "index_field_aliases_on_normalized_name", unique: true
+  end
+
   create_table "fields", comment: "記事が何についてのものかを表す分野", force: :cascade do |t|
-    t.text "name", null: false, comment: "LLM が最初に書いたとおりの名前"
+    t.text "name", null: false, comment: "LLM が最初に書いたとおりの名前か、利用者が変えた名前"
     t.text "normalized_name", null: false, comment: "全角と半角、大文字と小文字、空白の違いを除いた名前"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "excluded_at", comment: "利用者が一覧と記事のラベルから外した日時。NULL は外していない"
     t.index ["normalized_name"], name: "index_fields_on_normalized_name", unique: true
   end
 
@@ -488,6 +498,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000080) do
   add_foreign_key "entries", "sources"
   add_foreign_key "fetch_histories", "sources"
   add_foreign_key "fetch_results", "sources"
+  add_foreign_key "field_aliases", "fields"
   add_foreign_key "llm_calls", "editions"
   add_foreign_key "reactions", "articles"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

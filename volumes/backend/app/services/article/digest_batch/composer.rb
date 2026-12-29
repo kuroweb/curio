@@ -31,7 +31,7 @@ class Article
           count_attempts
           next if @articles.empty?
 
-          @prompt = Prompt.new(@articles, field_names: Field.active.order(:id).pluck(:name))
+          @prompt = Prompt.new(@articles, **FieldRegistry.names)
           @llm_call = calls.create!(model: Llm::Client::MODEL, prompt_version: @prompt.version)
         end
       end

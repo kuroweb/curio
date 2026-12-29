@@ -1,8 +1,8 @@
 RSpec.describe Article::DigestBatch::Prompt do
   let(:article) { create_article(title: "題名") }
 
-  def content(field_names: [])
-    described_class.new([article.reload], field_names:).to_h.fetch(:content)
+  def content(field_names: [], excluded_field_names: [])
+    described_class.new([article.reload], field_names:, excluded_field_names:).to_h.fetch(:content)
   end
 
   def material
@@ -35,5 +35,10 @@ RSpec.describe Article::DigestBatch::Prompt do
   it "いまある分野を渡し、分野が増えてもプロンプトの版を変えないこと" do
     expect(content(field_names: %w[料理 園芸])).to include(%(["料理","園芸"]))
     expect(described_class.new([], field_names: ["料理"]).version).to eq(described_class.new([], field_names: []).version)
+  end
+
+  it "外した分野があるときだけ、いまある分野と分けて渡すこと" do
+    expect(content(field_names: ["料理"], excluded_field_names: ["園芸"])).to include(%(["料理"]\n外した分野:\n["園芸"]\n))
+    expect(content(field_names: ["料理"])).not_to include("外した分野")
   end
 end

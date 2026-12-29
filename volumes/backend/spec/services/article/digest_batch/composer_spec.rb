@@ -241,4 +241,29 @@ RSpec.describe Article::DigestBatch::Composer do
     expect(article.digest).to have_attributes(summary: "前の要点", finished_at: 1.day.ago, kind: "news")
     expect(article.fields.map(&:name)).to eq(["料理"])
   end
+
+  it "外した分野は、LLM が書いても付けないこと" do
+    settle_edition
+    articles = Array.new(2) { add_article }
+    create_field("料理", create_article, excluded_at: Time.current)
+    stub_llm(digests(*articles, kind: "news", fields: %w[料理 園芸]))
+
+    described_class.call
+
+    expect(articles.map { |article| field_names(article) }).to eq([["園芸"], ["園芸"]])
+    expect(claude_received("input")).to include(%(外した分野:\n["料理"]))
+  end
+
+  it "まとめて無くなった名前と、まとめた先の名前を LLM が書いたら、まとめた先を1つだけ付けること" do
+    settle_edition
+    article = add_article
+    into = create_field("料理", create_article)
+    Article::FieldManagement::Merger.call(create_field("調理", create_article), into:)
+    stub_llm(digests(article, kind: "news", fields: %w[調理 料理]))
+
+    described_class.call
+
+    expect(article.fields).to eq([into])
+    expect(Field.pluck(:name)).to eq(["料理"])
+  end
 end

@@ -35,9 +35,7 @@ class Article
 
       def write_labels(article, item)
         article.digest.update!(kind: item.kind, labeled_at: Time.current)
-        ArticleField.where(article:).delete_all
-        fields = @fields.values_at(*item.fields.map { |name| Field.normalize(name) }).compact
-        fields.each.with_index(1) { |field, position| ArticleField.create!(article:, field:, position:) }
+        FieldLabeler.call(article, item.fields, registered: @fields)
       end
     end
   end

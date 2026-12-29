@@ -23,7 +23,8 @@
 | [public.excluded_sites](public.excluded_sites.md) | 4 | 記事を取り込まないサイト | BASE TABLE |
 | [public.fetch_histories](public.fetch_histories.md) | 9 | 取得の1回ごとの結果 | BASE TABLE |
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
-| [public.fields](public.fields.md) | 5 | 記事が何についてのものかを表す分野 | BASE TABLE |
+| [public.field_aliases](public.field_aliases.md) | 5 | LLM が書いたら、別の分野として扱う名前。利用者が変える前の名前と、まとめて無くなった分野の名前 | BASE TABLE |
+| [public.fields](public.fields.md) | 6 | 記事が何についてのものかを表す分野 | BASE TABLE |
 | [public.llm_calls](public.llm_calls.md) | 12 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
@@ -90,6 +91,7 @@ erDiagram
 "public.entries" }o--|| "public.sources" : ""
 "public.fetch_histories" }o--|| "public.sources" : ""
 "public.fetch_results" }o--|| "public.sources" : ""
+"public.field_aliases" }o--|| "public.fields" : ""
 "public.llm_calls" }o--o| "public.editions" : ""
 "public.reactions" }o--|| "public.articles" : ""
 
@@ -151,6 +153,9 @@ erDiagram
 }
 "public.fetch_results" {
   bigint source_id FK
+}
+"public.field_aliases" {
+  bigint field_id FK
 }
 "public.fields" {
   bigint id

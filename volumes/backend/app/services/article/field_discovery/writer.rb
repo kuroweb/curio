@@ -20,10 +20,7 @@ class Article
       def write(item)
         Article.transaction do
           article = Article.lock("FOR KEY SHARE").find_by(id: item.article_id)
-          next unless article
-
-          fields = @fields.values_at(*item.fields.map { |name| Field.normalize(name) }).compact
-          fields.each.with_index(1) { |field, position| ArticleField.create!(article:, field:, position:) }
+          DigestBatch::FieldLabeler.call(article, item.fields, registered: @fields) if article
         end
       end
     end
