@@ -91,6 +91,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/edition_field_setting': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 紙面の重要度を判断するときに重視する分野を返す */
+    get: operations['EditionFieldSettingOperations_show']
+    /** @description 重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない */
+    put: operations['EditionFieldSettingOperations_update']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/edition_recompositions': {
     parameters: {
       query?: never
@@ -673,6 +691,13 @@ export interface components {
        */
       omitted_count: number
     }
+    /** @description 紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る */
+    'Article.EditionFieldSetting': {
+      /** @description 画面で指定した分野。null は指定していない */
+      fields: string | null
+      /** @description api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない */
+      default_fields: string | null
+    }
     /** @description 組み終えた紙面の、1回分 */
     'Article.EditionList': {
       /** @description 組み終えた紙面。issued_on の新しい順。50件まで */
@@ -829,6 +854,11 @@ export interface components {
       articles: components['schemas']['Article.Article'][]
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
+    }
+    /** @description 重視する分野の変更 */
+    'Article.UpdateEditionFieldSettingRequest': {
+      /** @description 画面で指定する分野を並べた文。前後の空白を除き、続く空白と改行は1つの空白にして保存する。空なら、画面での指定をやめる */
+      fields: string
     }
     /** @description 失敗したときの応答 */
     'Common.Error': {
@@ -1508,6 +1538,59 @@ export interface operations {
       }
       /** @description 記事がない */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  EditionFieldSettingOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 重視する分野 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionFieldSetting']
+        }
+      }
+    }
+  }
+  EditionFieldSettingOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.UpdateEditionFieldSettingRequest']
+      }
+    }
+    responses: {
+      /** @description 変えたあとの重視する分野 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.EditionFieldSetting']
+        }
+      }
+      /** @description fields がないか、長すぎる */
+      400: {
         headers: {
           [name: string]: unknown
         }

@@ -252,6 +252,45 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
+  /api/v1/article/edition_field_setting:
+    get:
+      operationId: EditionFieldSettingOperations_show
+      description: 紙面の重要度を判断するときに重視する分野を返す
+      parameters: []
+      responses:
+        '200':
+          description: 重視する分野
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.EditionFieldSetting'
+      tags:
+        - Article
+    put:
+      operationId: EditionFieldSettingOperations_update
+      description: 重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない
+      parameters: []
+      responses:
+        '200':
+          description: 変えたあとの重視する分野
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.EditionFieldSetting'
+        '400':
+          description: fields がないか、長すぎる
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Article.UpdateEditionFieldSettingRequest'
   /api/v1/article/edition_recompositions:
     get:
       operationId: EditionRecompositionOperations_index
@@ -1333,6 +1372,22 @@ components:
           description: 候補が多すぎて、LLM に渡さない記事の件数
       description: 手動で組むときの、紙面の候補
       additionalProperties: false
+    Article.EditionFieldSetting:
+      type: object
+      required:
+        - fields
+        - default_fields
+      properties:
+        fields:
+          type: string
+          nullable: true
+          description: 画面で指定した分野。null は指定していない
+        default_fields:
+          type: string
+          nullable: true
+          description: api の環境変数 EDITION_FIELDS で指定した分野。null は指定していない
+      description: 紙面の重要度を判断するときに重視する分野。fields、default_fields の順に使い、どちらも null なら LLM が候補の記事から読み取る
+      additionalProperties: false
     Article.EditionList:
       type: object
       required:
@@ -1628,6 +1683,17 @@ components:
           nullable: true
           description: 続きを読むときに cursor に渡す値。null は続きがない
       description: 「あとで読む」に取っておいた記事の、1回分
+      additionalProperties: false
+    Article.UpdateEditionFieldSettingRequest:
+      type: object
+      required:
+        - fields
+      properties:
+        fields:
+          type: string
+          maxLength: 200
+          description: 画面で指定する分野を並べた文。前後の空白を除き、続く空白と改行は1つの空白にして保存する。空なら、画面での指定をやめる
+      description: 重視する分野の変更
       additionalProperties: false
     Common.Error:
       type: object

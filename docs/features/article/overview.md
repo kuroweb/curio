@@ -22,7 +22,7 @@ flowchart LR
     browser -->|"画面を開く"| frontend
     browser -->|"API を呼ぶ"| api
     browser -->|"元の記事を開く"| page
-    api -->|"記事を読み、既読と「あとで読む」を記録する"| db
+    api -->|"記事を読み、既読、「あとで読む」、重視する分野を記録する"| db
     worker -->|"紙面、日本語訳、詳しい要点、要点、ラベル、冒頭の文章、本文、サムネイル、いいねやブックマークの数を保存する"| db
     worker -->|"Claude Code で記事を渡し、紙面、日本語訳、詳しい要点、要点、ラベルを受け取る"| llm
     worker -->|"記事のページと画像、いいねの数を取る"| proxy
@@ -56,13 +56,14 @@ flowchart LR
 
 ### 紙面
 
-LLM が1日分の記事の重要度を判断し、新聞のような紙面を組む。過去の紙面も日付ごとに読め、「稼働状況」から手動で組み直せる。詳しくは[紙面](edition.md)にある。
+LLM が1日分の記事の重要度を判断し、新聞のような紙面を組む。過去の紙面も日付ごとに読め、「稼働状況」から、重視する分野を指定し、手動で組み直せる。詳しくは[紙面](edition.md)にある。
 
 - [紙面の構成](edition.md#紙面の構成)
 - [日付ごとの紙面](edition.md#日付ごとの紙面)
 - [紙面一覧](edition.md#紙面一覧)
 - [組む時刻](edition.md#組む時刻)
 - [候補](edition.md#候補)
+- [重視する分野](edition.md#重視する分野)
 - [LLM の呼び出し](edition.md#llm-の呼び出し)
 - [紙面を組み直す](edition.md#紙面を組み直す)
 - [回数の上限](edition.md#回数の上限)
@@ -263,6 +264,8 @@ flowchart LR
 | [`GET /api/v1/article/editions/{issued_on}/candidates`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_oncandidates) | 「稼働状況」で、その日付の紙面を手動で組むときの候補を読む |
 | [`GET /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#get-apiv1articleedition_recompositions) | 「稼働状況」で、組み直しの状況と、今日の残りの回数を読む |
 | [`POST /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#post-apiv1articleedition_recompositions) | 紙面の組み直しを始める |
+| [`GET /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#get-apiv1articleedition_field_setting) | 「稼働状況」で、重視する分野の画面での指定と、環境変数の指定を読む |
+| [`PUT /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#put-apiv1articleedition_field_setting) | 重視する分野を画面で指定する。空なら指定をやめる |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{id}`](../../development/api/schema/README.md#get-apiv1articlearticlesid) | 記事の画面で、記事1件を本文つきで読む |
 | [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」で、絞り込みに使う分野を読む |
@@ -295,6 +298,7 @@ flowchart LR
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
 | [`edition_recompositions`](../../development/database/schema/public.edition_recompositions.md) | 紙面の手動の組み直しごとの、日付、始まりと終わりの日時、失敗の理由を持つ |
+| [`edition_field_settings`](../../development/database/schema/public.edition_field_settings.md) | 重視する分野の、画面での指定を1行だけ持つ |
 | [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、用途、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、紙面の候補の選び方が読む |
@@ -354,6 +358,9 @@ erDiagram
     bigint article_id FK
   }
   edition_recompositions {
+    bigint id PK
+  }
+  edition_field_settings {
     bigint id PK
   }
   llm_calls {

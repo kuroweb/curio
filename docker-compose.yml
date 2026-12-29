@@ -40,6 +40,9 @@ services:
 
   api:
     <<: *backend
+    environment:
+      <<: *backend-environment
+      EDITION_FIELDS: ${EDITION_FIELDS:-}
     depends_on:
       db:
         condition: service_healthy

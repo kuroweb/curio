@@ -17,6 +17,7 @@ Rails.application.routes.draw do
         get "editions/:issued_on/candidates", to: "edition_candidates#index"
         resources :editions, only: %i[index show], param: :issued_on
         resources :edition_recompositions, only: %i[index create]
+        resource :edition_field_setting, only: %i[show update], controller: "edition_field_setting"
       end
 
       namespace(:feedback) { resources :reactions, only: :create }

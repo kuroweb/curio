@@ -62,9 +62,9 @@ docker compose up -d
    | 変数 | 内容 |
    | --- | --- |
    | `CLAUDE_CODE_OAUTH_TOKEN` | 1で控えたトークン |
-   | `EDITION_FIELDS` | 任意。重要度を判断する分野を `<分野>、<分野>` のように書く。なければ、LLM が候補の記事から読み取る |
+   | `EDITION_FIELDS` | 任意。重要度を判断する分野を `<分野>、<分野>` のように書く。画面からも指定でき、[画面の指定を優先する](docs/features/article/edition.md#重視する分野)。どちらもなければ、LLM が候補の記事から読み取る |
 
-3. `just up` を実行する。値が変わったときは、worker が作り直される。6時から24時の間なら、5分以内に組み始める
+3. `just up` を実行する。値が変わったときは、worker が作り直される。`EDITION_FIELDS` を変えたときは、api も作り直される。6時から24時の間なら、5分以内に組み始める
 
 - 使った分は、サブスクリプションの利用枠から引かれる。呼び出しは1日に、紙面が3回まで、[要点](docs/features/article/digest.md)が93回まで（まだ要点のない記事があるときだけ呼び出す）、[新しい分野を探す](docs/features/article/label.md#新しい分野を探す)のが1回、[日本語訳](docs/features/article/reading-aid.md#順番と回数の上限)が20回まで、詳しい要点が30回までである。日本語訳と詳しい要点は、画面で頼んだときだけ呼び出す。[紙面を手動で組み直す](docs/features/article/edition.md#紙面を組み直す)と、これとは別に、紙面が5回まで増える
 - 呼び出した回数と費用の目安は、「稼働状況」の画面で[日ごとに確かめられる](docs/features/article/edition.md#llm-の利用量)
