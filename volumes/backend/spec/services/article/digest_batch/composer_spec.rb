@@ -50,6 +50,16 @@ RSpec.describe Article::DigestBatch::Composer do
     expect(article.reload.digest.summary).to eq("記事の要点")
   end
 
+  it "紙面の候補がない間は、待たずに書くこと" do
+    settle_edition(:no_candidates)
+    article = add_article
+    stub_llm(digests(article))
+
+    described_class.call
+
+    expect(article.digest.summary).to eq("記事の要点")
+  end
+
   it "朝の紙面を組む前は、紙面の候補の記事に書くこと" do
     travel_to(Time.utc(2026, 1, 1, 20, 20))
     article = add_article

@@ -349,6 +349,22 @@
 | 204 | 外した |  |
 | 404 | 除外するサイトがない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [POST] /api/v1/source/opml_imports
+OPML ファイルに書かれた RSS と Atom のフィードを、情報源としてまとめて登録し、1分以内に取得のジョブを入れる。フォルダの入れ子は無視する。設定は、情報源の登録の既定値にする。登録済みの URL と値の正しくないフィードは飛ばし、残りを登録する
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Source.CreateOpmlImportRequest](#sourcecreateopmlimportrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 登録した件数と、飛ばしたフィード。1件も登録しなかったときも含む | **application/json**: [Source.OpmlImport](#sourceopmlimport-schema)<br> |
+| 400 | OPML として読めないか、フィードがないか、大きさか件数の上限を超えている。1件も登録しない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/source/sources
 情報源をすべて返す
 
@@ -886,6 +902,14 @@ opened は記事を開いた、read は開かずに既読にした、unread は�
 | ---- | ---- | ----------- | -------- |
 | domain | [Source.SiteDomain](#sourcesitedomain-schema) |  | Yes |
 
+#### Source.CreateOpmlImportRequest Schema
+
+取り込む OPML ファイル
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| opml | string | OPML ファイルの中身。UTF-8 で500KBまで、フィードは300件まで。文書型宣言は含められない | Yes |
+
 #### Source.CreateSourceRequest Schema
 
 登録する情報源の設定
@@ -986,6 +1010,15 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | ---- | ---- | ----------- | -------- |
 | Source.MinPoints | integer | 投稿のポイントの下限 |  |
 
+#### Source.OpmlImport Schema
+
+OPML ファイルを取り込んだ結果
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| imported_count | integer | 情報源に登録した件数 | Yes |
+| skipped | [ [Source.SkippedFeed](#sourceskippedfeed-schema) ] | 飛ばしたフィード。ファイルに書かれた順 | Yes |
+
 #### Source.SearchAttribute Schema
 
 検索語を探す場所。title は投稿の題名、url は投稿のリンク先の URL。検索語がなければ使わない
@@ -1009,6 +1042,16 @@ a 要素に当てはまる CSS セレクター。前後の空白を除いて保�
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | Source.SiteDomain | string | ドメインか URL。URL は、ホスト名だけを使う。小文字にし、先頭の「www.」と末尾の「.」を除いて保存する。X のポストの URL は x.com に揃えて保存しているので、twitter.com は x.com にする |  |
+
+#### Source.SkippedFeed Schema
+
+OPML ファイルのフィードのうち、情報源に登録しなかったもの
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| name | string | ファイルに書かれた名前。text 属性の値で、なければ title 属性の値。どちらもなければ空 | Yes |
+| url | string | ファイルに書かれた URL。空のこともある | Yes |
+| reason | string | 飛ばした理由。利用者に見せる日本語の文言 | Yes |
 
 #### Source.Source Schema
 
@@ -1119,11 +1162,11 @@ DB に接続できるか。ok は接続できる、unavailable は接続でき�
 
 #### Status.EditionStatus Schema
 
-composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
+composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| Status.EditionStatus | string, <br>**Available values:** "composing", "published", "not_configured", "failed" | composing は組んでいる途中、published は組み終えた、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
+| Status.EditionStatus | string, <br>**Available values:** "composing", "published", "no_candidates", "not_configured", "failed" | composing は組んでいる途中、published は組み終えた、no_candidates は候補の記事がまだない、not_configured は Claude のトークンが未設定、failed は決めた回数だけ失敗した |  |
 
 #### Status.LlmDailyUsage Schema
 

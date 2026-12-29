@@ -59,11 +59,51 @@ RSpec.describe Article::Edition::Composer do
     expect(Edition.order(:issued_on).last.edition_articles.map(&:article)).to eq([added])
   end
 
-  it "候補がなければ、LLM を呼ばずに、話題のない紙面にすること" do
+  it "候補がなければ LLM を呼ばず、記事が届いたあとに組むこと" do
+    described_class.call
+    expect(edition).to be_no_candidates
+    expect(LlmCall.count).to eq(0)
+    travel_to(morning + 5.minutes)
+    article = add_article
+    stub_llm(llm_result(edition_output(main: [edition_topic(article.id)])))
+
     described_class.call
 
-    expect(edition).to be_published
+    expect(edition.reload).to be_published
+    expect(edition.topics.sole.articles).to eq([article])
+  end
+
+  it "記事があっても、候補の期間に入るものがなければ、組まないこと" do
+    create_article(source, published_at: 25.hours.ago)
+
+    described_class.call
+
+    expect(edition).to be_no_candidates
     expect(LlmCall.count).to eq(0)
+  end
+
+  it "候補もトークンもなければ、トークンがないことを残し、設定したあとに候補がないことを残すこと" do
+    stub_llm_env(token: "")
+    described_class.call
+    expect(edition).to be_not_configured
+    stub_llm_env
+
+    described_class.call
+
+    expect(edition.reload).to be_no_candidates
+  end
+
+  it "候補がなくなっても、あきらめた結果と、呼び出しの途中の状態を変えないこと" do
+    failed = Edition.create!(issued_on: Edition.today, status: :failed)
+    described_class.call
+    expect(failed.reload).to be_failed
+
+    travel_to(morning + 1.day)
+    running = Edition.create!(issued_on: Edition.today, status: :composing)
+    running.llm_calls.create!(model: "a", prompt_version: "a")
+    described_class.call
+
+    expect(running.reload).to be_composing
   end
 
   it "候補が1件だけの日も、短い紙面を組むこと" do

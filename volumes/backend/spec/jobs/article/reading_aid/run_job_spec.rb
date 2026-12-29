@@ -34,6 +34,15 @@ RSpec.describe Article::ReadingAid::RunJob do
     expect(Article::ReadingAid::Runner).to have_received(:call).with(aid).twice
   end
 
+  it "紙面の候補がない間は、すぐ動かすこと" do
+    travel_to(Edition.opening_time(Date.new(2026, 1, 2)))
+    Edition.create!(issued_on: Edition.today, status: :no_candidates)
+
+    described_class.perform_now(aid.id)
+
+    expect(Article::ReadingAid::Runner).to have_received(:call).with(aid)
+  end
+
   it "30分より長く紙面を待ったら、積み直さないこと" do
     travel_to(Edition.opening_time(Date.new(2026, 1, 2)))
     aid

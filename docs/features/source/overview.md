@@ -31,6 +31,7 @@ flowchart LR
 ## 機能一覧
 
 - [情報源の登録と変更](#情報源の登録と変更)
+- [OPML の取り込み](#opml-の取り込み)
 - [試し取得](#試し取得)
 - [休止と再開](#休止と再開)
 - [情報源の削除](#情報源の削除)
@@ -76,6 +77,21 @@ flowchart LR
 
 - `class` は、サイトの作り直しで変わりやすい。要素の名前と並びで書けるなら、そのほうが長く使える。
 - 書き方の誤りは登録のときに断る。当てはまるリンクがあるかは、[試し取得](#試し取得)で確かめる。
+
+### OPML の取り込み
+
+- ほかの RSS リーダーから書き出した [OPML](https://opml.org/spec2.opml) ファイルを選ぶと、書かれた RSS と Atom のフィードを、まとめて情報源として登録する。
+- フィードは1件ずつ、[情報源の登録](#情報源の登録と変更)と同じ決まりで確かめて登録する。名前と URL のほかは、登録の画面のはじめの値にする。
+- フォルダの入れ子は、フィードを取り出すためにたどるだけで、分け方は残さない。
+- 次のフィードは飛ばし、残りを登録する。登録した件数、飛ばした件数、飛ばしたフィードごとの理由を画面に出す。
+  - URL が登録済みか、ファイルの中で重なっている。登録済みの情報源の名前や設定は変えない
+  - 名前か URL が、登録の決まりに合わない
+  - RSS と Atom でない種類が書かれている
+- 途中で止まっても、登録した分は残る。同じファイルをもう一度取り込むと、残りだけを登録する。
+- ファイルは UTF-8 で、500KB、300件までにする。超えたとき、書式が壊れているとき、フィードがないときは、1件も登録しない。
+- 500KB にするのは、JSON にして送ると最大で約2倍に増え、開発環境の nginx と本番の Ingress が受け取る本文の、既定の上限の1MB に収めるためである。
+- 外部から受け取る XML なので、ほかのファイルの読み込みや、文字列を大量に増やす指定を書ける文書型宣言（DOCTYPE）があれば、解析せずに断る。
+- まとめて登録した情報源は、どれも1分以内に取得のジョブが入る。worker はジョブを入れた順に動かすので、件数が多いと、取得が終わるまで、ほかのジョブも遅れる。
 
 ### 試し取得
 
@@ -130,6 +146,7 @@ flowchart LR
 | --- | --- | --- |
 | 情報源 | `/source` | 情報源を登録した順に並べ、取得の状況を見る。情報源ごとのメニューから、今すぐ取得、休止、再開、変更、削除をする。除外するサイトを登録し、外す |
 | 情報源の登録 | `/source/new` | 情報源を登録する。試しに取得する |
+| OPML の取り込み | `/source/import` | OPML ファイルを選んで情報源をまとめて登録し、飛ばしたフィードと理由を見る |
 | 情報源の変更 | `/source/<id>` | 情報源の設定を変える。試しに取得する |
 
 ## 画面遷移図
@@ -140,6 +157,7 @@ flowchart LR
     today(["今日・すべての記事"])
     list["情報源"]
     new["情報源の登録"]
+    import["OPML の取り込み"]
     edit["情報源の変更"]
     navigation -->|"「情報源」。スマートフォンでは「その他」の中"| list
     today -->|"情報源がないとき「情報源を登録する」"| new
@@ -147,6 +165,8 @@ flowchart LR
     list -->|"「情報源を登録する」"| new
     list -->|"「変更」"| edit
     new -->|"「登録する」「キャンセル」"| list
+    new -->|"「OPML から取り込む」"| import
+    import -->|"「情報源の一覧へ」"| list
     edit -->|"「変更する」「キャンセル」"| list
 ```
 
@@ -163,6 +183,7 @@ flowchart LR
 | [`DELETE /api/v1/source/sources/{id}`](../../development/api/schema/README.md#delete-apiv1sourcesourcesid) | 情報源を削除する |
 | [`GET /api/v1/source/sources/{id}/deletion_preview`](../../development/api/schema/README.md#get-apiv1sourcesourcesiddeletion_preview) | 削除の確認で、消える記事、そのうち「あとで読む」に取っておいた記事、残る記事の件数を読む |
 | [`POST /api/v1/source/sources/{id}/fetch`](../../development/api/schema/README.md#post-apiv1sourcesourcesidfetch) | 「今すぐ取得」で、取得のジョブを入れる |
+| [`POST /api/v1/source/opml_imports`](../../development/api/schema/README.md#post-apiv1sourceopml_imports) | OPML ファイルのフィードを、まとめて登録する |
 | [`POST /api/v1/source/trial_fetches`](../../development/api/schema/README.md#post-apiv1sourcetrial_fetches) | 試し取得のジョブを入れる |
 | [`GET /api/v1/source/trial_fetches/{id}`](../../development/api/schema/README.md#get-apiv1sourcetrial_fetchesid) | 試し取得の結果を読む |
 | [`GET /api/v1/source/excluded_sites`](../../development/api/schema/README.md#get-apiv1sourceexcluded_sites) | 除外するサイトの一覧を読む |

@@ -24,6 +24,7 @@ type StateColor = 'green' | 'red' | 'gray'
 const EDITION_STATES: Record<EditionStatus, { state: string; color: StateColor }> = {
   composing: { state: '組んでいます', color: 'gray' },
   published: { state: '組み終えました', color: 'green' },
+  no_candidates: { state: '候補の記事がありません', color: 'gray' },
   not_configured: { state: 'Claude のトークンが設定されていません', color: 'red' },
   failed: { state: '組めませんでした', color: 'red' },
 }

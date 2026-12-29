@@ -26,6 +26,15 @@ RSpec.describe "GET /api/v1/status", type: :request do
     expect(response.parsed_body["latest_edition"]).to eq("issued_on" => "2026-01-02", "status" => "failed")
   end
 
+  it "候補の記事がなくて組んでいないことを返すこと" do
+    Edition.create!(issued_on: Date.new(2026, 1, 2), status: :no_candidates)
+
+    get "/api/v1/status"
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["latest_edition"]).to eq("issued_on" => "2026-01-02", "status" => "no_candidates")
+  end
+
   it "LLM の利用量を、今日から新しい順に7日分返すこと" do
     travel_to(Time.utc(2026, 1, 10, 3))
     LlmCall.create!(purpose: "article_digest", cost_usd: 0.012345, model: "a", prompt_version: "a")

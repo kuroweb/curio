@@ -7,8 +7,8 @@ class Edition < ApplicationRecord
   has_many :edition_articles, dependent: :restrict_with_exception
   has_many :llm_calls, dependent: :restrict_with_exception
 
-  enum :status, { composing: "composing", published: "published", not_configured: "not_configured",
-                  failed: "failed" }, scopes: false
+  enum :status, { composing: "composing", published: "published", no_candidates: "no_candidates",
+                  not_configured: "not_configured", failed: "failed" }, scopes: false
 
   scope :published, -> { where(status: :published) }
   scope :newest_first, -> { order(issued_on: :desc) }
@@ -25,9 +25,12 @@ class Edition < ApplicationRecord
     Time.current >= opening_time(today)
   end
 
-  # 今日の紙面を、これから組むか、組んでいる途中か。
+  # 今日の紙面を、これから組むか、組んでいる途中か。候補がない間は、いつ組めるか分からないので含めない。
   def self.awaited?
-    opened? && !find_by(issued_on: today)&.settled?
+    return false unless opened?
+
+    edition = find_by(issued_on: today)
+    edition.nil? || !(edition.settled? || edition.no_candidates?)
   end
 
   def previous_issued_on
