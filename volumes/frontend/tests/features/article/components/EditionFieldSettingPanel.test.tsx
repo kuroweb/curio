@@ -83,7 +83,7 @@ describe('EditionFieldSettingPanel', () => {
     render(<EditionFieldSettingPanel />)
 
     const input = await findInput()
-    expect(await screen.findByText('分野の付いた記事は、まだありません')).toBeInTheDocument()
+    expect(await screen.findByText('記事の分野は、まだありません')).toBeInTheDocument()
     expect(screen.getByText('まだ指定していません')).toBeInTheDocument()
     await userEvent.type(input, ' 料理 {Enter}')
     expect(input).toHaveValue('')
@@ -212,9 +212,7 @@ describe('EditionFieldSettingPanel', () => {
     stubFetch({ settings: [setting()], candidates: [failure('失敗'), fields('AI')] })
     render(<EditionFieldSettingPanel />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '最近の記事の分野を読み込めません: 失敗',
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('記事の分野を読み込めません: 失敗')
     await userEvent.type(await findInput(), '料理{Enter}')
     expect(shownNames()).toEqual(['料理'])
 
