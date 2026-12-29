@@ -21,9 +21,12 @@ class Source
       end
 
       def call
-        return [base, limit].min if @source.failure_count.zero?
+        interval = base
+        return [interval * (2**(@source.failure_count - 1)), MAX_AFTER_FAILURES].min if @source.failure_count.positive?
+        # 朝の時刻の直前に取得すると、間隔を空けるために次の取得が遅れ、その朝の記事に要点が付かない。
+        return limit if @source.trending? && limit - interval <= MIN
 
-        [base * (2**(@source.failure_count - 1)), MAX_AFTER_FAILURES].min
+        [interval, limit].min
       end
 
       private
