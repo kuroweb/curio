@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
-import { Anchor, Checkbox, Group, Stack, Text } from '@mantine/core'
+import { Anchor, Button, Group, Stack, Text } from '@mantine/core'
 import Link from 'next/link'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
 import { PendingButton } from '@/components/ui/PendingButton'
+import { CheckIcon } from '@/components/ui/icons'
 import { errorMessage } from '@/lib/format'
 
 import { updateEditionFieldSetting } from '../api/editionFieldSetting'
@@ -59,20 +60,26 @@ export function EditionFieldSettingForm({ setting, fieldNames }: Props) {
       ) : (
         <div role='group' aria-labelledby='edition-field-setting' className={classes.fields}>
           {choices.map((name) => {
-            const checked = names.some((other) => isSameField(other, name))
+            const selected = names.some((other) => isSameField(other, name))
             return (
-              <Checkbox
+              <Button
                 key={name}
-                label={name}
-                classNames={{ label: classes.label }}
-                checked={checked}
-                disabled={full && !checked}
-                onChange={() =>
+                size='xs'
+                variant={selected ? 'light' : 'default'}
+                className={classes.field}
+                leftSection={selected ? <CheckIcon /> : <span aria-hidden='true'>＋</span>}
+                aria-pressed={selected}
+                disabled={full && !selected}
+                onClick={() =>
                   setNames(
-                    checked ? names.filter((other) => !isSameField(other, name)) : [...names, name],
+                    selected
+                      ? names.filter((other) => !isSameField(other, name))
+                      : [...names, name],
                   )
                 }
-              />
+              >
+                {name}
+              </Button>
             )
           })}
         </div>

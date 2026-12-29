@@ -1,20 +1,14 @@
 .fields {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-
-  /* 指で押せる範囲を上下に12pxずつ広げた分が、上下の行と重ならないようにする。 */
-  @media (pointer: coarse) {
-    row-gap: 24px;
-  }
+  gap: var(--mantine-spacing-xs);
 }
 
-.label {
-  overflow-wrap: anywhere;
+.field {
+  max-width: 100%;
 
   @media (pointer: coarse) {
-    margin-block: -12px;
-    padding-block: 12px;
+    min-height: 44px;
   }
 }
 

@@ -47,16 +47,16 @@ function failure(message: string) {
 async function findNames() {
   const group = await screen.findByRole('group', { name: '重視する分野' })
   return within(group)
-    .getAllByRole('checkbox')
-    .map((box) => (box as HTMLInputElement).labels?.[0]?.textContent)
+    .getAllByRole('button')
+    .map((button) => button.textContent?.replace('＋', ''))
 }
 
-function box(name: string) {
-  return screen.getByRole('checkbox', { name })
+function chip(name: string) {
+  return screen.getByRole('button', { name })
 }
 
 function toggle(name: string) {
-  return userEvent.click(box(name))
+  return userEvent.click(chip(name))
 }
 
 function save() {
@@ -78,13 +78,13 @@ describe('EditionFieldSettingPanel', () => {
     render(<EditionFieldSettingPanel />)
 
     expect(await findNames()).toEqual(['手芸', '料理'])
-    expect(box('手芸')).not.toBeChecked()
-    expect(box('料理')).toBeChecked()
+    expect(chip('手芸')).toHaveAttribute('aria-pressed', 'false')
+    expect(chip('料理')).toHaveAttribute('aria-pressed', 'true')
 
     await toggle('手芸')
     await toggle('料理')
-    expect(box('手芸')).toBeChecked()
-    expect(box('料理')).not.toBeChecked()
+    expect(chip('手芸')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('料理')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('status')).toHaveTextContent('変更はまだ保存していません')
     expect(savedBodies(fetchMock)).toEqual([])
 
@@ -98,9 +98,9 @@ describe('EditionFieldSettingPanel', () => {
     render(<EditionFieldSettingPanel />)
 
     expect(await findNames()).toEqual(['ＡＩ'])
-    expect(box('ＡＩ')).toBeChecked()
+    expect(chip('ＡＩ')).toHaveAttribute('aria-pressed', 'true')
     await toggle('ＡＩ')
-    expect(box('ＡＩ')).not.toBeChecked()
+    expect(chip('ＡＩ')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('絞り込みに出ない分野は並べ、除外した分野は、指定していなければ並べないこと', async () => {
@@ -121,7 +121,7 @@ describe('EditionFieldSettingPanel', () => {
     render(<EditionFieldSettingPanel />)
 
     expect(await findNames()).toEqual(['料理', '占い', '手芸'])
-    expect(box('占い')).toBeChecked()
+    expect(chip('占い')).toHaveAttribute('aria-pressed', 'true')
     await toggle('占い')
     await toggle('手芸')
     expect(await findNames()).toEqual(['料理', '占い', '手芸'])
@@ -139,13 +139,13 @@ describe('EditionFieldSettingPanel', () => {
 
     await findNames()
     expect(screen.getByText(/指定できるのは10個までです/)).toBeInTheDocument()
-    expect(box('料理')).toBeDisabled()
-    expect(box('分野9')).toBeEnabled()
+    expect(chip('料理')).toBeDisabled()
+    expect(chip('分野9')).toBeEnabled()
 
     await toggle('分野9')
     await toggle('料理')
-    expect(box('料理')).toBeChecked()
-    expect(box('分野9')).toBeDisabled()
+    expect(chip('料理')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('分野9')).toBeDisabled()
   })
 
   it('保存に失敗したら、理由を示し、選んだ分野を残すこと', async () => {
@@ -157,7 +157,7 @@ describe('EditionFieldSettingPanel', () => {
     await save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした: 多すぎます')
-    expect(box('料理')).toBeChecked()
+    expect(chip('料理')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('変更はまだ保存していません')).toBeInTheDocument()
   })
 
@@ -181,7 +181,7 @@ describe('EditionFieldSettingPanel', () => {
     finish(setting('料理'))
 
     expect(await screen.findByRole('button', { name: '保存する' })).toBeInTheDocument()
-    expect(box('手芸')).toBeChecked()
+    expect(chip('手芸')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('変更はまだ保存していません')).toBeInTheDocument()
   })
 
@@ -216,7 +216,7 @@ describe('EditionFieldSettingPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'もう一度読み込む' }))
 
     expect(await findNames()).toEqual(['料理'])
-    expect(box('料理')).toBeChecked()
+    expect(chip('料理')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
