@@ -118,6 +118,21 @@ CI は同じコマンドに加えて、[本番用のイメージ](docs/developme
 | `schema.rb` が、最初から適用したマイグレーションと一致する | `just check-schema-backend` |
 | 生成物が API スキーマと一致する | `just check-api-schema` |
 
+## コミットの前に秘密情報を検査する
+
+このリポジトリは公開しているので、コミットの前に、ステージした差分に秘密情報がないかを [gitleaks](https://github.com/gitleaks/gitleaks) で検査する。フックは [pre-commit](https://pre-commit.com/) が [.pre-commit-config.yaml](.pre-commit-config.yaml) に従って動かし、gitleaks のバージョンも同じファイルで固定する。ホストのリポジトリルートで、次を1回だけ実行する。
+
+```bash
+brew install pre-commit
+pre-commit install --allow-missing-config
+```
+
+- フックは git の共通のディレクトリに入るので、本体と作業ツリーのどちらで実行しても、すべての作業ツリーに効く
+- `--allow-missing-config` は、`.pre-commit-config.yaml` がまだないブランチでのコミットを止めないために付ける
+- gitleaks は、最初の検査のときに pre-commit がビルドして用意する。コミットせずに検査だけするときは、ステージしてから `pre-commit run` を実行する
+- 検査に止められたら、`--no-verify` で回避せず、該当箇所を取り除く
+- ルールは、gitleaks の既定のものに、Claude Code のトークンと、`DYNAMIC_PROXY_LIST_URL` に書いた URL を見つけるものを [.gitleaks.toml](.gitleaks.toml) で足している。変数名を付けずに書いたプロキシの一覧の URL と、一覧の中身の行（`host:port:username:password`）は、通ってしまうことがある。検査に通っても、`.env` の値を他のファイルに書き写さない
+
 ## 文書の一覧
 
 | 知りたいこと | 文書 |
