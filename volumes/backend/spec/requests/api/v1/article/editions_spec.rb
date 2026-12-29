@@ -12,7 +12,7 @@ RSpec.describe "/api/v1/article/editions", type: :request do
     [date - 2, date - 1].each { |issued_on| Edition.create!(issued_on:, status: :published) }
     latest = Edition.create!(issued_on: date, status: :composing)
 
-    %w[composing not_configured failed].each do |status|
+    %w[composing no_candidates not_configured failed].each do |status|
       latest.update!(status:)
       expect(get_latest).to include("issued_on" => "2026-01-01", "topics" => [])
     end
