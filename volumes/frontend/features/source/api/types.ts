@@ -9,6 +9,7 @@ export type TrialFetch = ApiSchema<'Source.TrialFetch'>
 export type FetchMethod = ApiSchema<'Source.FetchMethod'>
 export type SearchAttribute = ApiSchema<'Source.SearchAttribute'>
 export type CreateTrialFetchRequest = ApiSchema<'Source.CreateTrialFetchRequest'>
+export type OpmlImport = ApiSchema<'Source.OpmlImport'>
 export type ExcludedSite = ApiSchema<'Source.ExcludedSite'>
 export type ExcludedSiteList = ApiSchema<'Source.ExcludedSiteList'>
 export type ExcludedSiteDeletionPreview = ApiSchema<'Source.ExcludedSiteDeletionPreview'>
