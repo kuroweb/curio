@@ -45,7 +45,8 @@ RSpec.describe Llm::Client do
     # PWD、SHLVL、_ は、偽物を動かすシェルが足す。
     received = claude_received("environment").scan(/^(\w+)=/).flatten - %w[PWD OLDPWD SHLVL _]
     expect(received).to contain_exactly("PATH", "HOME", "TMPDIR", "CLAUDE_CODE_OAUTH_TOKEN", "DISABLE_UPDATES",
-                                        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "CLAUDE_CODE_MAX_RETRIES")
+                                        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_PROMPT_CACHING",
+                                        "CLAUDE_CODE_MAX_RETRIES")
   end
 
   it "使った一時フォルダを残さないこと" do
