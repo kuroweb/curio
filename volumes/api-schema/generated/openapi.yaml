@@ -445,6 +445,135 @@ paths:
                 $ref: '#/components/schemas/Article.FieldList'
       tags:
         - Article
+  /api/v1/article/managed_fields:
+    get:
+      operationId: ManagedFieldOperations_index
+      description: 最近の記事に付いていない分野と、利用者が外した分野も含めて、すべての分野を返す
+      parameters: []
+      responses:
+        '200':
+          description: すべての分野
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.ManagedFieldList'
+      tags:
+        - Article
+  /api/v1/article/managed_fields/{id}:
+    patch:
+      operationId: ManagedFieldOperations_update
+      description: 分野の名前を変える。付いている記事と、紙面で重視する分野にある同じ名前にも反映する。LLM が前の名前を書いたら、この分野として扱う
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 名前を変える分野の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: 変えた
+        '400':
+          description: 名前がないか、長すぎるか、使えない文字があるか、ほかの分野と同じか、外した分野である
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: 分野がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Article.RenameFieldRequest'
+  /api/v1/article/managed_fields/{id}/exclusion:
+    put:
+      operationId: FieldExclusionOperations_update
+      description: 分野を外す。記事のラベルと絞り込みに出さず、LLM が書いても付けない。外してある分野なら何も変えない
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 外す分野の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: 外した
+        '404':
+          description: 分野がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+    delete:
+      operationId: FieldExclusionOperations_delete
+      description: 外した分野を戻す。外す前に付いていた記事にも、また付く。外していない分野なら何も変えない
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 戻す分野の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: 戻した
+        '404':
+          description: 分野がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+  /api/v1/article/managed_fields/{id}/merge:
+    post:
+      operationId: ManagedFieldOperations_merge
+      description: 分野を別の分野にまとめて、元の分野を消す。元には戻せない。記事と、紙面で重視する分野にある同じ名前を、まとめる先に付け替える。LLM が元の名前を書いたら、まとめた先の分野として扱う
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: まとめて消える分野の ID
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: まとめた
+        '400':
+          description: 同じ分野を指定したか、どちらかが外した分野である
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+        '404':
+          description: どちらかの分野がない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Article.MergeFieldRequest'
   /api/v1/article/saved_articles:
     get:
       operationId: SavedArticleOperations_index
@@ -1550,7 +1679,7 @@ components:
           description: 分野の ID。記事の一覧の field_id に渡せる
         name:
           type: string
-          description: LLM が最初に書いたとおりの名前
+          description: LLM が最初に書いたとおりの名前か、利用者が変えた名前
       description: 記事が何についてのものかを表す分野
       additionalProperties: false
     Article.FieldList:
@@ -1562,9 +1691,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Field'
-          description: 公開から30日以内の記事に付いた分野。名前の順
+          description: 公開から30日以内の記事に付いた分野。利用者が外した分野は除く。名前の順
       description: 記事の絞り込みに使う分野
       additionalProperties: false
+    Article.FieldState:
+      type: string
+      enum:
+        - active
+        - inactive
+        - excluded
+      description: active は、公開から30日以内の記事に付いていて、LLM が選ぶ分野。inactive は、どの記事にも付いていないか、30日より古い記事だけに付いた分野。excluded は、利用者が外した分野
     Article.FoundArticle:
       type: object
       required:
@@ -1662,6 +1798,68 @@ components:
           nullable: true
           description: 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない
       description: 最新の紙面
+      additionalProperties: false
+    Article.ManagedField:
+      type: object
+      required:
+        - id
+        - name
+        - state
+        - article_count
+        - aliases
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 分野の ID。記事の一覧の field_id に渡せる
+        name:
+          type: string
+          description: LLM が最初に書いたとおりの名前か、利用者が変えた名前
+        state:
+          $ref: '#/components/schemas/Article.FieldState'
+        article_count:
+          type: integer
+          format: int32
+          description: 付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、戻すとまた付く記事の数
+        aliases:
+          type: array
+          items:
+            type: string
+          description: LLM が書いたら、この分野として扱う名前。変える前の名前と、この分野にまとめた分野の名前。空は、どちらもない
+      description: 利用者が管理する分野
+      additionalProperties: false
+    Article.ManagedFieldList:
+      type: object
+      required:
+        - fields
+      properties:
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ManagedField'
+          description: すべての分野。名前の順
+      description: 利用者が管理する分野の一覧
+      additionalProperties: false
+    Article.MergeFieldRequest:
+      type: object
+      required:
+        - into_id
+      properties:
+        into_id:
+          type: integer
+          format: int64
+          description: まとめる先の分野の ID
+      description: 分野のまとめ
+      additionalProperties: false
+    Article.RenameFieldRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで
+      description: 分野の名前の変更
       additionalProperties: false
     Article.SavedArticleList:
       type: object

@@ -243,6 +243,93 @@
 | ---- | ----------- | ------ |
 | 200 | 公開から30日以内の記事に付いた分野 | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
 
+### [GET] /api/v1/article/managed_fields
+最近の記事に付いていない分野と、利用者が外した分野も含めて、すべての分野を返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | すべての分野 | **application/json**: [Article.ManagedFieldList](#articlemanagedfieldlist-schema)<br> |
+
+### [PATCH] /api/v1/article/managed_fields/{id}
+分野の名前を変える。付いている記事と、紙面で重視する分野にある同じ名前にも反映する。LLM が前の名前を書いたら、この分野として扱う
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| id | path | 名前を変える分野の ID | Yes | long |
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.RenameFieldRequest](#articlerenamefieldrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 204 | 変えた |  |
+| 400 | 名前がないか、長すぎるか、使えない文字があるか、ほかの分野と同じか、外した分野である | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | 分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [PUT] /api/v1/article/managed_fields/{id}/exclusion
+分野を外す。記事のラベルと絞り込みに出さず、LLM が書いても付けない。外してある分野なら何も変えない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| id | path | 外す分野の ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 204 | 外した |  |
+| 404 | 分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [DELETE] /api/v1/article/managed_fields/{id}/exclusion
+外した分野を戻す。外す前に付いていた記事にも、また付く。外していない分野なら何も変えない
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| id | path | 戻す分野の ID | Yes | long |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 204 | 戻した |  |
+| 404 | 分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [POST] /api/v1/article/managed_fields/{id}/merge
+分野を別の分野にまとめて、元の分野を消す。元には戻せない。記事と、紙面で重視する分野にある同じ名前を、まとめる先に付け替える。LLM が元の名前を書いたら、まとめた先の分野として扱う
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| id | path | まとめて消える分野の ID | Yes | long |
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.MergeFieldRequest](#articlemergefieldrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 204 | まとめた |  |
+| 400 | 同じ分野を指定したか、どちらかが外した分野である | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | どちらかの分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/saved_articles
 「あとで読む」に取っておいた記事を、取っておいた日時の新しい順に返す
 
@@ -832,7 +919,7 @@ front は一面、main は主な話題、brief はその他の話題
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
-| name | string | LLM が最初に書いたとおりの名前 | Yes |
+| name | string | LLM が最初に書いたとおりの名前か、利用者が変えた名前 | Yes |
 
 #### Article.FieldList Schema
 
@@ -840,7 +927,15 @@ front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いた分野。名前の順 | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いた分野。利用者が外した分野は除く。名前の順 | Yes |
+
+#### Article.FieldState Schema
+
+active は、公開から30日以内の記事に付いていて、LLM が選ぶ分野。inactive は、どの記事にも付いていないか、30日より古い記事だけに付いた分野。excluded は、利用者が外した分野
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| Article.FieldState | string, <br>**Available values:** "active", "inactive", "excluded" | active は、公開から30日以内の記事に付いていて、LLM が選ぶ分野。inactive は、どの記事にも付いていないか、30日より古い記事だけに付いた分野。excluded は、利用者が外した分野 |  |
 
 #### Article.FoundArticle Schema
 
@@ -871,6 +966,42 @@ front は一面、main は主な話題、brief はその他の話題
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | edition | [Article.Edition](#articleedition-schema) or null | 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない | Yes |
+
+#### Article.ManagedField Schema
+
+利用者が管理する分野
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
+| name | string | LLM が最初に書いたとおりの名前か、利用者が変えた名前 | Yes |
+| state | [Article.FieldState](#articlefieldstate-schema) |  | Yes |
+| article_count | integer | 付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、戻すとまた付く記事の数 | Yes |
+| aliases | [ string ] | LLM が書いたら、この分野として扱う名前。変える前の名前と、この分野にまとめた分野の名前。空は、どちらもない | Yes |
+
+#### Article.ManagedFieldList Schema
+
+利用者が管理する分野の一覧
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| fields | [ [Article.ManagedField](#articlemanagedfield-schema) ] | すべての分野。名前の順 | Yes |
+
+#### Article.MergeFieldRequest Schema
+
+分野のまとめ
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| into_id | long | まとめる先の分野の ID | Yes |
+
+#### Article.RenameFieldRequest Schema
+
+分野の名前の変更
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| name | string | 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで | Yes |
 
 #### Article.SavedArticleList Schema
 

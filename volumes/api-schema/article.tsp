@@ -45,7 +45,7 @@ model Field {
   @doc("分野の ID。記事の一覧の field_id に渡せる")
   id: int64;
 
-  @doc("LLM が最初に書いたとおりの名前")
+  @doc("LLM が最初に書いたとおりの名前か、利用者が変えた名前")
   name: string;
 }
 
@@ -70,8 +70,54 @@ model ArticleSocialCount {
 @doc("記事の絞り込みに使う分野")
 @extension("additionalProperties", false)
 model FieldList {
-  @doc("公開から30日以内の記事に付いた分野。名前の順")
+  @doc("公開から30日以内の記事に付いた分野。利用者が外した分野は除く。名前の順")
   fields: Field[];
+}
+
+@doc("active は、公開から30日以内の記事に付いていて、LLM が選ぶ分野。inactive は、どの記事にも付いていないか、30日より古い記事だけに付いた分野。excluded は、利用者が外した分野")
+enum FieldState {
+  active,
+  inactive,
+  excluded,
+}
+
+@doc("利用者が管理する分野")
+@extension("additionalProperties", false)
+model ManagedField {
+  @doc("分野の ID。記事の一覧の field_id に渡せる")
+  id: int64;
+
+  @doc("LLM が最初に書いたとおりの名前か、利用者が変えた名前")
+  name: string;
+
+  state: FieldState;
+
+  @doc("付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、戻すとまた付く記事の数")
+  article_count: int32;
+
+  @doc("LLM が書いたら、この分野として扱う名前。変える前の名前と、この分野にまとめた分野の名前。空は、どちらもない")
+  aliases: string[];
+}
+
+@doc("利用者が管理する分野の一覧")
+@extension("additionalProperties", false)
+model ManagedFieldList {
+  @doc("すべての分野。名前の順")
+  fields: ManagedField[];
+}
+
+@doc("分野の名前の変更")
+@extension("additionalProperties", false)
+model RenameFieldRequest {
+  @doc("新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで")
+  name: string;
+}
+
+@doc("分野のまとめ")
+@extension("additionalProperties", false)
+model MergeFieldRequest {
+  @doc("まとめる先の分野の ID")
+  into_id: int64;
 }
 
 @doc("同じ URL の掲載を1つに束ねた記事")
@@ -420,6 +466,78 @@ interface FieldOperations {
   @returnsDoc("公開から30日以内の記事に付いた分野")
   @get
   index(): FieldList;
+}
+
+@tag("Article")
+@route("/api/v1/article/managed_fields")
+interface ManagedFieldOperations {
+  @doc("最近の記事に付いていない分野と、利用者が外した分野も含めて、すべての分野を返す")
+  @returnsDoc("すべての分野")
+  @get
+  index(): ManagedFieldList;
+
+  @doc("分野の名前を変える。付いている記事と、紙面で重視する分野にある同じ名前にも反映する。LLM が前の名前を書いたら、この分野として扱う")
+  @returnsDoc("変えた")
+  @patch(#{ implicitOptionality: false })
+  update(
+    @doc("名前を変える分野の ID")
+    @path
+    id: int64,
+
+    @body body: RenameFieldRequest,
+  ):
+    | {
+        @statusCode _: 204;
+      }
+    | Common.BadRequest<"名前がないか、長すぎるか、使えない文字があるか、ほかの分野と同じか、外した分野である">
+    | Common.NotFound<"分野がない">;
+
+  @doc("分野を別の分野にまとめて、元の分野を消す。元には戻せない。記事と、紙面で重視する分野にある同じ名前を、まとめる先に付け替える。LLM が元の名前を書いたら、まとめた先の分野として扱う")
+  @returnsDoc("まとめた")
+  @route("/{id}/merge")
+  @post
+  merge(
+    @doc("まとめて消える分野の ID")
+    @path
+    id: int64,
+
+    @body body: MergeFieldRequest,
+  ):
+    | {
+        @statusCode _: 204;
+      }
+    | Common.BadRequest<"同じ分野を指定したか、どちらかが外した分野である">
+    | Common.NotFound<"どちらかの分野がない">;
+}
+
+@tag("Article")
+@route("/api/v1/article/managed_fields/{id}/exclusion")
+interface FieldExclusionOperations {
+  @doc("分野を外す。記事のラベルと絞り込みに出さず、LLM が書いても付けない。外してある分野なら何も変えない")
+  @returnsDoc("外した")
+  @put
+  update(
+    @doc("外す分野の ID")
+    @path
+    id: int64,
+  ):
+    | {
+        @statusCode _: 204;
+      }
+    | Common.NotFound<"分野がない">;
+
+  @doc("外した分野を戻す。外す前に付いていた記事にも、また付く。外していない分野なら何も変えない")
+  @returnsDoc("戻した")
+  @delete
+  delete(
+    @doc("戻す分野の ID")
+    @path
+    id: int64,
+  ):
+    | {
+        @statusCode _: 204;
+      }
+    | Common.NotFound<"分野がない">;
 }
 
 @tag("Article")

@@ -12,6 +12,10 @@ Rails.application.routes.draw do
           resource :detailed_digest, only: %i[show create]
         end
         resources :fields, only: :index
+        resources :managed_fields, only: %i[index update] do
+          post :merge, on: :member
+          resource :exclusion, only: %i[update destroy], controller: "field_exclusions"
+        end
         resources :saved_articles, only: %i[index update destroy], param: :article_id
         get "editions/latest", to: "editions#latest"
         get "editions/:issued_on/candidates", to: "edition_candidates#index"

@@ -212,6 +212,75 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/managed_fields': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 最近の記事に付いていない分野と、利用者が外した分野も含めて、すべての分野を返す */
+    get: operations['ManagedFieldOperations_index']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/managed_fields/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** @description 分野の名前を変える。付いている記事と、紙面で重視する分野にある同じ名前にも反映する。LLM が前の名前を書いたら、この分野として扱う */
+    patch: operations['ManagedFieldOperations_update']
+    trace?: never
+  }
+  '/api/v1/article/managed_fields/{id}/exclusion': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** @description 分野を外す。記事のラベルと絞り込みに出さず、LLM が書いても付けない。外してある分野なら何も変えない */
+    put: operations['FieldExclusionOperations_update']
+    post?: never
+    /** @description 外した分野を戻す。外す前に付いていた記事にも、また付く。外していない分野なら何も変えない */
+    delete: operations['FieldExclusionOperations_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/managed_fields/{id}/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** @description 分野を別の分野にまとめて、元の分野を消す。元には戻せない。記事と、紙面で重視する分野にある同じ名前を、まとめる先に付け替える。LLM が元の名前を書いたら、まとめた先の分野として扱う */
+    post: operations['ManagedFieldOperations_merge']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/saved_articles': {
     parameters: {
       query?: never
@@ -791,14 +860,19 @@ export interface components {
        * @description 分野の ID。記事の一覧の field_id に渡せる
        */
       id: number
-      /** @description LLM が最初に書いたとおりの名前 */
+      /** @description LLM が最初に書いたとおりの名前か、利用者が変えた名前 */
       name: string
     }
     /** @description 記事の絞り込みに使う分野 */
     'Article.FieldList': {
-      /** @description 公開から30日以内の記事に付いた分野。名前の順 */
+      /** @description 公開から30日以内の記事に付いた分野。利用者が外した分野は除く。名前の順 */
       fields: components['schemas']['Article.Field'][]
     }
+    /**
+     * @description active は、公開から30日以内の記事に付いていて、LLM が選ぶ分野。inactive は、どの記事にも付いていないか、30日より古い記事だけに付いた分野。excluded は、利用者が外した分野
+     * @enum {string}
+     */
+    'Article.FieldState': 'active' | 'inactive' | 'excluded'
     /** @description 条件に合う記事 */
     'Article.FoundArticle': {
       /**
@@ -845,6 +919,42 @@ export interface components {
     'Article.LatestEdition': {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
       edition: components['schemas']['Article.Edition'] | null
+    }
+    /** @description 利用者が管理する分野 */
+    'Article.ManagedField': {
+      /**
+       * Format: int64
+       * @description 分野の ID。記事の一覧の field_id に渡せる
+       */
+      id: number
+      /** @description LLM が最初に書いたとおりの名前か、利用者が変えた名前 */
+      name: string
+      state: components['schemas']['Article.FieldState']
+      /**
+       * Format: int32
+       * @description 付いている記事の数。公開から30日を過ぎた記事も数える。excluded では、戻すとまた付く記事の数
+       */
+      article_count: number
+      /** @description LLM が書いたら、この分野として扱う名前。変える前の名前と、この分野にまとめた分野の名前。空は、どちらもない */
+      aliases: string[]
+    }
+    /** @description 利用者が管理する分野の一覧 */
+    'Article.ManagedFieldList': {
+      /** @description すべての分野。名前の順 */
+      fields: components['schemas']['Article.ManagedField'][]
+    }
+    /** @description 分野のまとめ */
+    'Article.MergeFieldRequest': {
+      /**
+       * Format: int64
+       * @description まとめる先の分野の ID
+       */
+      into_id: number
+    }
+    /** @description 分野の名前の変更 */
+    'Article.RenameFieldRequest': {
+      /** @description 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで */
+      name: string
     }
     /** @description 「あとで読む」に取っておいた記事の、1回分 */
     'Article.SavedArticleList': {
@@ -1792,6 +1902,172 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Article.FieldList']
+        }
+      }
+    }
+  }
+  ManagedFieldOperations_index: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description すべての分野 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.ManagedFieldList']
+        }
+      }
+    }
+  }
+  ManagedFieldOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 名前を変える分野の ID */
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.RenameFieldRequest']
+      }
+    }
+    responses: {
+      /** @description 変えた */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 名前がないか、長すぎるか、使えない文字があるか、ほかの分野と同じか、外した分野である */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description 分野がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  FieldExclusionOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 外す分野の ID */
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 外した */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 分野がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  FieldExclusionOperations_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 戻す分野の ID */
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 戻した */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 分野がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  ManagedFieldOperations_merge: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description まとめて消える分野の ID */
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.MergeFieldRequest']
+      }
+    }
+    responses: {
+      /** @description まとめた */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 同じ分野を指定したか、どちらかが外した分野である */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+      /** @description どちらかの分野がない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
         }
       }
     }
