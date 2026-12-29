@@ -7,6 +7,7 @@
 ## 守ること
 
 - 公開リポジトリである。秘密情報、個人情報、内部のホスト名や IP、関心事（トピックや情報源の設定）をコミットしない
+- [コミットの前の検査](README.md#コミットの前に秘密情報を検査する)に止められたら、`--no-verify` で回避せず、該当箇所を取り除く
 - 業務の処理は Rails の API に置く。Next.js では Server Actions、画像の最適化、独自の API ルートを使わない
 - GET では状態を変えない。CORS は許可しない。`CrossSiteRequestGuard` と `config.hosts` を弱めない
 - API は TypeSpec を先に直す。`volumes/api-schema/generated`、`volumes/frontend/types/api-schema.ts`、`docs/development/api/schema/`、`docs/development/database/schema/` は生成物なので手で直さない。request spec では `assert_schema_conform` で API スキーマと突き合わせる
@@ -17,7 +18,7 @@
 ## コマンドの実行場所
 
 - 依存の導入、更新、調査、アプリの起動、lint、テストは、下の表のコンテナで行う。ホストで `bundle`・`npm`・`npx`・`rails`・`rspec` などを実行せず、依存を入れない
-- ホストでは、ファイルの編集と検索、Git と GitHub CLI、`just` と Docker Compose を使ってよい
+- ホストでは、ファイルの編集と検索、Git と GitHub CLI、`just` と Docker Compose、pre-commit を使ってよい
 
 | 対象 | Compose service | コンテナで実行するツール |
 | --- | --- | --- |
