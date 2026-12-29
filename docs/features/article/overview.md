@@ -145,7 +145,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 
 ### キーボードの操作
 
-「今日」、日付ごとの紙面、紙面一覧、「すべての記事」、「あとで読む」と、[記事の画面](reader.md)で使える。`/` は、情報源と稼働状況の画面でも使える。
+「今日」、日付ごとの紙面、紙面一覧、「すべての記事」、「あとで読む」と、[記事の画面](reader.md)で使える。`/` は、情報源、分野、稼働状況の画面でも使える。
 
 | キー | 動き |
 | --- | --- |
@@ -174,6 +174,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 
 - [種類](label.md#種類)
 - [分野](label.md#分野)
+- [分野の管理](label.md#分野の管理)
 - [見せ方](label.md#見せ方)
 - [絞り込み](label.md#絞り込み)
 - [付け方](label.md#付け方)
@@ -208,6 +209,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 | すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、種類、分野、未読で絞り込む |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
 | 記事の画面 | `/article/<記事の ID>` | 記事1件の[本文](reader.md)を読む |
+| 分野 | `/article/field` | 記事に付ける[分野](label.md#分野の管理)を見て、追加し、名前を変え、除外する |
 
 ## 画面遷移図
 
@@ -220,6 +222,7 @@ flowchart LR
     saved["あとで読む"]
     past["日付ごとの紙面"]
     detail["記事の画面"]
+    field["分野"]
     page(["元の記事"])
     source(["情報源"])
     new(["情報源の登録"])
@@ -227,6 +230,7 @@ flowchart LR
     header -->|"「紙面一覧」"| archive
     header -->|"「すべての記事」、「検索」で言葉を入れたとき"| all
     header -->|"「あとで読む」"| saved
+    header -->|"「分野」"| field
     today -->|"話題がないとき「すべての記事を見る」"| all
     today -->|"記事"| detail
     today -->|"前の紙面の日付"| past
@@ -269,6 +273,9 @@ flowchart LR
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{id}`](../../development/api/schema/README.md#get-apiv1articlearticlesid) | 記事の画面で、記事1件を本文つきで読む |
 | [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」の絞り込みと、「稼働状況」の重視する分野の候補に使う分野を読む |
+| [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「分野」で、除外した分野も含めて、すべての分野を読む |
+| [`POST /api/v1/article/managed_fields`](../../development/api/schema/README.md#post-apiv1articlemanaged_fields) | 分野を足す |
+| [`PATCH /api/v1/article/managed_fields/{id}`](../../development/api/schema/README.md#patch-apiv1articlemanaged_fieldsid) | 分野の名前を変え、除外し、戻す |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_iddetailed_digest) | 記事の画面で、詳しい要点と、その状況を読む |
 | [`POST /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#post-apiv1articlearticlesarticle_iddetailed_digest) | 詳しい要点を頼む |
@@ -288,7 +295,7 @@ flowchart LR
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
 | [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、種類、LLM に渡した回数を持つ |
 | [`article_reading_aids`](../../development/database/schema/public.article_reading_aids.md) | 記事の日本語訳と詳しい要点を、頼まれた日時、始まりと終わりの日時、失敗の理由とともに持つ |
-| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存と、新しい分野を探す処理が足す |
+| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存、新しい分野を探す処理、「分野」での操作が書く |
 | [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けた分野と、その順番を持つ |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_images`](../../development/database/schema/public.article_images.md) | 本文の画像のうち元のページに大きさがないものと、[調べた大きさ](reader.md#本文の画像の大きさ)を持つ |
