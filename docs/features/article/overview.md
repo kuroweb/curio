@@ -265,10 +265,10 @@ flowchart LR
 | [`GET /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#get-apiv1articleedition_recompositions) | 「稼働状況」で、組み直しの状況と、今日の残りの回数を読む |
 | [`POST /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#post-apiv1articleedition_recompositions) | 紙面の組み直しを始める |
 | [`GET /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#get-apiv1articleedition_field_setting) | 「稼働状況」で、重視する分野の指定を読む |
-| [`PUT /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#put-apiv1articleedition_field_setting) | 重視する分野を画面で指定する。空なら指定をやめる |
+| [`PUT /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#put-apiv1articleedition_field_setting) | 重視する分野の名前を画面で指定する。空なら指定をやめる |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{id}`](../../development/api/schema/README.md#get-apiv1articlearticlesid) | 記事の画面で、記事1件を本文つきで読む |
-| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」で、絞り込みに使う分野を読む |
+| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」の絞り込みと、「稼働状況」の重視する分野の候補に使う分野を読む |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_iddetailed_digest) | 記事の画面で、詳しい要点と、その状況を読む |
 | [`POST /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#post-apiv1articlearticlesarticle_iddetailed_digest) | 詳しい要点を頼む |
@@ -298,7 +298,7 @@ flowchart LR
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
 | [`edition_recompositions`](../../development/database/schema/public.edition_recompositions.md) | 紙面の手動の組み直しごとの、日付、始まりと終わりの日時、失敗の理由を持つ |
-| [`edition_field_settings`](../../development/database/schema/public.edition_field_settings.md) | 重視する分野の、画面での指定を1行だけ持つ |
+| [`edition_field_settings`](../../development/database/schema/public.edition_field_settings.md) | 重視する分野の名前の、画面での指定を1行だけ持つ |
 | [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、用途、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、紙面の候補の選び方が読む |
