@@ -9,6 +9,7 @@ import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchStatus } from '../api/status'
 
+import { LlmUsageSection } from './LlmUsageSection'
 import classes from './StatusPanel.module.css'
 
 import type { EditionStatus, Status } from '../api/types'
@@ -80,28 +81,31 @@ export function StatusPanel() {
   if (data === null) return <ListSkeleton />
 
   return (
-    <Paper component='dl' withBorder maw={720} m={0} className={classes.list}>
-      {[
-        databaseItem(data.status),
-        workerItem(data.status, data.checkedAt),
-        editionItem(data.status),
-      ].map((item) => (
-        <Group key={item.name} justify='space-between' gap='xs' p='md'>
-          <Text component='dt' fw={600}>
-            {item.name}
-          </Text>
-          <Stack component='dd' gap={4} align='flex-end' ta='right' m={0} ml='auto'>
-            <Badge size='lg' variant='light' color={item.color}>
-              {item.state}
-            </Badge>
-            {item.detail && (
-              <Text size='sm' c='dimmed'>
-                {item.detail}
-              </Text>
-            )}
-          </Stack>
-        </Group>
-      ))}
-    </Paper>
+    <>
+      <Paper component='dl' withBorder maw={720} m={0} className={classes.list}>
+        {[
+          databaseItem(data.status),
+          workerItem(data.status, data.checkedAt),
+          editionItem(data.status),
+        ].map((item) => (
+          <Group key={item.name} justify='space-between' gap='xs' p='md'>
+            <Text component='dt' fw={600}>
+              {item.name}
+            </Text>
+            <Stack component='dd' gap={4} align='flex-end' ta='right' m={0} ml='auto'>
+              <Badge size='lg' variant='light' color={item.color}>
+                {item.state}
+              </Badge>
+              {item.detail && (
+                <Text size='sm' c='dimmed'>
+                  {item.detail}
+                </Text>
+              )}
+            </Stack>
+          </Group>
+        ))}
+      </Paper>
+      {data.status.llmUsage && <LlmUsageSection days={data.status.llmUsage} />}
+    </>
   )
 }
