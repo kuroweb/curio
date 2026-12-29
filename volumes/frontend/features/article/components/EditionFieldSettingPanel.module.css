@@ -1,0 +1,13 @@
+.input {
+  /* 16px より小さいと、iOS の Safari が入力のときに画面を拡大する。 */
+  @media (pointer: coarse) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+.button {
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}

@@ -12,6 +12,7 @@ export type ArticleSocialCountKind = ApiSchema<'Article.ArticleSocialCountKind'>
 export type ArticleTranslation = ApiSchema<'Article.ArticleTranslation'>
 export type Edition = ApiSchema<'Article.Edition'>
 export type EditionCandidateList = ApiSchema<'Article.EditionCandidateList'>
+export type EditionFieldSetting = ApiSchema<'Article.EditionFieldSetting'>
 export type EditionList = ApiSchema<'Article.EditionList'>
 export type EditionQuery = ApiQuery<'EditionOperations_index'>
 export type EditionRecomposition = ApiSchema<'Article.EditionRecomposition'>

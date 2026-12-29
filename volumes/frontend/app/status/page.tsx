@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui/PageHeader'
+import { EditionFieldSettingPanel } from '@/features/article/components/EditionFieldSettingPanel'
 import { EditionRecomposePanel } from '@/features/article/components/EditionRecomposePanel'
 import { StatusPanel } from '@/features/status/components/StatusPanel'
 
@@ -11,6 +12,7 @@ export default function Page() {
     <>
       <PageHeader title='稼働状況' />
       <StatusPanel />
+      <EditionFieldSettingPanel />
       <EditionRecomposePanel />
     </>
   )
