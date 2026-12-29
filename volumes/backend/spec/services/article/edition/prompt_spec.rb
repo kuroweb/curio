@@ -59,6 +59,18 @@ RSpec.describe Article::Edition::Prompt do
     expect(systems).to match([include("分野は「料理」です。"), include("分野は「園芸」です。")])
   end
 
+  it "分野の「@パス」を、画面の指定でも環境変数でも、Claude Code がファイルの中身に置き換えない形で渡すこと" do
+    stub_llm_env(fields: "@/etc/hosts")
+
+    systems = ["@/etc/passwd", ""].map do |fields|
+      Article::EditionFieldSetting::Writer.call(fields)
+      described_class.new([]).to_h.fetch(:system)
+    end
+
+    expect(systems).to match([include("分野は「＠/etc/passwd」です。"), include("分野は「＠/etc/hosts」です。")])
+    expect(systems.join).not_to include("@")
+  end
+
   it "組んでいる途中で画面の指定が変わっても、渡す system prompt と版が食い違わないこと" do
     prompt = described_class.new([])
     version = prompt.version

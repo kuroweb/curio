@@ -40,7 +40,8 @@ class Article
       # 途中で設定が変わっても、渡す文と版が食い違わないよう、1回だけ読む。
       def system
         @system ||= begin
-          fields = ::EditionFieldSetting.fields || ::EditionFieldSetting.default_fields
+          # 「@パス」を置き換えさせない。system prompt は JSON ではないので、エスケープの代わりに全角にする。
+          fields = (::EditionFieldSetting.fields || ::EditionFieldSetting.default_fields)&.tr("@", "＠")
           format(TEMPLATE, fields: fields ? "分野は「#{fields}」です。" : "分野は、候補の情報源と記事から読み取ります。")
         end
       end
