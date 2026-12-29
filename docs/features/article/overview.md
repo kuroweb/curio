@@ -175,6 +175,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 - [見せ方](label.md#見せ方)
 - [絞り込み](label.md#絞り込み)
 - [付け方](label.md#付け方)
+- [新しい分野を探す](label.md#新しい分野を探す)
 
 ### 冒頭の文章とサムネイル
 
@@ -283,7 +284,7 @@ flowchart LR
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
 | [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、種類、LLM に渡した回数を持つ |
 | [`article_reading_aids`](../../development/database/schema/public.article_reading_aids.md) | 記事の日本語訳と詳しい要点を、頼まれた日時、始まりと終わりの日時、失敗の理由とともに持つ |
-| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存が足す |
+| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存と、新しい分野を探す処理が足す |
 | [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けた分野と、その順番を持つ |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_images`](../../development/database/schema/public.article_images.md) | 本文の画像のうち元のページに大きさがないものと、[調べた大きさ](reader.md#本文の画像の大きさ)を持つ |

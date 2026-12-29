@@ -29,6 +29,11 @@ compose_article_digests_until_half_past_nine:
   class: Article::DigestBatch::ComposeJob
   schedule: "0-30/10 21 * * * Asia/Tokyo"
 
+# その日の最後の要点を書き終えたあとに始める。
+discover_article_fields:
+  class: Article::FieldDiscovery::RunJob
+  schedule: "45 21 * * * Asia/Tokyo"
+
 fill_article_previews:
   class: Article::Preview::FillJob
   schedule: every minute

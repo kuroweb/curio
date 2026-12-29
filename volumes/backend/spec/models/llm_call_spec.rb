@@ -11,7 +11,7 @@ RSpec.describe LlmCall do
 
   it "紙面を組む以外の呼び出しは、紙面がなくても保存できること" do
     %w[article_digest topic_deep_dive edition_recomposition recomposed_topic_deep_dive article_translation
-       article_detailed_digest].each do |purpose|
+       article_detailed_digest article_field_discovery].each do |purpose|
       expect(described_class.create!(purpose:, **attributes)).to be_persisted
     end
   end
