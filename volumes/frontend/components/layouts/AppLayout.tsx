@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 
 import {
@@ -31,18 +32,23 @@ import {
 } from '@/components/ui/icons'
 import { ArticleSearchDialog } from '@/features/article/components/ArticleSearchDialog'
 import { useArticleSearch } from '@/features/article/hooks/useArticleSearch'
+import { EDITION_PATH, TODAY_PATH } from '@/features/article/lib/path'
 import { findOrigin } from '@/lib/returnPosition'
 
 import classes from './AppLayout.module.css'
 import { ColorSchemeControl } from './ColorSchemeControl'
 import { ColorSchemeMenuItems } from './ColorSchemeMenuItems'
 
-const READING_ITEMS = [
-  { href: '/', label: '今日', Icon: TodayIcon },
-  { href: '/article/edition', label: '紙面一覧', Icon: EditionIcon },
+const ARTICLE_ITEMS = [
   { href: '/article', label: 'すべての記事', Icon: ListIcon },
   { href: '/article/saved', label: 'あとで読む', Icon: SavedIcon },
 ]
+const READING_ITEMS = [
+  { href: TODAY_PATH, label: '今日', Icon: TodayIcon },
+  { href: EDITION_PATH, label: '紙面一覧', Icon: EditionIcon },
+  ...ARTICLE_ITEMS,
+]
+const TAB_ITEMS = [{ href: TODAY_PATH, label: '紙面', Icon: EditionIcon }, ...ARTICLE_ITEMS]
 const MANAGEMENT_ITEMS = [
   { href: '/source', label: '情報源', Icon: SourceIcon },
   { href: '/article/field', label: '記事の分野', Icon: FieldIcon },
@@ -60,9 +66,11 @@ function findCurrentHref(pathname: string): string | undefined {
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const currentHref = findCurrentHref(findOrigin(pathname) ?? pathname)
+  const currentTabHref = currentHref === EDITION_PATH ? TODAY_PATH : currentHref
   const search = useArticleSearch()
-  const currentState = (href: string) => {
-    if (href !== currentHref) return undefined
+  const [returnsMenuFocus, setReturnsMenuFocus] = useState(true)
+  const currentState = (href: string, current = currentHref) => {
+    if (href !== current) return undefined
     return href === pathname ? 'page' : 'true'
   }
 
@@ -111,17 +119,23 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </AppShellNavbar>
       <AppShellFooter hiddenFrom='md'>
         <nav aria-label='メイン' className={classes.tabs}>
-          {READING_ITEMS.map(({ href, label, Icon }) => (
-            <Link key={href} href={href} aria-current={currentState(href)} className={classes.tab}>
+          {TAB_ITEMS.map(({ href, label, Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={currentState(href, currentTabHref)}
+              className={classes.tab}
+            >
               <Icon />
               {label}
             </Link>
           ))}
-          <UnstyledButton onClick={search.open} className={classes.tab}>
-            <SearchIcon />
-            検索
-          </UnstyledButton>
-          <Menu position='top-end' width={240}>
+          <Menu
+            position='top-end'
+            width={240}
+            returnFocus={returnsMenuFocus}
+            onOpen={() => setReturnsMenuFocus(true)}
+          >
             <Menu.Target>
               <UnstyledButton
                 className={classes.tab}
@@ -134,6 +148,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
               </UnstyledButton>
             </Menu.Target>
             <Menu.Dropdown>
+              <Menu.Item
+                leftSection={<SearchIcon />}
+                onClick={() => {
+                  // メニューは、閉じるときにフォーカスを戻し、検索の欄から奪う。
+                  setReturnsMenuFocus(false)
+                  search.open()
+                }}
+                className={classes.menuItem}
+              >
+                検索
+              </Menu.Item>
+              <Menu.Divider />
               {MANAGEMENT_ITEMS.map(({ href, label, Icon }) => (
                 <Menu.Item
                   key={href}

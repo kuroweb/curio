@@ -18,6 +18,12 @@ beforeEach(() => {
   usePathname.mockReturnValue('/')
 })
 
+// jsdom の画面の幅は1024pxなので、スマートフォンのナビゲーションは隠れている。
+async function openSearchFromMenu() {
+  await userEvent.click(screen.getByRole('button', { name: 'その他', hidden: true }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: '検索', hidden: true }))
+}
+
 describe('AppLayout', () => {
   it.each([
     ['/', '今日', 'page'],
@@ -37,6 +43,20 @@ describe('AppLayout', () => {
       current,
     )
     expect(sidebar.querySelectorAll('[aria-current]')).toHaveLength(1)
+  })
+
+  it.each([
+    ['/', 'page'],
+    ['/article/edition', 'true'],
+    ['/article/edition/2026-01-02', 'true'],
+  ])('%s では、スマートフォンの「紙面」を現在地として示すこと', (pathname, current) => {
+    usePathname.mockReturnValue(pathname)
+
+    render(<AppLayout>本文</AppLayout>)
+
+    const tab = screen.getByRole('link', { name: '紙面', hidden: true })
+    expect(tab).toHaveAttribute('href', '/')
+    expect(tab).toHaveAttribute('aria-current', current)
   })
 
   it('記事の画面では、開いた元の画面を現在地として示し、記事から記事へ進んでも変えないこと', () => {
@@ -69,15 +89,14 @@ describe('AppLayout', () => {
   })
 
   it.each([
-    ['サイドバー', false],
-    ['スマートフォンのタブ', true],
+    ['サイドバー', () => userEvent.click(screen.getByRole('button', { name: '検索' }))],
+    ['スマートフォンの「その他」', openSearchFromMenu],
   ])(
     '%sの「検索」から言葉を入れると、「すべての記事」の検索の結果へ移ること',
-    async (_, hidden) => {
+    async (_, openSearch) => {
       render(<AppLayout>本文</AppLayout>)
-      const [sidebar, tab] = screen.getAllByRole('button', { name: '検索', hidden: true })
 
-      await userEvent.click(hidden ? tab : sidebar)
+      await openSearch()
       const field = await screen.findByRole('searchbox', { name: '検索' })
       await waitFor(() => expect(field).toHaveFocus())
       await userEvent.type(field, ' C++ & 検索 {Enter}')
@@ -122,6 +141,24 @@ describe('AppLayout', () => {
       }),
     )
     expect(field).toHaveFocus()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('画面に検索の欄があれば、「その他」の「検索」でも、メニューを閉じてその欄へ移ること', async () => {
+    render(
+      <AppLayout>
+        <ArticleSearch query='' onSearch={() => undefined} />
+      </AppLayout>,
+    )
+    // 隠れたボタンにはフォーカスが移らないので、画面の幅で隠すスタイルを外す。
+    document.querySelector('style[data-mantine-styles=classes]')?.replaceChildren()
+
+    await openSearchFromMenu()
+    // メニューは、閉じて少したってからフォーカスを戻す。
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(screen.queryByRole('menuitem', { name: '検索', hidden: true })).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: '検索' })).toHaveFocus()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
