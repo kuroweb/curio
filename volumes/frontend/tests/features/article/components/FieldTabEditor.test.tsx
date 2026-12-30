@@ -163,6 +163,19 @@ describe('FieldTabEditor', () => {
     await waitFor(() => expect(saved).toEqual([[]]))
   })
 
+  it('変えていなければ、保存しても送らずに閉じること', async () => {
+    const saved = stubApi()
+    const { onSave, onClose } = renderEditor([1, 3])
+
+    await press('料理を外す')
+    await press('料理を出す')
+    await press('保存する')
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onSave).not.toHaveBeenCalled()
+    expect(saved).toEqual([])
+  })
+
   it('保存できなければ、理由を示し、変えた内容を残すこと', async () => {
     stubApi({ PUT: '失敗' })
     const { onSave } = renderEditor([1, 3])

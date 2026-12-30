@@ -44,19 +44,27 @@ export function FieldTabEditor({ fields, opened, onSave, onClose }: Props) {
       classNames={{ root: classes.root, content: classes.content }}
       styles={{ title: { fontWeight: 600 } }}
     >
-      <FieldTabForm fields={fields} saving={saving} onSavingChange={setSaving} onSave={onSave} />
+      <FieldTabForm
+        fields={fields}
+        saving={saving}
+        onSavingChange={setSaving}
+        onSave={onSave}
+        onClose={onClose}
+      />
     </Modal>
   )
 }
 
-interface FormProps extends Pick<Props, 'fields' | 'onSave'> {
+interface FormProps extends Omit<Props, 'opened'> {
   saving: boolean
   onSavingChange: (saving: boolean) => void
 }
 
 // 閉じると Modal の中身ごと消えるので、保存しなかった変更が、次に開いたときに残らない。
-function FieldTabForm({ fields, saving, onSavingChange, onSave }: FormProps) {
-  const [shown, shownHandlers] = useListState(fields)
+function FieldTabForm({ fields, saving, onSavingChange, onSave, onClose }: FormProps) {
+  // 開いている間に fields が読み直されても、変えたかどうかは、開いたときの順と比べる。
+  const [initial] = useState(fields)
+  const [shown, shownHandlers] = useListState(initial)
   const { data, error: loadError, refresh } = usePolledData(fetchManagedFields, REFRESH_INTERVAL_MS)
   const [error, setError] = useState<string | null>(null)
   const hidden = data?.filter(
@@ -64,10 +72,16 @@ function FieldTabForm({ fields, saving, onSavingChange, onSave }: FormProps) {
   )
 
   const save = async () => {
+    const ids = shown.map(({ id }) => id)
+    // 送ると、すべて出す未設定の状態が、いまの分野だけの指定に変わる。
+    if (ids.join() === initial.map(({ id }) => id).join()) {
+      onClose()
+      return
+    }
     onSavingChange(true)
     setError(null)
     try {
-      onSave(await updateFieldTabs(shown.map(({ id }) => id)))
+      onSave(await updateFieldTabs(ids))
     } catch (error) {
       setError(`保存できませんでした: ${errorMessage(error)}`)
     } finally {
