@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Anchor, Button, Group, Stack, Text } from '@mantine/core'
+import { Anchor, Group, Stack, Text } from '@mantine/core'
 import Link from 'next/link'
 
 import { ErrorAlert } from '@/components/ui/ErrorAlert'
@@ -12,6 +12,7 @@ import { updateEditionFieldSetting } from '../api/editionFieldSetting'
 import { isSameField, MAX_NAMES } from '../lib/editionField'
 
 import classes from './EditionFieldSettingForm.module.css'
+import { FieldToggleButton } from './FieldToggleButton'
 
 import type { EditionFieldSetting } from '../api/types'
 
@@ -62,13 +63,11 @@ export function EditionFieldSettingForm({ setting, fieldNames }: Props) {
           {choices.map((name) => {
             const selected = names.some((other) => isSameField(other, name))
             return (
-              <Button
+              <FieldToggleButton
                 key={name}
-                size='xs'
-                variant={selected ? 'light' : 'default'}
-                className={classes.field}
-                leftSection={selected ? <CheckIcon /> : <span aria-hidden='true'>＋</span>}
-                aria-pressed={selected}
+                name={name}
+                selected={selected}
+                selectedMark={<CheckIcon />}
                 disabled={full && !selected}
                 onClick={() =>
                   setNames(
@@ -77,9 +76,7 @@ export function EditionFieldSettingForm({ setting, fieldNames }: Props) {
                       : [...names, name],
                   )
                 }
-              >
-                {name}
-              </Button>
+              />
             )
           })}
         </div>

@@ -4,14 +4,6 @@
   gap: var(--mantine-spacing-xs);
 }
 
-.field {
-  max-width: 100%;
-
-  @media (pointer: coarse) {
-    min-height: 44px;
-  }
-}
-
 .button {
   flex-shrink: 0;
 
