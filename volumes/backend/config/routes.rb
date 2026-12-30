@@ -13,6 +13,7 @@ Rails.application.routes.draw do
         end
         resources :fields, only: :index
         resources :managed_fields, only: %i[index create update]
+        resource :field_tab_setting, only: %i[show update], controller: "field_tab_setting"
         resources :saved_articles, only: %i[index update destroy], param: :article_id
         get "editions/latest", to: "editions#latest"
         get "editions/:issued_on/candidates", to: "edition_candidates#index"

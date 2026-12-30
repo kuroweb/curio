@@ -113,6 +113,20 @@ model UpdateFieldRequest {
   excluded?: boolean;
 }
 
+@doc("「すべての記事」のタブに出す分野。先頭の「すべて」のタブは含まない")
+@extension("additionalProperties", false)
+model FieldTabSetting {
+  @doc("タブに出す順。最近の記事に付いていない分野も入る。空は指定していない")
+  fields: Field[];
+}
+
+@doc("タブに出す分野の変更")
+@extension("additionalProperties", false)
+model UpdateFieldTabSettingRequest {
+  @doc("タブに出す分野の ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる")
+  field_ids: int64[];
+}
+
 @doc("同じ URL の掲載を1つに束ねた記事")
 @extension("additionalProperties", false)
 model Article {
@@ -480,7 +494,7 @@ interface ManagedFieldOperations {
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
     | Common.Conflict<"同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
 
-  @doc("分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない")
+  @doc("分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない")
   @returnsDoc("変えたあとの分野")
   @patch(#{ implicitOptionality: false })
   update(
@@ -494,6 +508,22 @@ interface ManagedFieldOperations {
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
     | Common.NotFound<"分野がない">
     | Common.Conflict<"同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
+}
+
+@tag("Article")
+@route("/api/v1/article/field_tab_setting")
+interface FieldTabSettingOperations {
+  @doc("タブに出す分野を返す")
+  @returnsDoc("タブに出す分野")
+  @get
+  show(): FieldTabSetting;
+
+  @doc("タブに出す分野と順番を、まとめて変える。渡さなかった分野はタブから外す")
+  @returnsDoc("変えたあとのタブに出す分野")
+  @put
+  update(@body body: UpdateFieldTabSettingRequest):
+    | FieldTabSetting
+    | Common.BadRequest<"field_ids がないか、同じ ID が2つあるか、除外した分野か、ない分野が入っている">;
 }
 
 @tag("Article")

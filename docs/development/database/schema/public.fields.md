@@ -14,6 +14,7 @@
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
 | excluded | boolean | false | false |  | 利用者が除外した分野。記事のラベルと絞り込みに出さず、LLM が書いても付けない |
+| tab_position | integer |  | true |  | 利用者が選んだ、タブに並べる順番。1から始まる。NULL はタブに出さない |
 
 ## Constraints
 
