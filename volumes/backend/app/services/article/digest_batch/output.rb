@@ -4,7 +4,7 @@ class Article
     class Output
       class InvalidError < StandardError; end
 
-      Item = Data.define(:article_id, :title, :summary, :kind, :fields)
+      Item = Data.define(:article_id, :title, :summary, :fields)
 
       # 指示した文字数を少し超えただけで捨てないよう、指示より長くする。
       MAX_LENGTHS = { title: 150, summary: 160 }.freeze
@@ -37,7 +37,7 @@ class Article
         digests
       end
 
-      # 要点を書き終えた記事では、ラベルだけを使う。題名しか渡していない記事の要点は、推測で書かれている。日本語の題名は、訳ではなく言い換えが返ることがある。
+      # 要点を書き終えた記事では、分野だけを使う。題名しか渡していない記事の要点は、推測で書かれている。日本語の題名は、訳ではなく言い換えが返ることがある。
       def drop_unused(digest)
         article = @articles.fetch(digest[:id])
         return digest.merge(title: nil, summary: nil) if article.digest&.finished_at
@@ -59,14 +59,13 @@ class Article
       def build_item(digest)
         title = digest[:title]&.strip
         title = nil if title == @articles.fetch(digest[:id]).title
-        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip, **labels_of(digest))
+        Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip, fields: fields_of(digest))
       end
 
-      # ラベルが使えなくても、要点は使う。
-      def labels_of(digest)
-        kind = digest[:kind] if ArticleDigest.kinds.key?(digest[:kind])
+      # 分野が使えなくても、要点は使う。
+      def fields_of(digest)
         names = Array(digest[:fields]).select { |name| valid_field?(name) }.map(&:squish)
-        { kind:, fields: names.uniq { |name| Field.normalize(name) }.first(MAX_FIELDS) }
+        names.uniq { |name| Field.normalize(name) }.first(MAX_FIELDS)
       end
 
       def valid_field?(name)

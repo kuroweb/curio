@@ -12,9 +12,8 @@ class Article
         new(...).call
       end
 
-      def initialize(source_id: nil, kind: nil, field_id: nil, unread: false, query: nil, cursor: nil) # rubocop:disable Metrics/ParameterLists -- 画面の絞り込みの条件と揃える
+      def initialize(source_id: nil, field_id: nil, unread: false, query: nil, cursor: nil)
         @source_id = source_id
-        @kind = kind
         @field_id = field_id
         @unread = unread
         @query = query.to_s
@@ -60,7 +59,6 @@ class Article
       def scope
         articles = @unread ? Article.unread : Article.all
         articles = articles.in_source(parse_id(@source_id, "情報源")) if @source_id
-        articles = articles.of_kind(parse_kind) if @kind
         articles = articles.in_field(parse_id(@field_id, "分野")) if @field_id
         articles = articles.where("(posted_at, articles.id) < (?, ?)", *Cursor.parse(@cursor)) if @cursor
         articles
@@ -70,12 +68,6 @@ class Article
         raise ArgumentError, "#{name}の指定が正しくありません" unless ID.match?(value)
 
         value.to_i
-      end
-
-      def parse_kind
-        raise ArgumentError, "種類の指定が正しくありません" unless ArticleDigest.kinds.key?(@kind)
-
-        @kind
       end
     end
   end

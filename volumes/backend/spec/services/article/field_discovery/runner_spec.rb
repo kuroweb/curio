@@ -50,10 +50,10 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect(article.fields).to eq([field])
   end
 
-  it "ラベルを付け終えて分野が付かなかった、公開から7日以内の記事だけを渡すこと" do
+  it "要点と一緒に渡しても分野が付かなかった、公開から7日以内の記事だけを渡すこと" do
     articles = Array.new(2) { add_article }
     add_field("料理", add_article(title: "分野のある記事"))
-    add_article(title: "ラベルがまだの記事", labeled_at: nil)
+    add_article(title: "分野がまだの記事", labeled_at: nil)
     add_article(title: "古い記事", published_at: 8.days.ago)
     stub_llm(discovered({}))
 

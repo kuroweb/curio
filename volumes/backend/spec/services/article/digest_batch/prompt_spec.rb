@@ -36,7 +36,7 @@ RSpec.describe Article::DigestBatch::Prompt do
     schema = described_class.new([article], field_names: []).to_h.fetch(:schema)
     digest = schema.dig(:properties, :digests, :items)
 
-    expect(digest[:properties].keys).to eq(%i[id summary title kind fields])
+    expect(digest[:properties].keys).to eq(%i[id summary title fields])
   end
 
   it "いまある分野を渡し、分野が増えてもプロンプトの版を変えないこと" do

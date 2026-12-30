@@ -14,12 +14,12 @@ module Api
             "saved" => article.saved_at.present?,
             "sources" => sources_json(article),
             "social_counts" => social_counts_json(article),
-            **labels_json(article)
+            "fields" => fields_json(article)
           )
         end
 
-        def labels_json(article)
-          { "kind" => article.digest&.kind, "fields" => article.fields.as_json(only: %w[id name]) }
+        def fields_json(article)
+          article.fields.as_json(only: %w[id name])
         end
 
         def sources_json(article)

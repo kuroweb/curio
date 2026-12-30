@@ -1,6 +1,6 @@
 class ArticleDigest < ApplicationRecord
-  belongs_to :article
+  # 行を作るときに kind を書くと、次のリリースで列を消した直後に、動いているこの版が失敗する。
+  self.ignored_columns += ["kind"]
 
-  enum :kind, { release: "release", incident: "incident", news: "news", guide: "guide", experience: "experience",
-                opinion: "opinion", research: "research", tool: "tool" }, instance_methods: false, scopes: false
+  belongs_to :article
 end

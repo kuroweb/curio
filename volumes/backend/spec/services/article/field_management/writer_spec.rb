@@ -30,7 +30,7 @@ RSpec.describe Article::FieldManagement::Writer do
     expect(field.reload.name).to eq("home cooking")
   end
 
-  it "除外すると記事のラベルから消え、戻すと元の順番で出ること" do
+  it "除外すると記事から消え、戻すと元の順番で出ること" do
     article = create_article
     field = create_field("料理", article)
     create_field("園芸", article)

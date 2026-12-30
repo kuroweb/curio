@@ -3,7 +3,6 @@ import type { ApiQuery, ApiSchema } from '@/lib/api-schema'
 export type Article = ApiSchema<'Article.Article'>
 export type ArticleDetail = ApiSchema<'Article.ArticleDetail'>
 export type ArticleDetailedDigest = ApiSchema<'Article.ArticleDetailedDigest'>
-export type ArticleKind = ApiSchema<'Article.ArticleKind'>
 export type ArticleList = ApiSchema<'Article.ArticleList'>
 export type ArticleQuery = ApiQuery<'ArticleOperations_index'>
 export type ListedArticle = Article & Partial<Pick<FoundArticle, 'matchExcerpt'>>

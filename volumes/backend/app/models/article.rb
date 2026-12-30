@@ -35,7 +35,6 @@ class Article < ApplicationRecord
   scope :in_domain, lambda { |domain|
     where("'.' || #{HOST} LIKE :pattern", pattern: "%.#{sanitize_sql_like(domain)}")
   }
-  scope :of_kind, ->(kind) { where(id: ArticleDigest.where(kind:).select(:article_id)) }
   scope :in_field, ->(field_id) { where(id: ArticleField.where(field_id:).select(:article_id)) }
   scope :only_in_source, lambda { |source_id|
     others = Entry.where.not(source_id:).where("entries.article_id = articles.id")
