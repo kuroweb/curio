@@ -26,6 +26,10 @@
   border-bottom: 3px solid var(--field-color);
   background: var(--mantine-color-body);
 
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color 200ms ease-out;
+  }
+
   @media (min-width: $mantine-breakpoint-sm) {
     order: 0;
     margin-top: 0;
@@ -58,6 +62,13 @@
     color-mix(in srgb, var(--tile-light) 60%, var(--mantine-color-black)),
     color-mix(in srgb, var(--tile-dark) 60%, var(--mantine-color-white))
   );
+
+  /* スワイプで一覧が滑る時間に合わせる。 */
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color 200ms ease-out,
+      color 200ms ease-out;
+  }
 
   @media (pointer: coarse) {
     min-height: 44px;

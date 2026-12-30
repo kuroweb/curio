@@ -21,6 +21,7 @@ if (typeof window !== 'undefined') {
     dispatchEvent: () => false,
   }))
   window.scrollTo = () => {}
+  Element.prototype.scrollTo = () => {}
   window.ResizeObserver = class {
     observe() {}
     unobserve() {}
