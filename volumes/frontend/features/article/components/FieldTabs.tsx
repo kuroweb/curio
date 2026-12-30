@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useImperativeHandle, useRef } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 import { Tabs, UnstyledButton } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
@@ -15,8 +15,22 @@ import classes from './FieldTabs.module.css'
 import type { Field } from '../api/types'
 
 const ALL = 'all'
+const SETTLE_MS = 200
+
+export interface FieldTabsHandle {
+  // ratio は、一覧の幅に対する、横に動かした割合。左へ動かすと負になる。
+  follow: (ratio: number) => void
+  settle: (switched: boolean) => void
+}
+
+interface Following {
+  from: number
+  to: number
+  next: HTMLElement | null
+}
 
 interface Props {
+  ref: Ref<FieldTabsHandle>
   fields: Field[] | null
   value: number | null
   outsideTabs: boolean
@@ -30,7 +44,23 @@ function colorClass(id: number | null): string {
   return id === null ? classes.all : tileColorClass(id)
 }
 
+function centeredLeft(list: HTMLElement, tab: HTMLElement): number {
+  const left = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2
+  return Math.max(0, Math.min(left, list.scrollWidth - list.clientWidth))
+}
+
+// scrollTo の smooth は時間を選べず、一覧の滑りと揃わないので、先に位置を移し、中身を元の位置から滑らせる。
+function slideTo(list: HTMLElement, left: number) {
+  const before = list.scrollLeft
+  list.scrollLeft = left
+  const transform = [`translateX(${list.scrollLeft - before}px)`, 'none']
+  for (const child of list.children) {
+    child.animate({ transform }, { duration: SETTLE_MS, easing: 'ease-out' })
+  }
+}
+
 export function FieldTabs({
+  ref,
   fields,
   value,
   outsideTabs,
@@ -46,6 +76,51 @@ export function FieldTabs({
   const loaded = fields !== null
   const reducedMotion = useReducedMotion()
   const positionedRef = useRef(false)
+  const followingRef = useRef<Following>(null)
+
+  // 指を動かすたびに描き直さないよう、state を使わず、要素に直接書く。
+  useImperativeHandle(
+    ref,
+    () => ({
+      follow: (ratio) => {
+        const bar = barRef.current
+        const list = listRef.current
+        const tab = list?.querySelector('[aria-selected=true]')
+        if (!bar || !list || !tab || (ratio === 0 && !followingRef.current)) return
+
+        const following = (followingRef.current ??= { from: list.scrollLeft, to: 0, next: null })
+        const next = (
+          ratio < 0 ? tab.nextElementSibling : tab.previousElementSibling
+        ) as HTMLElement | null
+        if (next !== following.next) {
+          following.next?.removeAttribute('data-next')
+          following.next = next
+          if (next) {
+            following.to = centeredLeft(list, next)
+            bar.style.setProperty(
+              '--next-color',
+              getComputedStyle(next).getPropertyValue('--field-color'),
+            )
+            next.setAttribute('data-next', '')
+          }
+        }
+        const progress = next ? Math.min(Math.abs(ratio), 1) : 0
+        bar.setAttribute('data-following', '')
+        bar.style.setProperty('--progress', `${progress * 100}%`)
+        list.scrollLeft = following.from + (following.to - following.from) * progress
+      },
+      settle: (switched) => {
+        const following = followingRef.current
+        const list = listRef.current
+        if (!following || !list) return
+        followingRef.current = null
+        slideTo(list, switched ? following.to : following.from)
+        following.next?.removeAttribute('data-next')
+        barRef.current?.removeAttribute('data-following')
+      },
+    }),
+    [],
+  )
 
   // scrollIntoView は、上に固定した列では、画面も縦に動かす。
   useEffect(() => {
@@ -55,7 +130,7 @@ export function FieldTabs({
     const list = listRef.current
     const tab = list?.querySelector<HTMLElement>('[aria-selected=true]')
     if (!list || !tab) return
-    list.scrollTo({ left: tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2, behavior })
+    list.scrollTo({ left: centeredLeft(list, tab), behavior })
   }, [current, loaded, reducedMotion])
 
   const change = (next: string | null) => {

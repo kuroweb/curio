@@ -20,6 +20,20 @@
     transition: border-color 200ms ease-out;
   }
 
+  /* 指に付いて動かしている間は、色を遅らせない。 */
+  &[data-following] {
+    border-color: color-mix(
+      in srgb,
+      var(--next-color, var(--field-color)) var(--progress),
+      var(--field-color)
+    );
+
+    &,
+    .tab {
+      transition: none;
+    }
+  }
+
   @media (min-width: $mantine-breakpoint-sm) {
     padding-inline: var(--mantine-spacing-md);
   }
@@ -49,17 +63,23 @@
 }
 
 .tab {
-  flex: none;
-  min-height: 36px;
-  border: 0;
-  background: light-dark(
+  /* 選ばれた見た目を、どれだけ混ぜるか。 */
+  --selected: 0%;
+  --pale-color: light-dark(
     color-mix(in srgb, var(--tile-light) 16%, var(--mantine-color-body)),
     color-mix(in srgb, var(--tile-dark) 24%, var(--mantine-color-body))
   );
-  color: light-dark(
+  --pale-text: light-dark(
     color-mix(in srgb, var(--tile-light) 60%, var(--mantine-color-black)),
     color-mix(in srgb, var(--tile-dark) 60%, var(--mantine-color-white))
   );
+  --field-text: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+
+  flex: none;
+  min-height: 36px;
+  border: 0;
+  background: color-mix(in srgb, var(--field-color) var(--selected), var(--pale-color));
+  color: color-mix(in srgb, var(--field-text) var(--selected), var(--pale-text));
 
   /* スワイプで一覧が滑る時間に合わせる。 */
   @media (prefers-reduced-motion: no-preference) {
@@ -74,7 +94,7 @@
 
   &:not([data-active]) {
     @mixin hover {
-      background: light-dark(
+      --pale-color: light-dark(
         color-mix(in srgb, var(--tile-light) 26%, var(--mantine-color-body)),
         color-mix(in srgb, var(--tile-dark) 34%, var(--mantine-color-body))
       );
@@ -87,9 +107,17 @@
   }
 
   &[data-active] {
-    background: var(--field-color);
-    color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+    --selected: 100%;
+
     font-weight: 600;
+  }
+
+  &[data-next] {
+    --selected: var(--progress);
+  }
+
+  .bar[data-following] &[data-active] {
+    --selected: calc(100% - var(--progress));
   }
 }
 
