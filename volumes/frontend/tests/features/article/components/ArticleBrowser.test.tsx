@@ -234,6 +234,20 @@ describe('ArticleBrowser', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, -500)
   })
 
+  it('選んだ分野のタブが見えるよう列を動かし、開いたときのほかは滑らかに動かすこと', async () => {
+    stubApi()
+    const scrollTo = vi.spyOn(Element.prototype, 'scrollTo')
+    renderBrowser('?field=6')
+    await screen.findByRole('tab', { name: '園芸', selected: true })
+    await waitFor(() =>
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'instant' })),
+    )
+
+    await userEvent.click(screen.getByRole('tab', { name: '料理' }))
+
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'smooth' }))
+  })
+
   // jsdom の画面の幅は1024pxなので、狭い画面だけに出すボタンは、role では探せない。
   it('検索と絞り込みを、ボタンで開き、閉じられること', async () => {
     stubApi()
@@ -291,16 +305,16 @@ describe('ArticleBrowser', () => {
     renderBrowser('', onUrlUpdate)
     const link = await screen.findByRole('link', { name: /記事1/ })
     await screen.findByRole('tab', { name: '園芸' })
+    const scrollTo = vi.spyOn(window, 'scrollTo')
 
     swipe(link, [100, 0])
+    expect(scrollTo).not.toHaveBeenCalled()
     swipe(link, [-100, 0])
     const second = await screen.findByRole('link', { name: /記事2/ })
     expect(onUrlUpdate).toHaveBeenCalledOnce()
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?field=5')
-    expect(onUrlUpdate.mock.lastCall?.[0].options).toMatchObject({
-      history: 'replace',
-      scroll: true,
-    })
+    expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('replace')
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
 
     swipe(second, [-100, 0])
     const third = await screen.findByRole('link', { name: /記事3/ })
@@ -334,16 +348,15 @@ describe('ArticleBrowser', () => {
   describe('スワイプの動き', () => {
     const START = { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 300 }
 
-    async function renderArticle(onUrlUpdate?: OnUrlUpdateFunction) {
+    async function renderArticle() {
       stubApi(...[1, 2].map((id) => ({ articles: [article(id)], next_cursor: null })))
-      renderBrowser('', onUrlUpdate)
+      renderBrowser()
       await screen.findByRole('tab', { name: '園芸' })
       return screen.findByRole('link', { name: /記事1/ })
     }
 
-    it('一覧が指に付いて動き、離すと、画面の外まで滑って出てから分野を切り替えること', async () => {
-      const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
-      const link = await renderArticle(onUrlUpdate)
+    it('一覧が指に付いて動き、離すと、タブをすぐに切り替え、前の一覧が滑って出てから次の一覧を出すこと', async () => {
+      const link = await renderArticle()
 
       fireEvent.pointerDown(link, START)
       fireEvent.pointerMove(link, { ...START, clientX: 140 })
@@ -351,27 +364,30 @@ describe('ArticleBrowser', () => {
 
       fireEvent.pointerUp(link, { ...START, clientX: 140 })
       expect(slidingList(link)).toHaveStyle({ transform: 'translateX(-100%)' })
-      expect(screen.getByRole('tab', { name: 'すべて', selected: true })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: '料理', selected: true })).toBeInTheDocument()
+      expect(link).toBeInTheDocument()
 
       finishSlide(link)
       const next = await screen.findByRole('link', { name: /記事2/ })
       expect(slidingList(next)).toBeNull()
       expect(next.closest('[data-phase]')).toHaveAttribute('data-phase', 'enter-from-right')
-      expect(onUrlUpdate).toHaveBeenCalledOnce()
     })
 
-    it('滑って出ていく間にタブを押したら、押した分野を選んだままにすること', async () => {
-      const link = await renderArticle()
-      fireEvent.pointerDown(link, START)
-      fireEvent.pointerMove(link, { ...START, clientX: 100 })
-      fireEvent.pointerUp(link, { ...START, clientX: 100 })
+    it.each(['すべて', '園芸'])(
+      '滑って出ていく間に%sのタブを押したら、その分野を選んだままにすること',
+      async (name) => {
+        const link = await renderArticle()
+        fireEvent.pointerDown(link, START)
+        fireEvent.pointerMove(link, { ...START, clientX: 100 })
+        fireEvent.pointerUp(link, { ...START, clientX: 100 })
 
-      await userEvent.click(screen.getByRole('tab', { name: '園芸' }))
-      finishSlide(await screen.findByRole('link', { name: /記事2/ }))
+        await userEvent.click(screen.getByRole('tab', { name }))
+        finishSlide(link)
 
-      expect(screen.getByRole('tab', { name: '園芸', selected: true })).toBeInTheDocument()
-      expect(slidingList(screen.getByRole('link', { name: /記事2/ }))).toBeNull()
-    })
+        expect(screen.getByRole('tab', { name, selected: true })).toBeInTheDocument()
+        expect(slidingList(await screen.findByRole('link', { name: /記事/ }))).toBeNull()
+      },
+    )
 
     it('隣の分野がない向きでは、少しだけ動いて戻ること', async () => {
       const link = await renderArticle()
@@ -394,7 +410,8 @@ describe('ArticleBrowser', () => {
       expect(slidingList(link)).toHaveStyle({ transform: 'translateX(0px)' })
     })
 
-    it('視差効果を減らす設定なら、一覧を動かさずに切り替えること', async () => {
+    it('視差効果を減らす設定なら、一覧もタブの列も動きを付けずに切り替えること', async () => {
+      const scrollTo = vi.spyOn(Element.prototype, 'scrollTo')
       const { matchMedia } = window
       vi.stubGlobal('matchMedia', (query: string) => ({
         ...matchMedia(query),
@@ -409,6 +426,7 @@ describe('ArticleBrowser', () => {
       fireEvent.pointerUp(link, { ...START, clientX: 100 })
       expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
       expect(slidingList(screen.getByRole('link', { name: /記事2/ }))).toBeNull()
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'instant' }))
     })
   })
 

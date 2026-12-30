@@ -21,9 +21,8 @@ interface Props {
 interface Motion {
   x?: string
   phase?: 'back' | 'leave' | 'enter-from-left' | 'enter-from-right'
-  // 滑り始めたときの分野と、滑って出たあとに移る分野。
-  from?: number | null
-  next?: number | null
+  // 滑って出ていく、切り替える前の一覧。
+  leaving?: ReactNode
 }
 
 export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
@@ -51,18 +50,21 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
         Math.abs(x) >= SWIPE_DISTANCE_PX &&
         Math.abs(x) > Math.abs(xy[1] - initial[1]) &&
         next !== undefined
-      if (!switched) setMotion({ phase: 'back' })
-      else if (reducedMotion) onChange(next)
-      else setMotion({ x: x < 0 ? '-100%' : '100%', phase: 'leave', from: value, next })
+      if (!switched) {
+        setMotion({ phase: 'back' })
+        return
+      }
+      onChange(next)
+      if (reducedMotion) window.scrollTo(0, 0)
+      else setMotion({ x: x < 0 ? '-100%' : '100%', phase: 'leave', leaving: children })
     },
     { axis: 'lock', threshold: DRAG_START_PX, enabled: motion.phase !== 'leave' },
   )
 
   const handleTransitionEnd = (event: TransitionEvent) => {
-    if (event.target !== event.currentTarget || motion.next === undefined) return
+    if (event.target !== event.currentTarget || motion.phase !== 'leave') return
     setMotion({ phase: motion.x === '-100%' ? 'enter-from-right' : 'enter-from-left' })
-    // 滑っている間にタブなどで選ばれた分野を、上書きしない。
-    if (motion.from === value) onChange(motion.next)
+    window.scrollTo(0, 0)
   }
 
   return (
@@ -73,7 +75,7 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
         data-phase={motion.phase}
         onTransitionEnd={handleTransitionEnd}
       >
-        {children}
+        {motion.leaving ?? children}
       </div>
     </div>
   )

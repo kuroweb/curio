@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { Tabs } from '@mantine/core'
+import { useReducedMotion } from '@mantine/hooks'
 
 import { tileColorClass } from '../lib/tileColor'
 
@@ -41,14 +42,19 @@ export function FieldTabs({
   const listRef = useRef<HTMLDivElement>(null)
   const current = value === null ? ALL : String(value)
   const loaded = fields !== null
+  const reducedMotion = useReducedMotion()
+  const positionedRef = useRef(false)
 
   // scrollIntoView は、上に固定した列では、画面も縦に動かす。
   useEffect(() => {
+    // 画面を開いて最初に合わせるときは、動きを付けない。
+    const behavior = positionedRef.current && !reducedMotion ? 'smooth' : 'instant'
+    positionedRef.current = loaded
     const list = listRef.current
     const tab = list?.querySelector<HTMLElement>('[aria-selected=true]')
     if (!list || !tab) return
-    list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2
-  }, [current, loaded])
+    list.scrollTo({ left: tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2, behavior })
+  }, [current, loaded, reducedMotion])
 
   const change = (next: string | null) => {
     const barBottom = barRef.current?.getBoundingClientRect().bottom ?? 0

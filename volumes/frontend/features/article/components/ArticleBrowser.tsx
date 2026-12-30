@@ -57,6 +57,8 @@ export function ArticleBrowser() {
     setOpened(outOfView || !opened)
   }
 
+  const changeField = (field: number | null) => void setFilter({ field }, { history: 'replace' })
+
   const filterButton = (
     <Indicator
       hiddenFrom='sm'
@@ -141,14 +143,14 @@ export function ArticleBrowser() {
         fields={tabFields}
         value={filter.field}
         outsideTabs={outsideTabs}
-        onChange={(field) => void setFilter({ field }, { history: 'replace' })}
+        onChange={changeField}
         action={filterButton}
         filters={filters}
       >
         <FieldSwipe
           fieldIds={[null, ...(tabFields ?? []).map(({ id }) => id)]}
           value={filter.field}
-          onChange={(field) => void setFilter({ field }, { history: 'replace', scroll: true })}
+          onChange={changeField}
         >
           <ArticleResults
             key={`${filter.source}-${filter.kind}-${filter.field}-${filter.unread}-${filter.query}`}
