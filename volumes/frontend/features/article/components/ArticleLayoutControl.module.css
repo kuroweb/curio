@@ -2,6 +2,6 @@
   @media (pointer: coarse) {
     display: grid;
     place-items: center;
-    min-height: 36px;
+    min-height: calc(var(--touch-height, 44px) - 8px);
   }
 }

@@ -6,7 +6,7 @@
 .field {
   .form & {
     @media (pointer: coarse) {
-      --input-height-sm: 44px;
+      --input-height-sm: var(--touch-height, 44px);
     }
   }
 
@@ -28,6 +28,6 @@
   --ai-size: 34px;
 
   @media (pointer: coarse) {
-    --ai-size: 44px;
+    --ai-size: var(--touch-height, 44px);
   }
 }

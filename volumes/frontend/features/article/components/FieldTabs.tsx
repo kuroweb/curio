@@ -22,7 +22,6 @@ interface Props {
   outsideTabs: boolean
   onChange: (value: number | null) => void
   onEdit: () => void
-  action: ReactNode
   filters: ReactNode
   children: ReactNode
 }
@@ -37,7 +36,6 @@ export function FieldTabs({
   outsideTabs,
   onChange,
   onEdit,
-  action,
   filters,
   children,
 }: Props) {
@@ -68,7 +66,7 @@ export function FieldTabs({
   }
 
   return (
-    <Tabs value={current} onChange={change} className={classes.root}>
+    <Tabs value={current} onChange={change}>
       {filters}
       <div
         ref={barRef}
@@ -96,7 +94,6 @@ export function FieldTabs({
             </UnstyledButton>
           )}
         </div>
-        {action}
       </div>
       <Tabs.Panel ref={panelRef} value={current} pt='md'>
         {children}
