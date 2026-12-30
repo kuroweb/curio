@@ -23,6 +23,7 @@ export type SavedArticleList = ApiSchema<'Article.SavedArticleList'>
 export type FoundArticle = ApiSchema<'Article.FoundArticle'>
 export type Field = ApiSchema<'Article.Field'>
 export type FieldList = ApiSchema<'Article.FieldList'>
+export type FieldTabSetting = ApiSchema<'Article.FieldTabSetting'>
 export type ManagedField = ApiSchema<'Article.ManagedField'>
 export type ManagedFieldList = ApiSchema<'Article.ManagedFieldList'>
 export type UpdateFieldRequest = ApiSchema<'Article.UpdateFieldRequest'>

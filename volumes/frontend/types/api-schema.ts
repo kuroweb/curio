@@ -195,6 +195,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/article/field_tab_setting': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description タブに出す分野を返す */
+    get: operations['FieldTabSettingOperations_show']
+    /** @description タブに出す分野と順番を、まとめて変える。渡さなかった分野はタブから外す */
+    put: operations['FieldTabSettingOperations_update']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/article/fields': {
     parameters: {
       query?: never
@@ -243,7 +261,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** @description 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない */
+    /** @description 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない */
     patch: operations['ManagedFieldOperations_update']
     trace?: never
   }
@@ -839,6 +857,11 @@ export interface components {
       /** @description 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順 */
       fields: components['schemas']['Article.Field'][]
     }
+    /** @description 「すべての記事」のタブに出す分野。先頭の「すべて」のタブは含まない */
+    'Article.FieldTabSetting': {
+      /** @description タブに出す順。最近の記事に付いていない分野も入る。空は指定していない */
+      fields: components['schemas']['Article.Field'][]
+    }
     /** @description 条件に合う記事 */
     'Article.FoundArticle': {
       /**
@@ -928,6 +951,11 @@ export interface components {
       name?: string
       /** @description true なら除外し、false なら戻す */
       excluded?: boolean
+    }
+    /** @description タブに出す分野の変更 */
+    'Article.UpdateFieldTabSettingRequest': {
+      /** @description タブに出す分野の ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる */
+      field_ids: number[]
     }
     /** @description 失敗したときの応答 */
     'Common.Error': {
@@ -1837,6 +1865,59 @@ export interface operations {
         }
       }
       /** @description 組めない日付 */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  FieldTabSettingOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description タブに出す分野 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.FieldTabSetting']
+        }
+      }
+    }
+  }
+  FieldTabSettingOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.UpdateFieldTabSettingRequest']
+      }
+    }
+    responses: {
+      /** @description 変えたあとのタブに出す分野 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.FieldTabSetting']
+        }
+      }
+      /** @description field_ids がないか、同じ ID が2つあるか、除外した分野か、ない分野が入っている */
       400: {
         headers: {
           [name: string]: unknown

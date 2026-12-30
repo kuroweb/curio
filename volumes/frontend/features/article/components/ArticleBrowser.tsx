@@ -10,6 +10,7 @@ import { fetchSources } from '@/features/source/api/sources'
 import { readSnapshot, useSnapshot } from '@/lib/returnPosition'
 import { usePolledData } from '@/lib/usePolledData'
 
+import { fetchFieldTabs } from '../api/fieldTabSetting'
 import { fetchFields } from '../api/fields'
 import { useArticleFilter } from '../hooks/useArticleFilter'
 import { useArticleLayout } from '../hooks/useArticleLayout'
@@ -31,15 +32,20 @@ export function ArticleBrowser() {
   const [layout, setLayout] = useArticleLayout()
   const { data: sources } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
   const { data: fields } = usePolledData(fetchFields, REFRESH_INTERVAL_MS)
+  const { data: tabs } = usePolledData(fetchFieldTabs, REFRESH_INTERVAL_MS)
+  const tabFields = tabs?.length === 0 ? fields : tabs
+  const outsideTabs =
+    tabFields !== null && filter.field !== null && !tabFields.some(({ id }) => id === filter.field)
   const [opened, setOpened] = useState(() => readSnapshot<boolean>(FILTERS) ?? false)
   useSnapshot(FILTERS, opened)
   const filtersRef = useRef<HTMLDivElement>(null)
-  // 分野は、畳んでいてもタブで分かるので数えない。
+  // タブにある分野は、畳んでいてもタブで分かるので数えない。
   const activeCount = [
     filter.query !== '',
     filter.unread,
     filter.source !== null,
     filter.kind !== null,
+    outsideTabs,
   ].filter(Boolean).length
 
   // 読み進めて欄が画面の上に外れていれば、閉じずに、欄のある先頭へ戻す。
@@ -131,8 +137,9 @@ export function ArticleBrowser() {
     <>
       <ReadingKeys />
       <FieldTabs
-        fields={fields}
+        fields={tabFields}
         value={filter.field}
+        outsideTabs={outsideTabs}
         onChange={(field) => void setFilter({ field }, { history: 'replace' })}
         action={filterButton}
         filters={filters}

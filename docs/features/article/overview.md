@@ -79,7 +79,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 - 狭い画面では、記事が画面の下へ押し出されないように、次のようにする。
   - 画面の題名は出さず、分野のタブを一番上に置く。題名は、読み上げにだけ残す。
   - 検索と絞り込みの欄は畳み、タブの列の右端のボタンで、タブの下に開く。途中まで読み進めたところで押すと、一覧の先頭へ戻って開く。
-  - 絞り込んでいる間は、畳んでいてもボタンが青くなり、条件の数が付く。分野はタブで分かるので数えない。
+  - 絞り込んでいる間は、畳んでいてもボタンが青くなり、条件の数が付く。分野はタブで分かるので数えない。[タブにない分野](label.md#分野のタブ)で絞り込んでいるときだけは、分野も数える。
   - 開いた絞り込みの欄は、折り返さずに1行に並べ、横に動かして選ぶ。
 - [言葉で探す](#言葉で探す)ときは、100文字まで入力できる。
 - 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、ラベル、情報源、日付、いいねやブックマークの数だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
@@ -179,6 +179,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 - [種類](label.md#種類)
 - [分野](label.md#分野)
 - [分野の管理](label.md#分野の管理)
+- [タブに出す分野](label.md#タブに出す分野)
 - [見せ方](label.md#見せ方)
 - [絞り込み](label.md#絞り込み)
 - [付け方](label.md#付け方)
@@ -213,7 +214,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 | すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、種類、分野、未読で絞り込む |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
 | 記事の画面 | `/article/<記事の ID>` | 記事1件の[本文](reader.md)を読む |
-| 記事の分野 | `/article/field` | 記事に付ける[分野](label.md#分野の管理)を見て、追加し、名前を変え、除外する |
+| 記事の分野 | `/article/field` | 記事に付ける[分野](label.md#分野の管理)を見て、追加し、名前を変え、除外する。[タブに出す分野](label.md#タブに出す分野)を選ぶ |
 | 紙面の設定 | `/article/edition-setting` | 紙面で[重視する分野](edition.md#重視する分野)を指定する。日付を指定して、[紙面を組み直す](edition.md#紙面を組み直す) |
 
 ## 画面遷移図
@@ -286,6 +287,8 @@ flowchart LR
 | [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「記事の分野」と「紙面の設定」で、除外した分野も含めて、すべての分野を読む |
 | [`POST /api/v1/article/managed_fields`](../../development/api/schema/README.md#post-apiv1articlemanaged_fields) | 分野を足す |
 | [`PATCH /api/v1/article/managed_fields/{id}`](../../development/api/schema/README.md#patch-apiv1articlemanaged_fieldsid) | 分野の名前を変え、除外し、戻す |
+| [`GET /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#get-apiv1articlefield_tab_setting) | 「すべての記事」と「記事の分野」で、タブに出す分野を、出す順に読む |
+| [`PUT /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#put-apiv1articlefield_tab_setting) | タブに出す分野と順番を、まとめて変える。空なら指定をやめる |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_iddetailed_digest) | 記事の画面で、詳しい要点と、その状況を読む |
 | [`POST /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#post-apiv1articlearticlesarticle_iddetailed_digest) | 詳しい要点を頼む |
@@ -305,7 +308,7 @@ flowchart LR
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
 | [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、種類、LLM に渡した回数を持つ |
 | [`article_reading_aids`](../../development/database/schema/public.article_reading_aids.md) | 記事の日本語訳と詳しい要点を、頼まれた日時、始まりと終わりの日時、失敗の理由とともに持つ |
-| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧を持つ。要点の保存、新しい分野を探す処理、「記事の分野」での操作が書く |
+| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧と、タブに出す順番を持つ。要点の保存、新しい分野を探す処理、「記事の分野」での操作が書く |
 | [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けた分野と、その順番を持つ |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_images`](../../development/database/schema/public.article_images.md) | 本文の画像のうち元のページに大きさがないものと、[調べた大きさ](reader.md#本文の画像の大きさ)を持つ |

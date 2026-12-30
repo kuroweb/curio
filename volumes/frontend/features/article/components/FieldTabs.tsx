@@ -16,6 +16,7 @@ const ALL = 'all'
 interface Props {
   fields: Field[] | null
   value: number | null
+  outsideTabs: boolean
   onChange: (value: number | null) => void
   action: ReactNode
   filters: ReactNode
@@ -26,7 +27,15 @@ function colorClass(id: number | null): string {
   return id === null ? classes.all : tileColorClass(id)
 }
 
-export function FieldTabs({ fields, value, onChange, action, filters, children }: Props) {
+export function FieldTabs({
+  fields,
+  value,
+  outsideTabs,
+  onChange,
+  action,
+  filters,
+  children,
+}: Props) {
   const barRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -51,9 +60,17 @@ export function FieldTabs({ fields, value, onChange, action, filters, children }
   return (
     <Tabs value={current} onChange={change} className={classes.root}>
       {filters}
-      <div ref={barRef} className={`${classes.bar} ${colorClass(value)}`}>
+      <div
+        ref={barRef}
+        className={`${classes.bar} ${outsideTabs ? classes.none : colorClass(value)}`}
+      >
         <Tabs.List ref={listRef} aria-label='分野のタブ' className={classes.list}>
-          <Tabs.Tab value={ALL} className={`${classes.tab} ${colorClass(null)}`}>
+          {/* 選ばれたタブがないと、Mantine はどのタブにもキーボードで移れなくする。 */}
+          <Tabs.Tab
+            value={ALL}
+            className={`${classes.tab} ${colorClass(null)}`}
+            tabIndex={outsideTabs ? 0 : undefined}
+          >
             すべて
           </Tabs.Tab>
           {fields?.map(({ id, name }) => (
