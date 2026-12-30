@@ -88,3 +88,9 @@
   --tile-light: var(--mantine-color-gray-7);
   --tile-dark: var(--mantine-color-gray-3);
 }
+
+/* 選ばれたタブがないときの、列の下の線。 */
+.none {
+  --tile-light: var(--mantine-color-gray-4);
+  --tile-dark: var(--mantine-color-dark-4);
+}

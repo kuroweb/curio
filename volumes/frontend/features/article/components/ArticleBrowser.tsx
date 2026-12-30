@@ -10,6 +10,7 @@ import { fetchSources } from '@/features/source/api/sources'
 import { readSnapshot, useSnapshot } from '@/lib/returnPosition'
 import { usePolledData } from '@/lib/usePolledData'
 
+import { fetchFieldTabs } from '../api/fieldTabSetting'
 import { fetchFields } from '../api/fields'
 import { useArticleFilter } from '../hooks/useArticleFilter'
 import { useArticleLayout } from '../hooks/useArticleLayout'
@@ -31,6 +32,7 @@ export function ArticleBrowser() {
   const [layout, setLayout] = useArticleLayout()
   const { data: sources } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
   const { data: fields } = usePolledData(fetchFields, REFRESH_INTERVAL_MS)
+  const { data: tabs } = usePolledData(fetchFieldTabs, REFRESH_INTERVAL_MS)
   const [opened, setOpened] = useState(() => readSnapshot<boolean>(FILTERS) ?? false)
   useSnapshot(FILTERS, opened)
   const filtersRef = useRef<HTMLDivElement>(null)
@@ -131,7 +133,7 @@ export function ArticleBrowser() {
     <>
       <ReadingKeys />
       <FieldTabs
-        fields={fields}
+        fields={tabs?.length === 0 ? fields : tabs}
         value={filter.field}
         onChange={(field) => void setFilter({ field }, { history: 'replace' })}
         action={filterButton}

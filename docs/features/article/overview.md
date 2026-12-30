@@ -79,7 +79,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 - 狭い画面では、記事が画面の下へ押し出されないように、次のようにする。
   - 画面の題名は出さず、分野のタブを一番上に置く。題名は、読み上げにだけ残す。
   - 検索と絞り込みの欄は畳み、タブの列の右端のボタンで、タブの下に開く。途中まで読み進めたところで押すと、一覧の先頭へ戻って開く。
-  - 絞り込んでいる間は、畳んでいてもボタンが青くなり、条件の数が付く。分野はタブで分かるので数えない。
+  - 絞り込んでいる間は、畳んでいてもボタンが青くなり、条件の数が付く。分野はタブで分かるので数えない。[タブにない分野](label.md#分野のタブ)で絞り込んでいるときも数えない。
   - 開いた絞り込みの欄は、折り返さずに1行に並べ、横に動かして選ぶ。
 - [言葉で探す](#言葉で探す)ときは、100文字まで入力できる。
 - 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、ラベル、情報源、日付、いいねやブックマークの数だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
@@ -287,7 +287,7 @@ flowchart LR
 | [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「記事の分野」と「紙面の設定」で、除外した分野も含めて、すべての分野を読む |
 | [`POST /api/v1/article/managed_fields`](../../development/api/schema/README.md#post-apiv1articlemanaged_fields) | 分野を足す |
 | [`PATCH /api/v1/article/managed_fields/{id}`](../../development/api/schema/README.md#patch-apiv1articlemanaged_fieldsid) | 分野の名前を変え、除外し、戻す |
-| [`GET /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#get-apiv1articlefield_tab_setting) | タブに出す分野を、出す順に読む |
+| [`GET /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#get-apiv1articlefield_tab_setting) | 「すべての記事」と「記事の分野」で、タブに出す分野を、出す順に読む |
 | [`PUT /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#put-apiv1articlefield_tab_setting) | タブに出す分野と順番を、まとめて変える。空なら指定をやめる |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_iddetailed_digest) | 記事の画面で、詳しい要点と、その状況を読む |

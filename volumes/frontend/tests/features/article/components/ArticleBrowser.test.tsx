@@ -25,6 +25,8 @@ const FIELDS = [
 const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
 const TILE = { selector: '[aria-hidden=true] *' }
 
+let fieldTabs: typeof FIELDS = []
+
 function stubApi(...pages: (object | Response)[]) {
   const articleUrls: string[] = []
   vi.stubGlobal(
@@ -33,6 +35,7 @@ function stubApi(...pages: (object | Response)[]) {
       const url = String(input)
       if (url === '/api/v1/source/sources') return Response.json({ sources: SOURCES })
       if (url === '/api/v1/article/fields') return Response.json({ fields: FIELDS })
+      if (url === '/api/v1/article/field_tab_setting') return Response.json({ fields: fieldTabs })
       articleUrls.push(url)
       const page = pages.shift() ?? { articles: [], next_cursor: null }
       return page instanceof Response ? page : Response.json(page)
@@ -52,7 +55,10 @@ function renderBrowser(searchParams = '', onUrlUpdate?: OnUrlUpdateFunction) {
 }
 
 describe('ArticleBrowser', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    fieldTabs = []
+  })
   afterEach(() => vi.restoreAllMocks())
 
   it('URL の絞り込みで記事を読み込むこと', async () => {
@@ -104,7 +110,7 @@ describe('ArticleBrowser', () => {
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?field=6')
   })
 
-  it('分野のタブを、「すべて」に続けて、プルダウンと同じ順で並べること', async () => {
+  it('タブに出す分野を選んでいなければ、「すべて」に続けて、プルダウンと同じ分野を同じ順で並べること', async () => {
     stubApi()
     renderBrowser('?field=6')
 
@@ -114,6 +120,47 @@ describe('ArticleBrowser', () => {
       '料理',
       '園芸',
     ])
+  })
+
+  it('タブに出す分野を選んでいれば、プルダウンにない分野も含めて、選んだ順に並べること', async () => {
+    fieldTabs = [
+      { id: 9, name: '天文' },
+      { id: 5, name: '料理' },
+    ]
+    const urls = stubApi()
+    renderBrowser()
+
+    const tab = await screen.findByRole('tab', { name: '天文' })
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'すべて',
+      '天文',
+      '料理',
+    ])
+    const select = within(screen.getByLabelText('分野'))
+    expect(await select.findByRole('option', { name: '園芸' })).toBeInTheDocument()
+    expect(select.queryByRole('option', { name: '天文' })).not.toBeInTheDocument()
+
+    await userEvent.click(tab)
+    await waitFor(() =>
+      expect(urls.at(-1)).toBe('/api/v1/article/articles?field_id=9&unread=false'),
+    )
+  })
+
+  it('タブにない分野をプルダウンで選ぶと、どのタブも選ばず、タブへキーボードで移れること', async () => {
+    fieldTabs = [{ id: 5, name: '料理' }]
+    stubApi()
+    renderBrowser()
+    await screen.findByRole('tab', { name: '料理' })
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('分野'),
+      await screen.findByRole('option', { name: '園芸' }),
+    )
+
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(screen.queryByRole('tab', { selected: true })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'すべて' })).toHaveAttribute('tabindex', '0')
+    expect(await screen.findByText('条件に合う記事はありません')).toBeVisible()
   })
 
   it('分野のタブで、ほかの絞り込みを残して切り替え、履歴を増やさないこと', async () => {

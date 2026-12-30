@@ -32,6 +32,7 @@ export function FieldTabs({ fields, value, onChange, action, filters, children }
   const listRef = useRef<HTMLDivElement>(null)
   const current = value === null ? ALL : String(value)
   const loaded = fields !== null
+  const missing = loaded && value !== null && !fields.some(({ id }) => id === value)
 
   // scrollIntoView は、上に固定した列では、画面も縦に動かす。
   useEffect(() => {
@@ -51,9 +52,14 @@ export function FieldTabs({ fields, value, onChange, action, filters, children }
   return (
     <Tabs value={current} onChange={change} className={classes.root}>
       {filters}
-      <div ref={barRef} className={`${classes.bar} ${colorClass(value)}`}>
+      <div ref={barRef} className={`${classes.bar} ${missing ? classes.none : colorClass(value)}`}>
         <Tabs.List ref={listRef} aria-label='分野のタブ' className={classes.list}>
-          <Tabs.Tab value={ALL} className={`${classes.tab} ${colorClass(null)}`}>
+          {/* 選ばれたタブがないと、Mantine はどのタブにもキーボードで移れなくする。 */}
+          <Tabs.Tab
+            value={ALL}
+            className={`${classes.tab} ${colorClass(null)}`}
+            tabIndex={missing ? 0 : undefined}
+          >
             すべて
           </Tabs.Tab>
           {fields?.map(({ id, name }) => (
