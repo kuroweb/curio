@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 
-import { Box } from '@mantine/core'
+import { Box, Title, VisuallyHidden } from '@mantine/core'
 
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
@@ -14,7 +14,13 @@ export const metadata: Metadata = { title: 'すべての記事' }
 export default function Page() {
   return (
     <Box maw={ARTICLE_LIST_WIDTH}>
-      <PageHeader title='すべての記事' />
+      {/* 狭い画面では、分野のタブを一番上に置くので、題名は読み上げにだけ残す。 */}
+      <Box visibleFrom='sm'>
+        <PageHeader title='すべての記事' />
+      </Box>
+      <VisuallyHidden hiddenFrom='sm'>
+        <Title>すべての記事</Title>
+      </VisuallyHidden>
       <Suspense fallback={<ArticleListSkeleton />}>
         <ArticleBrowser />
       </Suspense>

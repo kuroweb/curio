@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
 import { rememberChange } from '@/features/article/lib/change'
@@ -53,6 +53,7 @@ function renderBrowser(searchParams = '', onUrlUpdate?: OnUrlUpdateFunction) {
 
 describe('ArticleBrowser', () => {
   beforeEach(() => localStorage.clear())
+  afterEach(() => vi.restoreAllMocks())
 
   it('URL の絞り込みで記事を読み込むこと', async () => {
     const urls = stubApi({ articles: [article(1)], next_cursor: null })
@@ -101,6 +102,100 @@ describe('ArticleBrowser', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('種類'), 'すべての種類')
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?field=6')
+  })
+
+  it('分野のタブを、「すべて」に続けて、プルダウンと同じ順で並べること', async () => {
+    stubApi()
+    renderBrowser('?field=6')
+
+    expect(await screen.findByRole('tab', { name: '園芸', selected: true })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'すべて',
+      '料理',
+      '園芸',
+    ])
+  })
+
+  it('分野のタブで、ほかの絞り込みを残して切り替え、履歴を増やさないこと', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    const urls = stubApi()
+    renderBrowser('?unread=true', onUrlUpdate)
+
+    await userEvent.click(await screen.findByRole('tab', { name: '園芸' }))
+
+    await waitFor(() => expect(urls.at(-1)).toBe('/api/v1/article/articles?field_id=6&unread=true'))
+    expect(screen.getByLabelText('分野')).toHaveDisplayValue('園芸')
+    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?unread=true&field=6')
+    expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('replace')
+
+    await userEvent.click(screen.getByRole('tab', { name: 'すべて' }))
+    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?unread=true')
+  })
+
+  it('分野のプルダウンでは、タブも切り替え、履歴を増やすこと', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    stubApi()
+    renderBrowser('', onUrlUpdate)
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('分野'),
+      await screen.findByRole('option', { name: '園芸' }),
+    )
+
+    expect(screen.getByRole('tab', { name: '園芸', selected: true })).toBeInTheDocument()
+    expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('push')
+  })
+
+  it('読み進めてから分野のタブを押すと、一覧の先頭へ戻すこと', async () => {
+    stubApi()
+    renderBrowser()
+    const tab = await screen.findByRole('tab', { name: '園芸' })
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    vi.spyOn(screen.getByRole('tabpanel'), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500),
+    )
+
+    await userEvent.click(tab)
+
+    expect(scrollTo).toHaveBeenCalledWith(0, -500)
+  })
+
+  // jsdom の画面の幅は1024pxなので、狭い画面だけに出すボタンは、role では探せない。
+  it('検索と絞り込みを、ボタンで開き、閉じられること', async () => {
+    stubApi()
+    renderBrowser('?field=6')
+    const button = screen.getByLabelText('検索と絞り込み')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('開いた欄が見えないところまで読み進めてボタンを押すと、閉じずに先頭へ戻すこと', async () => {
+    stubApi()
+    renderBrowser()
+    const button = screen.getByLabelText('検索と絞り込み')
+    await userEvent.click(button)
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    vi.spyOn(screen.getByLabelText('記事の絞り込み'), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500),
+    )
+
+    await userEvent.click(button)
+
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('絞り込んでいる条件の数を、分野を除いてボタンに出すこと', () => {
+    stubApi()
+    renderBrowser('?query=Rails&unread=true&source=1&kind=guide&field=6')
+
+    expect(screen.getByLabelText('検索と絞り込み（絞り込み中 4）')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
   })
 
   it('種類と分野を表示し、見出しだけのときも出すこと', async () => {

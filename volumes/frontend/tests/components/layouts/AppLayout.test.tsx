@@ -125,6 +125,20 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('画面の検索の欄が隠れていれば、検索を開くこと', async () => {
+    render(
+      <AppLayout>
+        <ArticleSearch query='' onSearch={() => undefined} />
+      </AppLayout>,
+    )
+    // jsdom は、隠れている要素にもフォーカスを移す。
+    vi.spyOn(screen.getByRole('searchbox', { name: '検索' }), 'focus').mockReturnValue()
+
+    await userEvent.keyboard('/')
+
+    expect(await screen.findByRole('dialog', { name: 'すべての記事を検索' })).toBeInTheDocument()
+  })
+
   it('文字の入力中は、/ が文字として入ること', async () => {
     render(
       <AppLayout>

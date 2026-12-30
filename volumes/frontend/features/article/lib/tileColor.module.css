@@ -1,0 +1,29 @@
+.tile1 {
+  --tile-light: var(--mantine-color-yellow-7);
+  --tile-dark: var(--mantine-color-yellow-3);
+}
+
+.tile2 {
+  --tile-light: var(--mantine-color-cyan-8);
+  --tile-dark: var(--mantine-color-cyan-3);
+}
+
+.tile3 {
+  --tile-light: var(--mantine-color-grape-8);
+  --tile-dark: var(--mantine-color-grape-3);
+}
+
+.tile4 {
+  --tile-light: var(--mantine-color-green-7);
+  --tile-dark: var(--mantine-color-green-3);
+}
+
+.tile5 {
+  --tile-light: var(--mantine-color-red-7);
+  --tile-dark: var(--mantine-color-red-3);
+}
+
+.tile6 {
+  --tile-light: var(--mantine-color-indigo-8);
+  --tile-dark: var(--mantine-color-indigo-3);
+}
