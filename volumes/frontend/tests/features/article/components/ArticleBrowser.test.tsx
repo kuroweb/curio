@@ -253,12 +253,23 @@ describe('ArticleBrowser', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('絞り込んでいる条件の数を、分野を除いてボタンに出すこと', () => {
+  it('絞り込んでいる条件の数を、タブにある分野を除いてボタンに出すこと', () => {
     stubApi()
     renderBrowser('?query=Rails&unread=true&source=1&kind=guide&field=6')
 
     expect(screen.getByLabelText('検索と絞り込み（絞り込み中 4）')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
+  })
+
+  it('タブにない分野で絞り込んでいるときは、分野もボタンの数に入れること', async () => {
+    fieldTabs = [{ id: 5, name: '料理' }]
+    stubApi()
+    renderBrowser('?unread=true&field=6')
+
+    expect(await screen.findByLabelText('検索と絞り込み（絞り込み中 2）')).toBeInTheDocument()
+
+    await userEvent.click(await screen.findByRole('tab', { name: '料理' }))
+    expect(screen.getByLabelText('検索と絞り込み（絞り込み中 1）')).toBeInTheDocument()
   })
 
   it('左右のスワイプで、タブの順に隣の分野へ移り、履歴を増やさず、先頭へ戻すこと。両端では移らないこと', async () => {
