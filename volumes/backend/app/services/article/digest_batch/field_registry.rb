@@ -1,6 +1,6 @@
 class Article
   module DigestBatch
-    # LLM が書いた分野の名前を、いまある分野に揃える。
+    # LLM が書いたタグの名前を、いまあるタグに揃える。
     class FieldRegistry
       LIMIT = 30
       MIN_ARTICLES = 2
@@ -32,7 +32,7 @@ class Article
         groups.select { |_, names| names.size >= MIN_ARTICLES }.sort_by { |_, names| -names.size }.to_h
       end
 
-      # 使われなくなった分野も、新しい分野と同じ条件で戻す。
+      # 使われなくなったタグも、新しいタグと同じ条件で戻す。
       def find_or_create(normalized_name, name)
         Field.create_with(name:).find_or_create_by!(normalized_name:)
       end

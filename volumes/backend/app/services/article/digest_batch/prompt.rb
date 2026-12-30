@@ -31,7 +31,7 @@ class Article
 
       # Claude Code は、tools を無効にしても「@パス」をファイルの中身に置き換えるので、JSON のエスケープで書く。
       def content
-        "いまある分野:\n#{json_of(@field_names)}\n記事:\n#{json_of(@articles.map { |article| material(article) })}"
+        "いまあるタグ:\n#{json_of(@field_names)}\n記事:\n#{json_of(@articles.map { |article| material(article) })}"
       end
 
       def json_of(value)

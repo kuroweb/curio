@@ -29,7 +29,7 @@ export function EditionFieldSettingForm({ setting, fieldNames }: Props) {
   const [error, setError] = useState<string | null>(null)
   const changed = names.join('\n') !== savedNames.join('\n')
   const full = names.length >= MAX_NAMES
-  // 名前を変えたり除外したりして、記事の分野にない名前も、外せるように並べる。
+  // 名前を変えたり除外したりして、記事のタグにない名前も、外せるように並べる。
   const choices = [
     ...fieldNames,
     ...savedNames.filter((name) => !fieldNames.some((other) => isSameField(other, name))),
@@ -56,7 +56,7 @@ export function EditionFieldSettingForm({ setting, fieldNames }: Props) {
     <Stack>
       {choices.length === 0 ? (
         <Text size='sm' c='dimmed'>
-          記事の分野は、まだありません
+          記事のタグは、まだありません
         </Text>
       ) : (
         <div role='group' aria-labelledby='edition-field-setting' className={classes.fields}>
@@ -83,13 +83,13 @@ export function EditionFieldSettingForm({ setting, fieldNames }: Props) {
       )}
       {full && (
         <Text size='sm' c='dimmed'>
-          指定できるのは{MAX_NAMES}個までです。ほかの分野を選ぶには、どれかを外してください
+          指定できるのは{MAX_NAMES}個までです。ほかのタグを選ぶには、どれかを外してください
         </Text>
       )}
       <Text size='sm'>
-        ここにない分野は、
+        ここにないタグは、
         <Anchor component={Link} href='/article/field' inherit underline='always'>
-          記事の分野
+          記事のタグ
         </Anchor>
         の画面で追加できます。
       </Text>

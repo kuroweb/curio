@@ -58,7 +58,7 @@ function RenameFieldForm({ field, saving, onSavingChange, onRename, onClose }: F
     name: 'rename-field',
     initialValues: { name: field.name },
     validate: {
-      name: (name) => (name.trim() === '' ? '分野の名前を入力してください' : null),
+      name: (name) => (name.trim() === '' ? 'タグの名前を入力してください' : null),
     },
   })
 

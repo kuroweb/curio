@@ -98,9 +98,9 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 紙面の重要度を判断するときに重視する分野を返す */
+    /** @description 紙面の重要度を判断するときに重視するタグを返す */
     get: operations['EditionFieldSettingOperations_show']
-    /** @description 重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない */
+    /** @description 重視するタグを画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない */
     put: operations['EditionFieldSettingOperations_update']
     post?: never
     delete?: never
@@ -202,9 +202,9 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description タブに出す分野を返す */
+    /** @description タブに出すタグを返す */
     get: operations['FieldTabSettingOperations_show']
-    /** @description タブに出す分野と順番を、まとめて変える。渡さなかった分野はタブから外す */
+    /** @description タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す */
     put: operations['FieldTabSettingOperations_update']
     post?: never
     delete?: never
@@ -220,7 +220,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 記事の絞り込みに使う分野をすべて返す */
+    /** @description 記事の絞り込みに使うタグをすべて返す */
     get: operations['FieldOperations_index']
     put?: never
     post?: never
@@ -237,10 +237,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す */
+    /** @description 絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す */
     get: operations['ManagedFieldOperations_index']
     put?: never
-    /** @description 分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ */
+    /** @description タグを足す。記事がまだなくても、足してから30日は LLM が選ぶ */
     post: operations['ManagedFieldOperations_create']
     delete?: never
     options?: never
@@ -261,7 +261,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** @description 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない */
+    /** @description タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない */
     patch: operations['ManagedFieldOperations_update']
     trace?: never
   }
@@ -544,7 +544,7 @@ export interface components {
       excerpt: string | null
       /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
-      /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
+      /** @description LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
       fields: components['schemas']['Article.Field'][]
       /** @description サムネイルのパス。null は画像がない */
       thumbnail_url: string | null
@@ -582,7 +582,7 @@ export interface components {
       excerpt: string | null
       /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
-      /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
+      /** @description LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
       fields: components['schemas']['Article.Field'][]
       /** @description サムネイルのパス。null は画像がない */
       thumbnail_url: string | null
@@ -704,9 +704,9 @@ export interface components {
        */
       issued_on: string
     }
-    /** @description 分野の追加 */
+    /** @description タグの追加 */
     'Article.CreateFieldRequest': {
-      /** @description 分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで */
+      /** @description タグの名前。前後の空白を除き、続く空白を1つにして、20文字まで */
       name: string
     }
     /** @description 1日分の紙面。LLM が候補の重要度を判断し、話題に分けて組む */
@@ -739,9 +739,9 @@ export interface components {
        */
       omitted_count: number
     }
-    /** @description 紙面の重要度を判断するときに重視する分野。names が空なら、LLM が候補の記事から読み取る */
+    /** @description 紙面の重要度を判断するときに重視するタグ。names が空なら、LLM が候補の記事から読み取る */
     'Article.EditionFieldSetting': {
-      /** @description 画面で指定した分野の名前。足した順。記事に付ける分野とは別に持ち、記事の分野が一覧から外れても残る。空は指定していない */
+      /** @description 画面で指定したタグの名前。足した順。記事に付けるタグとは別に持ち、記事のタグが一覧から外れても残る。空は指定していない */
       names: string[]
     }
     /** @description 組み終えた紙面の、1回分 */
@@ -832,24 +832,24 @@ export interface components {
       /** @description LLM が書いた見出し */
       headline: string
     }
-    /** @description 記事が何についてのものかを表す分野 */
+    /** @description 記事が何についてのものかを表すタグ */
     'Article.Field': {
       /**
        * Format: int64
-       * @description 分野の ID。記事の一覧の field_id に渡せる
+       * @description タグの ID。記事の一覧の field_id に渡せる
        */
       id: number
       /** @description LLM が最初に書いたとおりの名前か、利用者が付けた名前 */
       name: string
     }
-    /** @description 記事の絞り込みに使う分野 */
+    /** @description 記事の絞り込みに使うタグ */
     'Article.FieldList': {
-      /** @description 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順 */
+      /** @description 公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順 */
       fields: components['schemas']['Article.Field'][]
     }
-    /** @description 「すべての記事」のタブに出す分野。先頭の「すべて」のタブは含まない */
+    /** @description 「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない */
     'Article.FieldTabSetting': {
-      /** @description タブに出す順。最近の記事に付いていない分野も入る。空は指定していない */
+      /** @description タブに出す順。最近の記事に付いていないタグも入る。空は指定していない */
       fields: components['schemas']['Article.Field'][]
     }
     /** @description 条件に合う記事 */
@@ -867,7 +867,7 @@ export interface components {
       excerpt: string | null
       /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
-      /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
+      /** @description LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
       fields: components['schemas']['Article.Field'][]
       /** @description サムネイルのパス。null は画像がない */
       thumbnail_url: string | null
@@ -897,18 +897,18 @@ export interface components {
       /** @description 組み終えた紙面のうち、最も新しいもの。null は、組み終えた紙面がまだない */
       edition: components['schemas']['Article.Edition'] | null
     }
-    /** @description 利用者が管理する分野 */
+    /** @description 利用者が管理するタグ */
     'Article.ManagedField': {
       /**
        * Format: int64
-       * @description 分野の ID。記事の一覧の field_id に渡せる
+       * @description タグの ID。記事の一覧の field_id に渡せる
        */
       id: number
       /** @description LLM が最初に書いたとおりの名前か、利用者が付けた名前 */
       name: string
-      /** @description LLM が選び、絞り込みの選択肢に出る分野か */
+      /** @description LLM が選び、絞り込みの選択肢に出るタグか */
       active: boolean
-      /** @description 利用者が除外した分野か。true なら、active はいつも false */
+      /** @description 利用者が除外したタグか。true なら、active はいつも false */
       excluded: boolean
       /**
        * Format: int32
@@ -916,9 +916,9 @@ export interface components {
        */
       article_count: number
     }
-    /** @description 利用者が管理する分野の一覧 */
+    /** @description 利用者が管理するタグの一覧 */
     'Article.ManagedFieldList': {
-      /** @description すべての分野。名前の順 */
+      /** @description すべてのタグ。名前の順 */
       fields: components['schemas']['Article.ManagedField'][]
     }
     /** @description 「あとで読む」に取っておいた記事の、1回分 */
@@ -928,21 +928,21 @@ export interface components {
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
-    /** @description 重視する分野の変更 */
+    /** @description 重視するタグの変更 */
     'Article.UpdateEditionFieldSettingRequest': {
-      /** @description 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる */
+      /** @description 画面で指定するタグの名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる */
       names: string[]
     }
-    /** @description 分野の変更。渡した項目だけを変える */
+    /** @description タグの変更。渡した項目だけを変える */
     'Article.UpdateFieldRequest': {
       /** @description 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで */
       name?: string
       /** @description true なら除外し、false なら戻す */
       excluded?: boolean
     }
-    /** @description タブに出す分野の変更 */
+    /** @description タブに出すタグの変更 */
     'Article.UpdateFieldTabSettingRequest': {
-      /** @description タブに出す分野の ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる */
+      /** @description タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる */
       field_ids: number[]
     }
     /** @description 失敗したときの応答 */
@@ -1332,7 +1332,7 @@ export interface components {
       purposes: components['schemas']['Status.LlmPurposeUsage'][]
     }
     /**
-     * @description edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
+     * @description edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しいタグを探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
      * @enum {string}
      */
     'Status.LlmPurpose':
@@ -1385,7 +1385,7 @@ export interface operations {
       query?: {
         /** @description この情報源に載った記事に絞る */
         source_id?: number
-        /** @description この分野が付いた記事に絞る */
+        /** @description このタグが付いた記事に絞る */
         field_id?: number
         /** @description true は未読に絞る */
         unread?: boolean
@@ -1639,7 +1639,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description 重視する分野 */
+      /** @description 重視するタグ */
       200: {
         headers: {
           [name: string]: unknown
@@ -1663,7 +1663,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description 変えたあとの重視する分野 */
+      /** @description 変えたあとの重視するタグ */
       200: {
         headers: {
           [name: string]: unknown
@@ -1870,7 +1870,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description タブに出す分野 */
+      /** @description タブに出すタグ */
       200: {
         headers: {
           [name: string]: unknown
@@ -1894,7 +1894,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description 変えたあとのタブに出す分野 */
+      /** @description 変えたあとのタブに出すタグ */
       200: {
         headers: {
           [name: string]: unknown
@@ -1903,7 +1903,7 @@ export interface operations {
           'application/json': components['schemas']['Article.FieldTabSetting']
         }
       }
-      /** @description field_ids がないか、同じ ID が2つあるか、除外した分野か、ない分野が入っている */
+      /** @description field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている */
       400: {
         headers: {
           [name: string]: unknown
@@ -1923,7 +1923,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description 絞り込みに使う分野 */
+      /** @description 絞り込みに使うタグ */
       200: {
         headers: {
           [name: string]: unknown
@@ -1943,7 +1943,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description すべての分野 */
+      /** @description すべてのタグ */
       200: {
         headers: {
           [name: string]: unknown
@@ -1967,7 +1967,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description 足した分野 */
+      /** @description 足したタグ */
       201: {
         headers: {
           [name: string]: unknown
@@ -1985,7 +1985,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む */
+      /** @description 同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む */
       409: {
         headers: {
           [name: string]: unknown
@@ -2001,7 +2001,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        /** @description 変える分野の ID */
+        /** @description 変えるタグの ID */
         id: number
       }
       cookie?: never
@@ -2012,7 +2012,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description 変えたあとの分野 */
+      /** @description 変えたあとのタグ */
       200: {
         headers: {
           [name: string]: unknown
@@ -2030,7 +2030,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description 分野がない */
+      /** @description タグがない */
       404: {
         headers: {
           [name: string]: unknown
@@ -2039,7 +2039,7 @@ export interface operations {
           'application/json': components['schemas']['Common.Error']
         }
       }
-      /** @description 同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む */
+      /** @description 同じ名前のタグがほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む */
       409: {
         headers: {
           [name: string]: unknown

@@ -7,7 +7,7 @@ RSpec.describe Article::FieldDiscovery::RunJob do
     schedules.flat_map { |schedule| Fugit.parse(schedule).within(day..(day + 1.day)).map(&:to_utc_time) }.sort
   end
 
-  it "新しい分野を探すこと" do
+  it "新しいタグを探すこと" do
     allow(Article::FieldDiscovery::Runner).to receive(:call)
 
     described_class.perform_now

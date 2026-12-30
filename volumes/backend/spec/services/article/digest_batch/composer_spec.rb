@@ -213,7 +213,7 @@ RSpec.describe Article::DigestBatch::Composer do
                                                         .and(exclude("秘密の本文")).and(exclude("test-token"))
   end
 
-  it "要点と同じ呼び出しで、分野を残すこと" do
+  it "要点と同じ呼び出しで、タグを残すこと" do
     settle_edition
     articles = Array.new(2) { add_article }
     stub_llm(digests(*articles, fields: %w[料理 園芸]))
@@ -227,7 +227,7 @@ RSpec.describe Article::DigestBatch::Composer do
     end
   end
 
-  it "要点を書き終えた記事には、要点を変えずに分野だけを付けること" do
+  it "要点を書き終えた記事には、要点を変えずにタグだけを付けること" do
     settle_edition
     article = add_article
     field = Field.create!(name: "料理", normalized_name: "料理")
@@ -242,7 +242,7 @@ RSpec.describe Article::DigestBatch::Composer do
     expect(article.fields.map(&:name)).to eq(["料理"])
   end
 
-  it "除外した分野は、LLM が書いても付けないこと" do
+  it "除外したタグは、LLM が書いても付けないこと" do
     settle_edition
     articles = Array.new(2) { add_article }
     create_field("料理", create_article, excluded: true)

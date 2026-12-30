@@ -27,10 +27,10 @@ model ArticleDigest {
   summary: string | null;
 }
 
-@doc("記事が何についてのものかを表す分野")
+@doc("記事が何についてのものかを表すタグ")
 @extension("additionalProperties", false)
 model Field {
-  @doc("分野の ID。記事の一覧の field_id に渡せる")
+  @doc("タグの ID。記事の一覧の field_id に渡せる")
   id: int64;
 
   @doc("LLM が最初に書いたとおりの名前か、利用者が付けた名前")
@@ -55,43 +55,43 @@ model ArticleSocialCount {
   count: int32;
 }
 
-@doc("記事の絞り込みに使う分野")
+@doc("記事の絞り込みに使うタグ")
 @extension("additionalProperties", false)
 model FieldList {
-  @doc("公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順")
+  @doc("公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順")
   fields: Field[];
 }
 
-@doc("利用者が管理する分野")
+@doc("利用者が管理するタグ")
 @extension("additionalProperties", false)
 model ManagedField {
   ...Field;
 
-  @doc("LLM が選び、絞り込みの選択肢に出る分野か")
+  @doc("LLM が選び、絞り込みの選択肢に出るタグか")
   active: boolean;
 
-  @doc("利用者が除外した分野か。true なら、active はいつも false")
+  @doc("利用者が除外したタグか。true なら、active はいつも false")
   excluded: boolean;
 
   @doc("付いている記事の数。公開から30日を過ぎた記事も数える")
   article_count: int32;
 }
 
-@doc("利用者が管理する分野の一覧")
+@doc("利用者が管理するタグの一覧")
 @extension("additionalProperties", false)
 model ManagedFieldList {
-  @doc("すべての分野。名前の順")
+  @doc("すべてのタグ。名前の順")
   fields: ManagedField[];
 }
 
-@doc("分野の追加")
+@doc("タグの追加")
 @extension("additionalProperties", false)
 model CreateFieldRequest {
-  @doc("分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで")
+  @doc("タグの名前。前後の空白を除き、続く空白を1つにして、20文字まで")
   name: string;
 }
 
-@doc("分野の変更。渡した項目だけを変える")
+@doc("タグの変更。渡した項目だけを変える")
 @extension("additionalProperties", false)
 model UpdateFieldRequest {
   @doc("新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで")
@@ -101,17 +101,17 @@ model UpdateFieldRequest {
   excluded?: boolean;
 }
 
-@doc("「すべての記事」のタブに出す分野。先頭の「すべて」のタブは含まない")
+@doc("「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない")
 @extension("additionalProperties", false)
 model FieldTabSetting {
-  @doc("タブに出す順。最近の記事に付いていない分野も入る。空は指定していない")
+  @doc("タブに出す順。最近の記事に付いていないタグも入る。空は指定していない")
   fields: Field[];
 }
 
-@doc("タブに出す分野の変更")
+@doc("タブに出すタグの変更")
 @extension("additionalProperties", false)
 model UpdateFieldTabSettingRequest {
-  @doc("タブに出す分野の ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる")
+  @doc("タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる")
   field_ids: int64[];
 }
 
@@ -133,7 +133,7 @@ model Article {
   @doc("LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない")
   digest: ArticleDigest | null;
 
-  @doc("LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない")
+  @doc("LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない")
   fields: Field[];
 
   @doc("サムネイルのパス。null は画像がない")
@@ -338,17 +338,17 @@ model CreateEditionRecompositionRequest {
   issued_on: plainDate;
 }
 
-@doc("紙面の重要度を判断するときに重視する分野。names が空なら、LLM が候補の記事から読み取る")
+@doc("紙面の重要度を判断するときに重視するタグ。names が空なら、LLM が候補の記事から読み取る")
 @extension("additionalProperties", false)
 model EditionFieldSetting {
-  @doc("画面で指定した分野の名前。足した順。記事に付ける分野とは別に持ち、記事の分野が一覧から外れても残る。空は指定していない")
+  @doc("画面で指定したタグの名前。足した順。記事に付けるタグとは別に持ち、記事のタグが一覧から外れても残る。空は指定していない")
   names: string[];
 }
 
-@doc("重視する分野の変更")
+@doc("重視するタグの変更")
 @extension("additionalProperties", false)
 model UpdateEditionFieldSettingRequest {
-  @doc("画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる")
+  @doc("画面で指定するタグの名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる")
   names: string[];
 }
 
@@ -417,7 +417,7 @@ interface ArticleOperations {
     @query
     source_id?: int64,
 
-    @doc("この分野が付いた記事に絞る")
+    @doc("このタグが付いた記事に絞る")
     @query
     field_id?: int64,
 
@@ -450,8 +450,8 @@ interface ArticleOperations {
 @tag("Article")
 @route("/api/v1/article/fields")
 interface FieldOperations {
-  @doc("記事の絞り込みに使う分野をすべて返す")
-  @returnsDoc("絞り込みに使う分野")
+  @doc("記事の絞り込みに使うタグをすべて返す")
+  @returnsDoc("絞り込みに使うタグ")
   @get
   index(): FieldList;
 }
@@ -459,13 +459,13 @@ interface FieldOperations {
 @tag("Article")
 @route("/api/v1/article/managed_fields")
 interface ManagedFieldOperations {
-  @doc("絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す")
-  @returnsDoc("すべての分野")
+  @doc("絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す")
+  @returnsDoc("すべてのタグ")
   @get
   index(): ManagedFieldList;
 
-  @doc("分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ")
-  @returnsDoc("足した分野")
+  @doc("タグを足す。記事がまだなくても、足してから30日は LLM が選ぶ")
+  @returnsDoc("足したタグ")
   @post
   create(@body body: CreateFieldRequest):
     | {
@@ -473,13 +473,13 @@ interface ManagedFieldOperations {
         @body field: Field;
       }
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
-    | Common.Conflict<"同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
+    | Common.Conflict<"同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む">;
 
-  @doc("分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない")
-  @returnsDoc("変えたあとの分野")
+  @doc("タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない")
+  @returnsDoc("変えたあとのタグ")
   @patch(#{ implicitOptionality: false })
   update(
-    @doc("変える分野の ID")
+    @doc("変えるタグの ID")
     @path
     id: int64,
 
@@ -487,24 +487,24 @@ interface ManagedFieldOperations {
   ):
     | Field
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
-    | Common.NotFound<"分野がない">
-    | Common.Conflict<"同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
+    | Common.NotFound<"タグがない">
+    | Common.Conflict<"同じ名前のタグがほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む">;
 }
 
 @tag("Article")
 @route("/api/v1/article/field_tab_setting")
 interface FieldTabSettingOperations {
-  @doc("タブに出す分野を返す")
-  @returnsDoc("タブに出す分野")
+  @doc("タブに出すタグを返す")
+  @returnsDoc("タブに出すタグ")
   @get
   show(): FieldTabSetting;
 
-  @doc("タブに出す分野と順番を、まとめて変える。渡さなかった分野はタブから外す")
-  @returnsDoc("変えたあとのタブに出す分野")
+  @doc("タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す")
+  @returnsDoc("変えたあとのタブに出すタグ")
   @put
   update(@body body: UpdateFieldTabSettingRequest):
     | FieldTabSetting
-    | Common.BadRequest<"field_ids がないか、同じ ID が2つあるか、除外した分野か、ない分野が入っている">;
+    | Common.BadRequest<"field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている">;
 }
 
 @tag("Article")
@@ -684,13 +684,13 @@ interface EditionRecompositionOperations {
 @tag("Article")
 @route("/api/v1/article/edition_field_setting")
 interface EditionFieldSettingOperations {
-  @doc("紙面の重要度を判断するときに重視する分野を返す")
-  @returnsDoc("重視する分野")
+  @doc("紙面の重要度を判断するときに重視するタグを返す")
+  @returnsDoc("重視するタグ")
   @get
   show(): EditionFieldSetting;
 
-  @doc("重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない")
-  @returnsDoc("変えたあとの重視する分野")
+  @doc("重視するタグを画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない")
+  @returnsDoc("変えたあとの重視するタグ")
   @put
   update(@body body: UpdateEditionFieldSettingRequest):
     | EditionFieldSetting

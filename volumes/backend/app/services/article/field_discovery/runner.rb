@@ -1,6 +1,6 @@
 class Article
   module FieldDiscovery
-    # どの分野も付かなかった記事をまとめて LLM に渡し、新しい分野を探して付ける。
+    # どのタグも付かなかった記事をまとめて LLM に渡し、新しいタグを探して付ける。
     class Runner
       SIZE = 100
 
@@ -32,7 +32,7 @@ class Article
         end
       end
 
-      # 除外した分野を渡さないと、毎日同じ名前が返り、1回に足せる数を使ってしまう。
+      # 除外したタグを渡さないと、毎日同じ名前が返り、1回に足せる数を使ってしまう。
       def build_prompt
         excluded = Field.where(excluded: true)
         Prompt.new(@articles, field_names: Field.active.order(:id).pluck(:name),
@@ -73,12 +73,12 @@ class Article
       rescue Llm::Error, Output::InvalidError => e
         fail_call(e.message)
       rescue StandardError
-        fail_call("想定外のエラーで分野を探せませんでした")
+        fail_call("想定外のエラーでタグを探せませんでした")
         raise
       end
 
       def fail_call(error)
-        Rails.logger.warn("新しい分野を探せませんでした: #{error}")
+        Rails.logger.warn("新しいタグを探せませんでした: #{error}")
         @llm_call.update!(error:, finished_at: Time.current)
         nil
       end

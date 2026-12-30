@@ -22,7 +22,7 @@ import type { Field } from '../api/types'
 const REFRESH_INTERVAL_MS = 60_000
 
 interface Props {
-  // いまタブに出ている分野。
+  // いまタブに出ているタグ。
   fields: Field[]
   opened: boolean
   onSave: (saved: Field[]) => void
@@ -73,7 +73,7 @@ function FieldTabForm({ fields, saving, onSavingChange, onSave, onClose }: FormP
 
   const save = async () => {
     const ids = shown.map(({ id }) => id)
-    // 送ると、すべて出す未設定の状態が、いまの分野だけの指定に変わる。
+    // 送ると、すべて出す未設定の状態が、いまのタグだけの指定に変わる。
     if (ids.join() === initial.map(({ id }) => id).join()) {
       onClose()
       return
@@ -91,7 +91,7 @@ function FieldTabForm({ fields, saving, onSavingChange, onSave, onClose }: FormP
 
   return (
     <Stack gap='sm'>
-      <Title order={3}>出している分野</Title>
+      <Title order={3}>出しているタグ</Title>
       <Text size='sm' c='dimmed'>
         右のつまみを動かすと、順番が替わります。
       </Text>
@@ -101,18 +101,18 @@ function FieldTabForm({ fields, saving, onSavingChange, onSave, onClose }: FormP
         onRemove={(id) => shownHandlers.filter((field) => field.id !== id)}
       />
       {shown.length === 0 && (
-        <Text size='sm'>1つも出さずに保存すると、絞り込みに出る分野をすべて出します。</Text>
+        <Text size='sm'>1つも出さずに保存すると、絞り込みに出るタグをすべて出します。</Text>
       )}
       <Title order={3} mt='md'>
-        出していない分野
+        出していないタグ
       </Title>
       {loadError !== null && (
-        <ErrorAlert message={`分野を読み込めません: ${loadError}`} onRetry={refresh} />
+        <ErrorAlert message={`タグを読み込めません: ${loadError}`} onRetry={refresh} />
       )}
       {data === null && loadError === null && <ListSkeleton />}
-      {hidden?.length === 0 && <Text size='sm'>出していない分野はありません</Text>}
+      {hidden?.length === 0 && <Text size='sm'>出していないタグはありません</Text>}
       {hidden !== undefined && hidden.length > 0 && (
-        <ul aria-label='出していない分野' className={classes.rows}>
+        <ul aria-label='出していないタグ' className={classes.rows}>
           {hidden.map(({ id, name }) => (
             <li key={id} className={classes.row}>
               <ActionIcon

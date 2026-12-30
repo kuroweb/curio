@@ -20,7 +20,7 @@ const PURPOSES: Record<LlmPurpose, string> = {
   article_digest: '要点',
   article_detailed_digest: '詳しい要点',
   article_translation: '日本語訳',
-  article_field_discovery: '新しい分野を探す',
+  article_field_discovery: '新しいタグを探す',
   topic_deep_dive: '話題の深掘り',
   recomposed_topic_deep_dive: '組み直した紙面の話題の深掘り',
 }

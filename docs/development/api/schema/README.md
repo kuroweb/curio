@@ -5,7 +5,7 @@
 
 ---
 ## Article
-集めた記事、分野、紙面を読む。記事を「あとで読む」に取っておく
+集めた記事、タグ、紙面を読む。記事を「あとで読む」に取っておく
 
 ### [GET] /api/v1/article/articles
 集めた記事を新着順に返す。条件を組み合わせると、すべてに当てはまる記事に絞る
@@ -15,7 +15,7 @@
 | Name | Located in | Description | Required | Schema | Explode |
 | ---- | ---------- | ----------- | -------- | ------ | ------- |
 | source_id | query | この情報源に載った記事に絞る | No | long | No |
-| field_id | query | この分野が付いた記事に絞る | No | long | No |
+| field_id | query | このタグが付いた記事に絞る | No | long | No |
 | unread | query | true は未読に絞る | No | boolean, <br>**Default:** false | No |
 | query | query | 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
 | cursor | query | 前の応答の next_cursor。省略すると先頭から返す | No | string | No |
@@ -126,16 +126,16 @@
 | 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/edition_field_setting
-紙面の重要度を判断するときに重視する分野を返す
+紙面の重要度を判断するときに重視するタグを返す
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | 重視する分野 | **application/json**: [Article.EditionFieldSetting](#articleeditionfieldsetting-schema)<br> |
+| 200 | 重視するタグ | **application/json**: [Article.EditionFieldSetting](#articleeditionfieldsetting-schema)<br> |
 
 ### [PUT] /api/v1/article/edition_field_setting
-重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない
+重視するタグを画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない
 
 #### Request Body
 
@@ -147,7 +147,7 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | 変えたあとの重視する分野 | **application/json**: [Article.EditionFieldSetting](#articleeditionfieldsetting-schema)<br> |
+| 200 | 変えたあとの重視するタグ | **application/json**: [Article.EditionFieldSetting](#articleeditionfieldsetting-schema)<br> |
 | 400 | names がないか、足した名前が長すぎるか、多すぎる | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/edition_recompositions
@@ -234,16 +234,16 @@
 | 400 | 組めない日付 | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/field_tab_setting
-タブに出す分野を返す
+タブに出すタグを返す
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | タブに出す分野 | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
+| 200 | タブに出すタグ | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
 
 ### [PUT] /api/v1/article/field_tab_setting
-タブに出す分野と順番を、まとめて変える。渡さなかった分野はタブから外す
+タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す
 
 #### Request Body
 
@@ -255,29 +255,29 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | 変えたあとのタブに出す分野 | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
-| 400 | field_ids がないか、同じ ID が2つあるか、除外した分野か、ない分野が入っている | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 200 | 変えたあとのタブに出すタグ | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
+| 400 | field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/fields
-記事の絞り込みに使う分野をすべて返す
+記事の絞り込みに使うタグをすべて返す
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | 絞り込みに使う分野 | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
+| 200 | 絞り込みに使うタグ | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
 
 ### [GET] /api/v1/article/managed_fields
-絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す
+絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す
 
 #### Responses
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | すべての分野 | **application/json**: [Article.ManagedFieldList](#articlemanagedfieldlist-schema)<br> |
+| 200 | すべてのタグ | **application/json**: [Article.ManagedFieldList](#articlemanagedfieldlist-schema)<br> |
 
 ### [POST] /api/v1/article/managed_fields
-分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ
+タグを足す。記事がまだなくても、足してから30日は LLM が選ぶ
 
 #### Request Body
 
@@ -289,18 +289,18 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 201 | 足した分野 | **application/json**: [Article.Field](#articlefield-schema)<br> |
+| 201 | 足したタグ | **application/json**: [Article.Field](#articlefield-schema)<br> |
 | 400 | 名前がないか、長すぎるか、使えない文字がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 409 | 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/article/managed_fields/{id}
-分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない
+タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない
 
 #### Parameters
 
 | Name | Located in | Description | Required | Schema |
 | ---- | ---------- | ----------- | -------- | ------ |
-| id | path | 変える分野の ID | Yes | long |
+| id | path | 変えるタグの ID | Yes | long |
 
 #### Request Body
 
@@ -312,10 +312,10 @@
 
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
-| 200 | 変えたあとの分野 | **application/json**: [Article.Field](#articlefield-schema)<br> |
+| 200 | 変えたあとのタグ | **application/json**: [Article.Field](#articlefield-schema)<br> |
 | 400 | 名前がないか、長すぎるか、使えない文字がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 404 | 分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
-| 409 | 同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 404 | タグがない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 409 | 同じ名前のタグがほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [GET] /api/v1/article/saved_articles
 「あとで読む」に取っておいた記事を、取っておいた日時の新しい順に返す
@@ -648,7 +648,7 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
 | digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
-| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
@@ -668,7 +668,7 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
 | digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
-| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
@@ -784,11 +784,11 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 
 #### Article.CreateFieldRequest Schema
 
-分野の追加
+タグの追加
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| name | string | 分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで | Yes |
+| name | string | タグの名前。前後の空白を除き、続く空白を1つにして、20文字まで | Yes |
 
 #### Article.Edition Schema
 
@@ -812,11 +812,11 @@ LLM が日本語に訳した記事の本文と、その状況。available の fa
 
 #### Article.EditionFieldSetting Schema
 
-紙面の重要度を判断するときに重視する分野。names が空なら、LLM が候補の記事から読み取る
+紙面の重要度を判断するときに重視するタグ。names が空なら、LLM が候補の記事から読み取る
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| names | [ string ] | 画面で指定した分野の名前。足した順。記事に付ける分野とは別に持ち、記事の分野が一覧から外れても残る。空は指定していない | Yes |
+| names | [ string ] | 画面で指定したタグの名前。足した順。記事に付けるタグとは別に持ち、記事のタグが一覧から外れても残る。空は指定していない | Yes |
 
 #### Article.EditionList Schema
 
@@ -899,28 +899,28 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.Field Schema
 
-記事が何についてのものかを表す分野
+記事が何についてのものかを表すタグ
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
+| id | long | タグの ID。記事の一覧の field_id に渡せる | Yes |
 | name | string | LLM が最初に書いたとおりの名前か、利用者が付けた名前 | Yes |
 
 #### Article.FieldList Schema
 
-記事の絞り込みに使う分野
+記事の絞り込みに使うタグ
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順 | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順 | Yes |
 
 #### Article.FieldTabSetting Schema
 
-「すべての記事」のタブに出す分野。先頭の「すべて」のタブは含まない
+「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fields | [ [Article.Field](#articlefield-schema) ] | タブに出す順。最近の記事に付いていない分野も入る。空は指定していない | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | タブに出す順。最近の記事に付いていないタグも入る。空は指定していない | Yes |
 
 #### Article.FoundArticle Schema
 
@@ -933,7 +933,7 @@ front は一面、main は主な話題、brief はその他の話題
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
 | digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
-| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
 | posted_at | dateTime | 新着順の並びに使う日時。公開日時が不明か、curio が初めて見た日時より後なら、初めて見た日時 | Yes |
@@ -953,23 +953,23 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.ManagedField Schema
 
-利用者が管理する分野
+利用者が管理するタグ
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long | 分野の ID。記事の一覧の field_id に渡せる | Yes |
+| id | long | タグの ID。記事の一覧の field_id に渡せる | Yes |
 | name | string | LLM が最初に書いたとおりの名前か、利用者が付けた名前 | Yes |
-| active | boolean | LLM が選び、絞り込みの選択肢に出る分野か | Yes |
-| excluded | boolean | 利用者が除外した分野か。true なら、active はいつも false | Yes |
+| active | boolean | LLM が選び、絞り込みの選択肢に出るタグか | Yes |
+| excluded | boolean | 利用者が除外したタグか。true なら、active はいつも false | Yes |
 | article_count | integer | 付いている記事の数。公開から30日を過ぎた記事も数える | Yes |
 
 #### Article.ManagedFieldList Schema
 
-利用者が管理する分野の一覧
+利用者が管理するタグの一覧
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| fields | [ [Article.ManagedField](#articlemanagedfield-schema) ] | すべての分野。名前の順 | Yes |
+| fields | [ [Article.ManagedField](#articlemanagedfield-schema) ] | すべてのタグ。名前の順 | Yes |
 
 #### Article.SavedArticleList Schema
 
@@ -982,15 +982,15 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.UpdateEditionFieldSettingRequest Schema
 
-重視する分野の変更
+重視するタグの変更
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| names | [ string ] | 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる | Yes |
+| names | [ string ] | 画面で指定するタグの名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる | Yes |
 
 #### Article.UpdateFieldRequest Schema
 
-分野の変更。渡した項目だけを変える
+タグの変更。渡した項目だけを変える
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
@@ -999,11 +999,11 @@ front は一面、main は主な話題、brief はその他の話題
 
 #### Article.UpdateFieldTabSettingRequest Schema
 
-タブに出す分野の変更
+タブに出すタグの変更
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| field_ids | [ long ] | タブに出す分野の ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる | Yes |
+| field_ids | [ long ] | タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる | Yes |
 
 #### Common.Error Schema
 
@@ -1338,11 +1338,11 @@ composing は組んでいる途中、published は組み終えた、no_candidate
 
 #### Status.LlmPurpose Schema
 
-edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
+edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しいタグを探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| Status.LlmPurpose | string, <br>**Available values:** "edition", "article_digest", "topic_deep_dive", "edition_recomposition", "recomposed_topic_deep_dive", "article_translation", "article_detailed_digest", "article_field_discovery" | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない |  |
+| Status.LlmPurpose | string, <br>**Available values:** "edition", "article_digest", "topic_deep_dive", "edition_recomposition", "recomposed_topic_deep_dive", "article_translation", "article_detailed_digest", "article_field_discovery" | edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しいタグを探す呼び出し。話題の深掘りの2つは、いまは呼び出さない |  |
 
 #### Status.LlmPurposeUsage Schema
 

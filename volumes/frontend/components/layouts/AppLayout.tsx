@@ -51,7 +51,7 @@ const READING_ITEMS = [
 const TAB_ITEMS = [{ href: TODAY_PATH, label: '紙面', Icon: EditionIcon }, ...ARTICLE_ITEMS]
 const MANAGEMENT_ITEMS = [
   { href: '/source', label: '情報源', Icon: SourceIcon },
-  { href: '/article/field', label: '記事の分野', Icon: FieldIcon },
+  { href: '/article/field', label: '記事のタグ', Icon: FieldIcon },
   { href: '/article/edition-setting', label: '紙面の設定', Icon: SlidersIcon },
   { href: '/status', label: '稼働状況', Icon: StatusIcon },
 ]

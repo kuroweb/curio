@@ -11,7 +11,7 @@ const DRAG_START_PX = 10
 const EDGE_RESISTANCE = 8
 
 interface Props {
-  // 左へのスワイプで次へ、右へのスワイプで前へ移る順。null は分野の指定なし。
+  // 左へのスワイプで次へ、右へのスワイプで前へ移る順。null はタグの指定なし。
   fieldIds: (number | null)[]
   value: number | null
   onChange: (value: number | null) => void

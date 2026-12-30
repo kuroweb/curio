@@ -92,7 +92,7 @@ export function SortableFieldTabs({ fields, onReorder, onRemove }: Props) {
   return (
     <ul
       ref={listRef}
-      aria-label='出している分野'
+      aria-label='出しているタグ'
       className={classes.rows}
       data-dragging={dragging || undefined}
     >

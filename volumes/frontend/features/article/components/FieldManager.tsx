@@ -26,7 +26,7 @@ export function FieldManager() {
   const form = useForm({
     initialValues: { name: '' },
     validate: {
-      name: (name) => (name.trim() === '' ? '分野の名前を入力してください' : null),
+      name: (name) => (name.trim() === '' ? 'タグの名前を入力してください' : null),
     },
   })
   const [adding, setAdding] = useState(false)
@@ -112,7 +112,7 @@ export function FieldManager() {
         </Alert>
       )}
       <Text size='sm' c='dimmed'>
-        何についての記事かを表します。記事の内容に合わせて自動で付けます。合う分野がない記事が増えると、新しい分野も自動で加わります。名前を変えたり除外したりしても、紙面で重視する分野は変わりません。
+        何についての記事かを表します。記事の内容に合わせて自動で付けます。合うタグがない記事が増えると、新しいタグも自動で加わります。名前を変えたり除外したりしても、紙面で重視するタグは変わりません。
       </Text>
       <form
         noValidate
@@ -123,7 +123,7 @@ export function FieldManager() {
       >
         <div className={classes.form}>
           <TextInput
-            aria-label='追加する分野の名前'
+            aria-label='追加するタグの名前'
             placeholder='例: 料理'
             autoComplete='off'
             className={classes.field}
@@ -137,14 +137,14 @@ export function FieldManager() {
       </form>
       {error !== null && <ErrorAlert message={error} />}
       {loadError !== null && (
-        <ErrorAlert message={`分野を読み込めません: ${loadError}`} onRetry={refresh} />
+        <ErrorAlert message={`タグを読み込めません: ${loadError}`} onRetry={refresh} />
       )}
       {data === null && loadError === null && <ListSkeleton />}
       {data !== null && (
         <>
           <FieldRows
-            label='分野'
-            empty='分野はまだありません'
+            label='タグ'
+            empty='タグはまだありません'
             fields={data.filter(({ excluded }) => !excluded)}
             action={(field) => (
               <>
@@ -171,14 +171,14 @@ export function FieldManager() {
             )}
           />
           <Title order={2} mt='lg'>
-            除外した分野
+            除外したタグ
           </Title>
           <Text size='sm' c='dimmed'>
             記事と絞り込みに出さず、これからの記事にも付けません。
           </Text>
           <FieldRows
-            label='除外した分野'
-            empty='除外した分野はありません'
+            label='除外したタグ'
+            empty='除外したタグはありません'
             fields={data.filter(({ excluded }) => excluded)}
             action={(field) => (
               <PendingButton

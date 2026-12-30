@@ -4,7 +4,7 @@
 
 - [情報源](../source/overview.md)から集めた記事を読む機能。
 - 「今日」に、LLM が重要度を判断して組んだ[紙面](edition.md)を出す。集めた記事は、すべて「すべての記事」で読める。取っておいた記事は「あとで読む」に並ぶ。
-- 一覧には、中身の見当がつくように、LLM が日本語でまとめた[要点](digest.md)か[冒頭の文章](preview.md)、[分野](label.md)、サムネイル、[いいねやブックマークの数](social-count.md)を出す。記事を押すと、[記事の画面](reader.md)で本文を読める。
+- 一覧には、中身の見当がつくように、LLM が日本語でまとめた[要点](digest.md)か[冒頭の文章](preview.md)、[タグ](tag.md)、サムネイル、[いいねやブックマークの数](social-count.md)を出す。記事を押すと、[記事の画面](reader.md)で本文を読める。
 
 ## システム構成
 
@@ -22,9 +22,9 @@ flowchart LR
     browser -->|"画面を開く"| frontend
     browser -->|"API を呼ぶ"| api
     browser -->|"元の記事を開く"| page
-    api -->|"記事を読み、既読、「あとで読む」、重視する分野を記録する"| db
-    worker -->|"紙面、日本語訳、詳しい要点、要点、分野、冒頭の文章、本文、サムネイル、いいねやブックマークの数を保存する"| db
-    worker -->|"Claude Code で記事を渡し、紙面、日本語訳、詳しい要点、要点、分野を受け取る"| llm
+    api -->|"記事を読み、既読、「あとで読む」、重視するタグを記録する"| db
+    worker -->|"紙面、日本語訳、詳しい要点、要点、タグ、冒頭の文章、本文、サムネイル、いいねやブックマークの数を保存する"| db
+    worker -->|"Claude Code で記事を渡し、紙面、日本語訳、詳しい要点、要点、タグを受け取る"| llm
     worker -->|"記事のページと画像、いいねの数を取る"| proxy
     proxy --> page
     proxy --> counts
@@ -42,7 +42,7 @@ flowchart LR
 - [既読](#既読)
 - [キーボードの操作](#キーボードの操作)
 - [要点](#要点)
-- [分野](#分野)
+- [タグ](#タグ)
 - [冒頭の文章とサムネイル](#冒頭の文章とサムネイル)
 - [いいねやブックマークの数](#いいねやブックマークの数)
 
@@ -56,14 +56,14 @@ flowchart LR
 
 ### 紙面
 
-LLM が1日分の記事の重要度を判断し、新聞のような紙面を組む。過去の紙面も日付ごとに読め、「紙面の設定」から、重視する分野を指定し、手動で組み直せる。詳しくは[紙面](edition.md)にある。
+LLM が1日分の記事の重要度を判断し、新聞のような紙面を組む。過去の紙面も日付ごとに読め、「紙面の設定」から、重視するタグを指定し、手動で組み直せる。詳しくは[紙面](edition.md)にある。
 
 - [紙面の構成](edition.md#紙面の構成)
 - [日付ごとの紙面](edition.md#日付ごとの紙面)
 - [紙面一覧](edition.md#紙面一覧)
 - [組む時刻](edition.md#組む時刻)
 - [候補](edition.md#候補)
-- [重視する分野](edition.md#重視する分野)
+- [重視するタグ](edition.md#重視するタグ)
 - [LLM の呼び出し](edition.md#llm-の呼び出し)
 - [紙面を組み直す](edition.md#紙面を組み直す)
 - [回数の上限](edition.md#回数の上限)
@@ -73,16 +73,16 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 ### すべての記事
 
 - 集めた記事を新着順に表示する。50件ずつ、「続きを読み込む」で足す。
-- 日本時間の日ごとに「今日」「昨日」と日付の見出しで区切り、記事には時刻だけを出す。言葉、情報源、分野のどれかで絞り込むと、記事のある日が飛び飛びになるので、区切らずに記事ごとに日付を出す。
+- 日本時間の日ごとに「今日」「昨日」と日付の見出しで区切り、記事には時刻だけを出す。言葉、情報源、タグのどれかで絞り込むと、記事のある日が飛び飛びになるので、区切らずに記事ごとに日付を出す。
 - UTC の0時ちょうどの記事には、時刻を出さない。日付しか示さない情報源の記事がこの時刻になり、「9:00」と出すと誤りになるためである。
-- 言葉、情報源、[分野](label.md#絞り込み)、「未読だけ」で絞り込める。条件は組み合わせられ、URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。分野は、色の付いた[タブ](label.md#分野のタブ)と、一覧の左右の[スワイプ](label.md#スワイプでの切り替え)でも切り替えられる。
+- 言葉、情報源、[タグ](tag.md#絞り込み)、「未読だけ」で絞り込める。条件は組み合わせられ、URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。タグは、色の付いた[タブ](tag.md#タグのタブ)と、一覧の左右の[スワイプ](tag.md#スワイプでの切り替え)でも切り替えられる。
 - 狭い画面では、記事が画面の下へ押し出されないように、次のようにする。
   - 画面の題名は出さず、読み上げにだけ残す。
   - 検索、絞り込み、記事の見せ方の欄を、画面の一番上に、折り返さずに高さの低い1行で並べる。収まらない欄は、行を横に動かして選ぶ。
-  - 欄の行は、読み進めると上へ流れて消え、その下の分野のタブだけが画面の上に残る。
-  - 分野のプルダウンは出さない。分野はタブで選ぶ。
+  - 欄の行は、読み進めると上へ流れて消え、その下のタグのタブだけが画面の上に残る。
+  - タグのプルダウンは出さない。タグはタブで選ぶ。
 - [言葉で探す](#言葉で探す)ときは、100文字まで入力できる。
-- 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、分野、情報源、日付、いいねやブックマークの数だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
+- 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、タグ、情報源、日付、いいねやブックマークの数だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
 - 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
 - 続きは、最後に表示した記事の位置から読む。読み進める間に記事が増えても、抜けや重なりが出ないようにするためである。
 
@@ -141,7 +141,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 - 題名、要点、冒頭の文章、サムネイル、情報源、日付、いいねやブックマークの数と、その間の余白のどこを押しても、記事の画面を開く。既読と「あとで読む」の印と、保存に失敗した理由は除く。
 - 押せる範囲にマウスを乗せると、その範囲の背景を薄く変える。題名だけを変えることはしない。「同じ話題の記事」は、行き先が別なので、乗せた題名の下線だけを変える。
 - 記事を同じタブで開くときは、画面が移るまで見た目を変えず、戻ったときに既読の見た目で出す。新しいタブで開いたときは、すぐに既読の見た目にする。
-- 既読の記事は、題名、分野、要点、冒頭の文章、情報源、日付、いいねやブックマークの数、サムネイルをまとめて薄くし、丸いチェックの印を塗りつぶす。サムネイルは白黒にする。サムネイルの代わりの[情報源の名前の枠](preview.md#情報源の名前の枠)も、サムネイルと同じにする。もう一度読めるよう、枠の中を除く文字は背景とのコントラスト比4.5:1以上に保つ。
+- 既読の記事は、題名、タグ、要点、冒頭の文章、情報源、日付、いいねやブックマークの数、サムネイルをまとめて薄くし、丸いチェックの印を塗りつぶす。サムネイルは白黒にする。サムネイルの代わりの[情報源の名前の枠](preview.md#情報源の名前の枠)も、サムネイルと同じにする。もう一度読めるよう、枠の中を除く文字は背景とのコントラスト比4.5:1以上に保つ。
 - 印の位置は、押しても動かない。
 - 既読の記録は、記事の画面が記事を読み込んだときに行う。新しいタブで開いても、URL を直接開いても、既読になる。
 - 保存に失敗すると、元の表示に戻し、理由を表示する。
@@ -149,7 +149,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 
 ### キーボードの操作
 
-「今日」、日付ごとの紙面、紙面一覧、「すべての記事」、「あとで読む」と、[記事の画面](reader.md)で使える。`/` は、情報源、記事の分野、紙面の設定、稼働状況の画面でも使える。
+「今日」、日付ごとの紙面、紙面一覧、「すべての記事」、「あとで読む」と、[記事の画面](reader.md)で使える。`/` は、情報源、記事のタグ、紙面の設定、稼働状況の画面でも使える。
 
 | キー | 動き |
 | --- | --- |
@@ -172,17 +172,17 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 - [書く時刻と回数の上限](digest.md#書く時刻と回数の上限)
 - [LLM の呼び出し](digest.md#llm-の呼び出し)
 
-### 分野
+### タグ
 
-開く前に何についての記事かが分かるように、LLM が記事ごとに分野を付ける。「すべての記事」の絞り込みにも使う。詳しくは[分野](label.md)にある。
+開く前に何についての記事かが分かるように、LLM が記事ごとにタグを付ける。「すべての記事」の絞り込みにも使う。詳しくは[タグ](tag.md)にある。
 
-- [分野の一覧](label.md#分野の一覧)
-- [分野の管理](label.md#分野の管理)
-- [タブに出す分野](label.md#タブに出す分野)
-- [見せ方](label.md#見せ方)
-- [絞り込み](label.md#絞り込み)
-- [付け方](label.md#付け方)
-- [新しい分野を探す](label.md#新しい分野を探す)
+- [タグの一覧](tag.md#タグの一覧)
+- [タグの管理](tag.md#タグの管理)
+- [タブに出すタグ](tag.md#タブに出すタグ)
+- [見せ方](tag.md#見せ方)
+- [絞り込み](tag.md#絞り込み)
+- [付け方](tag.md#付け方)
+- [新しいタグを探す](tag.md#新しいタグを探す)
 
 ### 冒頭の文章とサムネイル
 
@@ -210,11 +210,11 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 | 今日 | `/` | 最新の紙面を読む |
 | 紙面一覧 | `/article/edition` | 組み終えた紙面を、その日の話題とともに日付の新しい順に並べる |
 | 日付ごとの紙面 | `/article/edition/<日付>` | その日の紙面を読む。前後の紙面へ移る |
-| すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、分野、未読で絞り込む。[タブに出す分野](label.md#タブに出す分野)を選ぶ |
+| すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、タグ、未読で絞り込む。[タブに出すタグ](tag.md#タブに出すタグ)を選ぶ |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
 | 記事の画面 | `/article/<記事の ID>` | 記事1件の[本文](reader.md)を読む |
-| 記事の分野 | `/article/field` | 記事に付ける[分野](label.md#分野の管理)を見て、追加し、名前を変え、除外する |
-| 紙面の設定 | `/article/edition-setting` | 紙面で[重視する分野](edition.md#重視する分野)を指定する。日付を指定して、[紙面を組み直す](edition.md#紙面を組み直す) |
+| 記事のタグ | `/article/field` | 記事に付ける[タグ](tag.md#タグの管理)を見て、追加し、名前を変え、除外する |
+| 紙面の設定 | `/article/edition-setting` | 紙面で[重視するタグ](edition.md#重視するタグ)を指定する。日付を指定して、[紙面を組み直す](edition.md#紙面を組み直す) |
 
 ## 画面遷移図
 
@@ -227,7 +227,7 @@ flowchart LR
     saved["あとで読む"]
     past["日付ごとの紙面"]
     detail["記事の画面"]
-    field["記事の分野"]
+    field["記事のタグ"]
     setting["紙面の設定"]
     page(["元の記事"])
     source(["情報源"])
@@ -236,11 +236,11 @@ flowchart LR
     header -->|"「紙面一覧」（PC だけ）"| archive
     header -->|"「すべての記事」、「検索」で言葉を入れたとき"| all
     header -->|"「あとで読む」"| saved
-    header -->|"「記事の分野」"| field
+    header -->|"「記事のタグ」"| field
     header -->|"「紙面の設定」"| setting
     setting -->|"組み直した紙面"| past
     setting -->|"候補の記事"| detail
-    setting -->|"「記事の分野」"| field
+    setting -->|"「記事のタグ」"| field
     today -->|"話題がないとき「すべての記事を見る」"| all
     today -->|"記事"| detail
     today -->|"前の紙面の日付"| past
@@ -261,7 +261,7 @@ flowchart LR
 ```
 
 - ナビゲーションは、どの画面にも表示する。スマートフォンでは画面の下に置き、上にはサービス名の帯を置かずに、画面の題名から始める。
-- スマートフォンのナビゲーションは、「紙面」「すべての記事」「あとで読む」「その他」の4つである。「紙面」は「今日」を開き、紙面一覧と日付ごとの紙面でも現在地として示す。検索、情報源、記事の分野、紙面の設定、稼働状況、配色は「その他」に入れる。
+- スマートフォンのナビゲーションは、「紙面」「すべての記事」「あとで読む」「その他」の4つである。「紙面」は「今日」を開き、紙面一覧と日付ごとの紙面でも現在地として示す。検索、情報源、記事のタグ、紙面の設定、稼働状況、配色は「その他」に入れる。
 
 ## ビジネスルール
 
@@ -281,16 +281,16 @@ flowchart LR
 | [`GET /api/v1/article/editions/{issued_on}/candidates`](../../development/api/schema/README.md#get-apiv1articleeditionsissued_oncandidates) | 「紙面の設定」で、その日付の紙面を手動で組むときの候補を読む |
 | [`GET /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#get-apiv1articleedition_recompositions) | 「紙面の設定」で、組み直しの状況と、今日の残りの回数を読む |
 | [`POST /api/v1/article/edition_recompositions`](../../development/api/schema/README.md#post-apiv1articleedition_recompositions) | 紙面の組み直しを始める |
-| [`GET /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#get-apiv1articleedition_field_setting) | 「紙面の設定」で、重視する分野の指定を読む |
-| [`PUT /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#put-apiv1articleedition_field_setting) | 重視する分野の名前を画面で指定する。空なら指定をやめる |
+| [`GET /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#get-apiv1articleedition_field_setting) | 「紙面の設定」で、重視するタグの指定を読む |
+| [`PUT /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#put-apiv1articleedition_field_setting) | 重視するタグの名前を画面で指定する。空なら指定をやめる |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{id}`](../../development/api/schema/README.md#get-apiv1articlearticlesid) | 記事の画面で、記事1件を本文つきで読む |
-| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」の絞り込みに使う分野を読む |
-| [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「記事の分野」、「紙面の設定」、「タブの編集」で、除外した分野も含めて、すべての分野を読む |
-| [`POST /api/v1/article/managed_fields`](../../development/api/schema/README.md#post-apiv1articlemanaged_fields) | 分野を足す |
-| [`PATCH /api/v1/article/managed_fields/{id}`](../../development/api/schema/README.md#patch-apiv1articlemanaged_fieldsid) | 分野の名前を変え、除外し、戻す |
-| [`GET /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#get-apiv1articlefield_tab_setting) | 「すべての記事」で、タブに出す分野を、出す順に読む |
-| [`PUT /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#put-apiv1articlefield_tab_setting) | タブに出す分野と順番を、まとめて変える。空なら指定をやめる |
+| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」の絞り込みに使うタグを読む |
+| [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「記事のタグ」、「紙面の設定」、「タブの編集」で、除外したタグも含めて、すべてのタグを読む |
+| [`POST /api/v1/article/managed_fields`](../../development/api/schema/README.md#post-apiv1articlemanaged_fields) | タグを足す |
+| [`PATCH /api/v1/article/managed_fields/{id}`](../../development/api/schema/README.md#patch-apiv1articlemanaged_fieldsid) | タグの名前を変え、除外し、戻す |
+| [`GET /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#get-apiv1articlefield_tab_setting) | 「すべての記事」で、タブに出すタグを、出す順に読む |
+| [`PUT /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#put-apiv1articlefield_tab_setting) | タブに出すタグと順番を、まとめて変える。空なら指定をやめる |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_iddetailed_digest) | 記事の画面で、詳しい要点と、その状況を読む |
 | [`POST /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#post-apiv1articlearticlesarticle_iddetailed_digest) | 詳しい要点を頼む |
@@ -308,10 +308,10 @@ flowchart LR
 | [`articles`](../../development/database/schema/public.articles.md) | 記事と、いま既読かどうか、「あとで読む」に取っておいた日時を持つ。情報源の取得が作り、既読と「あとで読む」の操作が書き換える |
 | [`article_contents`](../../development/database/schema/public.article_contents.md) | 取得した応答にあった本文と、記事のページの本文を別の列に持つ。情報源の取得と記事のページの取得が書く。画面に出す本文は、LLM に渡す本文とは別の列に持つ |
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
-| [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、分野を付け終えた日時、LLM に渡した回数を持つ |
+| [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、タグを付け終えた日時、LLM に渡した回数を持つ |
 | [`article_reading_aids`](../../development/database/schema/public.article_reading_aids.md) | 記事の日本語訳と詳しい要点を、頼まれた日時、始まりと終わりの日時、失敗の理由とともに持つ |
-| [`fields`](../../development/database/schema/public.fields.md) | 分野の一覧と、タブに出す順番を持つ。要点の保存、新しい分野を探す処理、「記事の分野」と「タブの編集」での操作が書く |
-| [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けた分野と、その順番を持つ |
+| [`fields`](../../development/database/schema/public.fields.md) | タグの一覧と、タブに出す順番を持つ。要点の保存、新しいタグを探す処理、「記事のタグ」と「タブの編集」での操作が書く |
+| [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けたタグと、その順番を持つ |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_images`](../../development/database/schema/public.article_images.md) | 本文の画像のうち元のページに大きさがないものと、[調べた大きさ](reader.md#本文の画像の大きさ)を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
@@ -320,7 +320,7 @@ flowchart LR
 | [`edition_topics`](../../development/database/schema/public.edition_topics.md) | 紙面の話題と、LLM が書いた見出し、要約、理由を持つ |
 | [`edition_articles`](../../development/database/schema/public.edition_articles.md) | 紙面の候補にした記事と、どの話題に載せたかを持つ |
 | [`edition_recompositions`](../../development/database/schema/public.edition_recompositions.md) | 紙面の手動の組み直しごとの、日付、始まりと終わりの日時、失敗の理由を持つ |
-| [`edition_field_settings`](../../development/database/schema/public.edition_field_settings.md) | 重視する分野の名前の、画面での指定を1行だけ持つ |
+| [`edition_field_settings`](../../development/database/schema/public.edition_field_settings.md) | 重視するタグの名前の、画面での指定を1行だけ持つ |
 | [`llm_calls`](../../development/database/schema/public.llm_calls.md) | LLM の呼び出しごとの、用途、モデル、プロンプトの版、トークン数、見積もりの金額を持つ |
 | [`reactions`](../../development/database/schema/public.reactions.md) | 反応を1回ごとに残す |
 | [`entries`](../../development/database/schema/public.entries.md) | どの情報源に載った記事かを持つ。情報源の取得が書き、絞り込み、情報源の名前の表示、紙面の候補の選び方が読む |

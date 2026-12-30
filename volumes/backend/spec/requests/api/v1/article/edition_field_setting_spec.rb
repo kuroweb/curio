@@ -45,7 +45,7 @@ RSpec.describe "/api/v1/article/edition_field_setting", type: :request do
     expect(response.parsed_body).to eq("names" => [])
   end
 
-  it "PUT は、記事の分野が一覧になくても保存し、記事の分野を足さないこと" do
+  it "PUT は、記事のタグが一覧になくても保存し、記事のタグを足さないこと" do
     expect { update_names(["料理"]) }.not_to change(Field, :count)
 
     assert_schema_conform(200)
@@ -86,7 +86,7 @@ RSpec.describe "/api/v1/article/edition_field_setting", type: :request do
   end
 
   it "PUT は、前から10個を超えていても、外すことはでき、足すことはできないこと" do
-    names = Array.new(12) { |index| "分野#{index}" }
+    names = Array.new(12) { |index| "タグ#{index}" }
     save_names(names)
 
     update_names(names.drop(1))

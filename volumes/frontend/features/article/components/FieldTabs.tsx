@@ -148,7 +148,7 @@ export function FieldTabs({
         className={`${classes.bar} ${outsideTabs ? classes.none : colorClass(value)}`}
       >
         <div ref={listRef} className={classes.scroller}>
-          <Tabs.List aria-label='分野のタブ' className={classes.list}>
+          <Tabs.List aria-label='タグのタブ' className={classes.list}>
             {/* 選ばれたタブがないと、Mantine はどのタブにもキーボードで移れなくする。 */}
             <Tabs.Tab
               value={ALL}

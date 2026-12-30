@@ -50,7 +50,7 @@ async function findResult(message: string) {
 }
 
 async function add(name: string) {
-  await userEvent.type(screen.getByRole('textbox', { name: '追加する分野の名前' }), name)
+  await userEvent.type(screen.getByRole('textbox', { name: '追加するタグの名前' }), name)
   await userEvent.click(screen.getByRole('button', { name: '追加する' }))
 }
 
@@ -65,7 +65,7 @@ async function rename(from: string, to: string) {
 }
 
 describe('FieldManager', () => {
-  it('記事の数を示し、除外した分野を分け、絞り込みに出ない分野を見分けられること', async () => {
+  it('記事の数を示し、除外したタグを分け、絞り込みに出ないタグを見分けられること', async () => {
     stubApi([
       field(1, '料理', { article_count: 12 }),
       field(2, '天文', { active: false, article_count: 3 }),
@@ -73,21 +73,21 @@ describe('FieldManager', () => {
     ])
     render(<FieldManager />)
 
-    const items = (await findRows('分野')).getAllByRole('listitem')
+    const items = (await findRows('タグ')).getAllByRole('listitem')
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent('料理12件')
     expect(items[1]).toHaveTextContent('天文最近の記事にないので、絞り込みに出ません3件')
-    const excluded = (await findRows('除外した分野')).getByRole('listitem')
+    const excluded = (await findRows('除外したタグ')).getByRole('listitem')
     expect(excluded).toHaveTextContent('園芸4件')
     expect(excluded).not.toHaveTextContent('絞り込み')
   })
 
-  it('分野がなければ、0件であることを示すこと', async () => {
+  it('タグがなければ、0件であることを示すこと', async () => {
     stubApi([])
     render(<FieldManager />)
 
-    expect(await screen.findByText('分野はまだありません')).toBeInTheDocument()
-    expect(screen.getByText('除外した分野はありません')).toBeInTheDocument()
+    expect(await screen.findByText('タグはまだありません')).toBeInTheDocument()
+    expect(screen.getByText('除外したタグはありません')).toBeInTheDocument()
   })
 
   it('追加し、結果を示してフォーカスを移し、入力を空にすること', async () => {
@@ -97,7 +97,7 @@ describe('FieldManager', () => {
     await add('料理')
 
     expect(await findResult('「料理」を追加しました')).toHaveFocus()
-    expect((await findRows('分野')).getByText('料理')).toBeInTheDocument()
+    expect((await findRows('タグ')).getByText('料理')).toBeInTheDocument()
     expect(screen.getByRole('textbox')).toHaveValue('')
     expect(requests()).toEqual([['POST', PATH, '{"name":"料理"}']])
   })
@@ -108,7 +108,7 @@ describe('FieldManager', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '追加する' }))
 
-    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('分野の名前を入力してください')
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('タグの名前を入力してください')
     expect(screen.getByRole('textbox')).toHaveFocus()
     expect(requests()).toEqual([])
   })
@@ -133,7 +133,7 @@ describe('FieldManager', () => {
 
     expect(await findResult('「料理」を「食」に変更しました')).toHaveFocus()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect((await findRows('分野')).getByText('食')).toBeInTheDocument()
+    expect((await findRows('タグ')).getByText('食')).toBeInTheDocument()
     expect(requests()).toEqual([['PATCH', `${PATH}/1`, '{"name":"食"}']])
   })
 
@@ -148,7 +148,7 @@ describe('FieldManager', () => {
     expect(input).toHaveFocus()
   })
 
-  it('名前の変更をやめたら、入力と誤りを、次に開いた分野に残さないこと', async () => {
+  it('名前の変更をやめたら、入力と誤りを、次に開いたタグに残さないこと', async () => {
     stubApi([field(1, '料理'), field(2, '園芸')], { PATCH: 'すでに登録されています' })
     render(<FieldManager />)
     await rename('料理', '食')
@@ -174,17 +174,17 @@ describe('FieldManager', () => {
     expect(screen.queryByText('すでに登録されています')).not.toBeInTheDocument()
   })
 
-  it('除外すると「除外した分野」に移り、戻すと元に戻ること', async () => {
+  it('除外すると「除外したタグ」に移り、戻すと元に戻ること', async () => {
     const requests = stubApi([field(1, '料理')])
     render(<FieldManager />)
 
     await userEvent.click(await screen.findByRole('button', { name: '料理を除外する' }))
     expect(await findResult('「料理」を除外しました')).toHaveFocus()
-    expect((await findRows('除外した分野')).getByText('料理')).toBeInTheDocument()
+    expect((await findRows('除外したタグ')).getByText('料理')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '料理を戻す' }))
     expect(await screen.findByText('「料理」を戻しました')).toBeInTheDocument()
-    expect((await findRows('分野')).getByText('料理')).toBeInTheDocument()
+    expect((await findRows('タグ')).getByText('料理')).toBeInTheDocument()
     expect(requests().map(([, , body]) => body)).toEqual([
       '{"excluded":true}',
       '{"excluded":false}',
@@ -198,14 +198,14 @@ describe('FieldManager', () => {
     await userEvent.click(await screen.findByRole('button', { name: '料理を除外する' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('除外できませんでした: 失敗')
-    expect((await findRows('分野')).getByText('料理')).toBeInTheDocument()
+    expect((await findRows('タグ')).getByText('料理')).toBeInTheDocument()
   })
 
   it('読み込めなければ、0件と区別して示すこと', async () => {
     stubApi([], { GET: '失敗' })
     render(<FieldManager />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('分野を読み込めません: 失敗')
-    expect(screen.queryByText('分野はまだありません')).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('タグを読み込めません: 失敗')
+    expect(screen.queryByText('タグはまだありません')).not.toBeInTheDocument()
   })
 })

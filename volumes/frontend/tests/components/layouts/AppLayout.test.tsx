@@ -186,7 +186,7 @@ describe('AppLayout', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('スマートフォンでは、情報源、記事の分野、紙面の設定、稼働状況を「その他」から開けること', async () => {
+  it('スマートフォンでは、情報源、記事のタグ、紙面の設定、稼働状況を「その他」から開けること', async () => {
     usePathname.mockReturnValue('/status')
     render(<AppLayout>本文</AppLayout>)
     // jsdom の画面の幅は1024pxなので、スマートフォンのナビゲーションは隠れている。
@@ -199,7 +199,7 @@ describe('AppLayout', () => {
       'href',
       '/source',
     )
-    expect(screen.getByRole('menuitem', { name: '記事の分野', hidden: true })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: '記事のタグ', hidden: true })).toHaveAttribute(
       'href',
       '/article/field',
     )

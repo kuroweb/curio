@@ -1,6 +1,6 @@
 class Article
   module Aggregation
-    # 除外した分野と、絞り込みに出ない分野も含めた、すべての分野。
+    # 除外したタグと、絞り込みに出ないタグも含めた、すべてのタグ。
     class ManagedFields
       def self.call
         new.call
