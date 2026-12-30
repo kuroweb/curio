@@ -1,0 +1,70 @@
+.list,
+.tab {
+  --field-color: light-dark(
+    color-mix(in srgb, var(--tile-light) 85%, var(--mantine-color-black)),
+    var(--tile-dark)
+  );
+}
+
+/* 列の後ろを記事が通るので、左右に余白を持たせて、画面の端まで地の色で覆う。 */
+.list {
+  position: sticky;
+  top: 0;
+  z-index: var(--mantine-z-index-app);
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 0 calc(-1 * var(--mantine-spacing-md)) var(--mantine-spacing-md);
+  padding: 4px var(--mantine-spacing-md) 0;
+  border-bottom: 3px solid var(--field-color);
+  background: var(--mantine-color-body);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::before {
+    content: none;
+  }
+}
+
+.tab {
+  flex: none;
+  min-height: 36px;
+  border: 0;
+  background: light-dark(
+    color-mix(in srgb, var(--tile-light) 16%, var(--mantine-color-body)),
+    color-mix(in srgb, var(--tile-dark) 24%, var(--mantine-color-body))
+  );
+  color: light-dark(
+    color-mix(in srgb, var(--tile-light) 60%, var(--mantine-color-black)),
+    color-mix(in srgb, var(--tile-dark) 60%, var(--mantine-color-white))
+  );
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  &:not([data-active]) {
+    @mixin hover {
+      background: light-dark(
+        color-mix(in srgb, var(--tile-light) 26%, var(--mantine-color-body)),
+        color-mix(in srgb, var(--tile-dark) 34%, var(--mantine-color-body))
+      );
+    }
+  }
+
+  /* 列からはみ出した輪郭は、切れて見えない。 */
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &[data-active] {
+    background: var(--field-color);
+    color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+    font-weight: 600;
+  }
+}
+
+.all {
+  --tile-light: var(--mantine-color-gray-7);
+  --tile-dark: var(--mantine-color-gray-3);
+}

@@ -14,6 +14,7 @@ import classes from './ArticleBrowser.module.css'
 import { ArticleLayoutControl } from './ArticleLayoutControl'
 import { ArticleResults } from './ArticleResults'
 import { ArticleSearch } from './ArticleSearch'
+import { FieldTabs } from './FieldTabs'
 import { ItemSelect } from './ItemSelect'
 import { ReadingKeys } from './ReadingKeys'
 
@@ -71,16 +72,22 @@ export function ArticleBrowser() {
           />
         </div>
       </Stack>
-      <ArticleResults
-        key={`${filter.source}-${filter.kind}-${filter.field}-${filter.unread}-${filter.query}`}
-        query={filter.query}
-        sourceId={filter.source}
-        kind={filter.kind}
-        fieldId={filter.field}
-        unread={filter.unread}
-        layout={layout}
-        onClear={() => void setFilter(null)}
-      />
+      <FieldTabs
+        fields={fields}
+        value={filter.field}
+        onChange={(field) => void setFilter({ field }, { history: 'replace' })}
+      >
+        <ArticleResults
+          key={`${filter.source}-${filter.kind}-${filter.field}-${filter.unread}-${filter.query}`}
+          query={filter.query}
+          sourceId={filter.source}
+          kind={filter.kind}
+          fieldId={filter.field}
+          unread={filter.unread}
+          layout={layout}
+          onClear={() => void setFilter(null)}
+        />
+      </FieldTabs>
     </>
   )
 }
