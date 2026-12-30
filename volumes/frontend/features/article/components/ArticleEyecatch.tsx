@@ -2,18 +2,11 @@ import { useState } from 'react'
 
 import { Text } from '@mantine/core'
 
+import { tileColorClass } from '../lib/tileColor'
+
 import classes from './ArticleEyecatch.module.css'
 
 import type { Article } from '../api/types'
-
-const TILE_CLASSES = [
-  classes.tile1,
-  classes.tile2,
-  classes.tile3,
-  classes.tile4,
-  classes.tile5,
-  classes.tile6,
-]
 
 interface Props {
   article: Article
@@ -47,7 +40,7 @@ export function ArticleEyecatch({ article, faded = false, imageOnly = false }: P
     <div
       aria-hidden='true'
       data-faded={faded || undefined}
-      className={`${classes.eyecatch} ${classes.tile} ${TILE_CLASSES[source.id % TILE_CLASSES.length]}`}
+      className={`${classes.eyecatch} ${classes.tile} ${tileColorClass(source.id)}`}
     >
       <Text span inherit lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
         {source.name}

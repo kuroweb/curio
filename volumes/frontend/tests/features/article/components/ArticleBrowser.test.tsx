@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
 import { rememberChange } from '@/features/article/lib/change'
@@ -25,6 +25,8 @@ const FIELDS = [
 const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
 const TILE = { selector: '[aria-hidden=true] *' }
 
+let fieldTabs: typeof FIELDS = []
+
 function stubApi(...pages: (object | Response)[]) {
   const articleUrls: string[] = []
   vi.stubGlobal(
@@ -33,6 +35,7 @@ function stubApi(...pages: (object | Response)[]) {
       const url = String(input)
       if (url === '/api/v1/source/sources') return Response.json({ sources: SOURCES })
       if (url === '/api/v1/article/fields') return Response.json({ fields: FIELDS })
+      if (url === '/api/v1/article/field_tab_setting') return Response.json({ fields: fieldTabs })
       articleUrls.push(url)
       const page = pages.shift() ?? { articles: [], next_cursor: null }
       return page instanceof Response ? page : Response.json(page)
@@ -65,7 +68,14 @@ function swipe(
 }
 
 describe('ArticleBrowser', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    fieldTabs = []
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
 
   it('URL の絞り込みで記事を読み込むこと', async () => {
     const urls = stubApi({ articles: [article(1)], next_cursor: null })
@@ -116,14 +126,149 @@ describe('ArticleBrowser', () => {
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?field=6')
   })
 
-  it('左右のスワイプで、選択肢の順に隣の分野へ移り、履歴を増やさず、先頭へ戻すこと。両端では移らないこと', async () => {
+  it('タブに出す分野を選んでいなければ、「すべて」に続けて、プルダウンと同じ分野を同じ順で並べること', async () => {
+    stubApi()
+    renderBrowser('?field=6')
+
+    expect(await screen.findByRole('tab', { name: '園芸', selected: true })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'すべて',
+      '料理',
+      '園芸',
+    ])
+  })
+
+  it('タブに出す分野を選んでいれば、プルダウンにない分野も含めて、選んだ順に並べること', async () => {
+    fieldTabs = [
+      { id: 9, name: '天文' },
+      { id: 5, name: '料理' },
+    ]
+    const urls = stubApi()
+    renderBrowser()
+
+    const tab = await screen.findByRole('tab', { name: '天文' })
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'すべて',
+      '天文',
+      '料理',
+    ])
+    const select = within(screen.getByLabelText('分野'))
+    expect(await select.findByRole('option', { name: '園芸' })).toBeInTheDocument()
+    expect(select.queryByRole('option', { name: '天文' })).not.toBeInTheDocument()
+
+    await userEvent.click(tab)
+    await waitFor(() =>
+      expect(urls.at(-1)).toBe('/api/v1/article/articles?field_id=9&unread=false'),
+    )
+  })
+
+  it('タブにない分野をプルダウンで選ぶと、どのタブも選ばず、タブへキーボードで移れること', async () => {
+    fieldTabs = [{ id: 5, name: '料理' }]
+    stubApi()
+    renderBrowser()
+    await screen.findByRole('tab', { name: '料理' })
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('分野'),
+      await screen.findByRole('option', { name: '園芸' }),
+    )
+
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(screen.queryByRole('tab', { selected: true })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'すべて' })).toHaveAttribute('tabindex', '0')
+    expect(await screen.findByText('条件に合う記事はありません')).toBeVisible()
+  })
+
+  it('分野のタブで、ほかの絞り込みを残して切り替え、履歴を増やさないこと', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    const urls = stubApi()
+    renderBrowser('?unread=true', onUrlUpdate)
+
+    await userEvent.click(await screen.findByRole('tab', { name: '園芸' }))
+
+    await waitFor(() => expect(urls.at(-1)).toBe('/api/v1/article/articles?field_id=6&unread=true'))
+    expect(screen.getByLabelText('分野')).toHaveDisplayValue('園芸')
+    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?unread=true&field=6')
+    expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('replace')
+
+    await userEvent.click(screen.getByRole('tab', { name: 'すべて' }))
+    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?unread=true')
+  })
+
+  it('分野のプルダウンでは、タブも切り替え、履歴を増やすこと', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    stubApi()
+    renderBrowser('', onUrlUpdate)
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('分野'),
+      await screen.findByRole('option', { name: '園芸' }),
+    )
+
+    expect(screen.getByRole('tab', { name: '園芸', selected: true })).toBeInTheDocument()
+    expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('push')
+  })
+
+  it('読み進めてから分野のタブを押すと、一覧の先頭へ戻すこと', async () => {
+    stubApi()
+    renderBrowser()
+    const tab = await screen.findByRole('tab', { name: '園芸' })
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    vi.spyOn(screen.getByRole('tabpanel'), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500),
+    )
+
+    await userEvent.click(tab)
+
+    expect(scrollTo).toHaveBeenCalledWith(0, -500)
+  })
+
+  // jsdom の画面の幅は1024pxなので、狭い画面だけに出すボタンは、role では探せない。
+  it('検索と絞り込みを、ボタンで開き、閉じられること', async () => {
+    stubApi()
+    renderBrowser('?field=6')
+    const button = screen.getByLabelText('検索と絞り込み')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('開いた欄が見えないところまで読み進めてボタンを押すと、閉じずに先頭へ戻すこと', async () => {
+    stubApi()
+    renderBrowser()
+    const button = screen.getByLabelText('検索と絞り込み')
+    await userEvent.click(button)
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    vi.spyOn(screen.getByLabelText('記事の絞り込み'), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500),
+    )
+
+    await userEvent.click(button)
+
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('絞り込んでいる条件の数を、分野を除いてボタンに出すこと', () => {
+    stubApi()
+    renderBrowser('?query=Rails&unread=true&source=1&kind=guide&field=6')
+
+    expect(screen.getByLabelText('検索と絞り込み（絞り込み中 4）')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
+  })
+
+  it('左右のスワイプで、タブの順に隣の分野へ移り、履歴を増やさず、先頭へ戻すこと。両端では移らないこと', async () => {
     const urls = stubApi(
       ...[1, 2, 3, 4].map((id) => ({ articles: [article(id)], next_cursor: null })),
     )
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
     renderBrowser('', onUrlUpdate)
     const link = await screen.findByRole('link', { name: /記事1/ })
-    await screen.findByRole('option', { name: '園芸' })
+    await screen.findByRole('tab', { name: '園芸' })
 
     swipe(link, [100, 0])
     swipe(link, [-100, 0])
@@ -137,33 +282,77 @@ describe('ArticleBrowser', () => {
 
     swipe(second, [-100, 0])
     const third = await screen.findByRole('link', { name: /記事3/ })
-    expect(screen.getByRole('combobox', { name: '分野' })).toHaveDisplayValue('園芸')
+    expect(screen.getByRole('tab', { name: '園芸', selected: true })).toBeInTheDocument()
 
     swipe(third, [-100, 0])
     swipe(third, [100, 0])
     await screen.findByRole('link', { name: /記事4/ })
-    expect(screen.getByRole('combobox', { name: '分野' })).toHaveDisplayValue('料理')
+    expect(screen.getByRole('tab', { name: '料理', selected: true })).toBeInTheDocument()
     expect(urls).toHaveLength(4)
   })
 
-  it.each<[string, [number, number], Parameters<typeof swipe>[2]]>([
-    ['縦のスクロールが始まった', [-100, 0], { canceled: true }],
-    ['縦の動きのほうが大きい', [-100, 120], {}],
-    ['横の動きが短い', [-40, 0], {}],
-    ['横に動かしてから戻した', [-40, 0], { farthestX: -100 }],
-    ['マウスで動かした', [-100, 0], { pointerType: 'mouse' }],
-  ])('%sときは、分野を切り替えないこと', async (_, move, options) => {
-    stubApi({ articles: [article(1)], next_cursor: null })
-    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
-    renderBrowser('?field=5', onUrlUpdate)
-    const link = await screen.findByRole('link', { name: /記事1/ })
-    await screen.findByRole('option', { name: '園芸' })
+  it('タブに出す分野を選んでいれば、スワイプでも、選んだ順に移ること', async () => {
+    fieldTabs = [
+      { id: 9, name: '天文' },
+      { id: 5, name: '料理' },
+    ]
+    stubApi(...[1, 2, 3].map((id) => ({ articles: [article(id)], next_cursor: null })))
+    renderBrowser()
+    await screen.findByRole('tab', { name: '天文' })
 
-    swipe(link, move, options)
-    await userEvent.click(screen.getByRole('checkbox', { name: '未読だけ' }))
+    swipe(await screen.findByRole('link', { name: /記事1/ }), [-100, 0])
+    const second = await screen.findByRole('link', { name: /記事2/ })
+    expect(screen.getByRole('tab', { name: '天文', selected: true })).toBeInTheDocument()
 
-    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
-    expect(onUrlUpdate.mock.lastCall?.[0].searchParams.get('field')).toBe('5')
+    swipe(second, [-100, 0])
+    await screen.findByRole('link', { name: /記事3/ })
+    expect(screen.getByRole('tab', { name: '料理', selected: true })).toBeInTheDocument()
+  })
+
+  describe('スワイプで切り替えない操作', () => {
+    async function expectNoSwitch(field: number, act: (link: Element) => void) {
+      stubApi({ articles: [article(1)], next_cursor: null })
+      const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+      renderBrowser(`?field=${field}`, onUrlUpdate)
+      const link = await screen.findByRole('link', { name: /記事1/ })
+      await screen.findByRole('tab', { name: '料理' })
+
+      act(link)
+      await userEvent.click(screen.getByRole('checkbox', { name: '未読だけ' }))
+
+      await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
+      expect(onUrlUpdate.mock.lastCall?.[0].searchParams.get('field')).toBe(String(field))
+    }
+
+    it.each<[string, [number, number], Parameters<typeof swipe>[2]]>([
+      ['縦のスクロールが始まった', [-100, 0], { canceled: true }],
+      ['縦の動きのほうが大きい', [-100, 120], {}],
+      ['横の動きが短い', [-40, 0], {}],
+      ['横に動かしてから戻した', [-40, 0], { farthestX: -100 }],
+      ['マウスで動かした', [-100, 0], { pointerType: 'mouse' }],
+    ])('%sときは、分野を切り替えないこと', async (_, move, options) => {
+      await expectNoSwitch(5, (link) => swipe(link, move, options))
+    })
+
+    it('画面を拡大しているときは、分野を切り替えないこと', async () => {
+      await expectNoSwitch(5, (link) => {
+        vi.stubGlobal('visualViewport', { scale: 2 })
+        swipe(link, [-100, 0])
+        vi.stubGlobal('visualViewport', undefined)
+      })
+    })
+
+    it('絞り込みの欄の上では、分野を切り替えないこと', async () => {
+      await expectNoSwitch(5, () => swipe(screen.getByLabelText('種類'), [-100, 0]))
+    })
+
+    it('タブにない分野を選んでいるときは、左右のどちらでも切り替えないこと', async () => {
+      fieldTabs = [{ id: 5, name: '料理' }]
+      await expectNoSwitch(6, (link) => {
+        swipe(link, [-100, 0])
+        swipe(link, [100, 0])
+      })
+    })
   })
 
   it('種類と分野を表示し、見出しだけのときも出すこと', async () => {

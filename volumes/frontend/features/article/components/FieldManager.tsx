@@ -12,9 +12,11 @@ import { PendingButton } from '@/components/ui/PendingButton'
 import { errorMessage } from '@/lib/format'
 import { usePolledData } from '@/lib/usePolledData'
 
+import { fetchFieldTabs } from '../api/fieldTabSetting'
 import { createField, fetchManagedFields, updateField } from '../api/managedFields'
 
 import classes from './FieldManager.module.css'
+import { FieldTabSettingForm } from './FieldTabSettingForm'
 import { RenameFieldDialog } from './RenameFieldDialog'
 
 import type { ManagedField } from '../api/types'
@@ -23,6 +25,7 @@ const REFRESH_INTERVAL_MS = 60_000
 
 export function FieldManager() {
   const { data, error: loadError, refresh } = usePolledData(fetchManagedFields, REFRESH_INTERVAL_MS)
+  const tabs = usePolledData(fetchFieldTabs, REFRESH_INTERVAL_MS)
   const form = useForm({
     initialValues: { name: '' },
     validate: {
@@ -48,7 +51,7 @@ export function FieldManager() {
   }
 
   const finish = async (message: string) => {
-    await refresh()
+    await Promise.all([refresh(), tabs.refresh()])
     setResult(message)
   }
 
@@ -193,6 +196,26 @@ export function FieldManager() {
               </PendingButton>
             )}
           />
+          <Title order={2} mt='lg' id='field-tab-setting'>
+            タブに出す分野
+          </Title>
+          <Text size='sm' c='dimmed'>
+            「すべての記事」のタブに、選んだ順に出します。順番を変えるときは、外して選び直します。1つも選ばなければ、絞り込みに出る分野をすべて出します。
+          </Text>
+          {tabs.error !== null && (
+            <ErrorAlert
+              message={`タブに出す分野を読み込めません: ${tabs.error}`}
+              onRetry={tabs.refresh}
+            />
+          )}
+          {tabs.data === null && tabs.error === null && <ListSkeleton />}
+          {tabs.data !== null && (
+            <FieldTabSettingForm
+              fields={data.filter(({ excluded }) => !excluded)}
+              savedTabs={tabs.data}
+              onSave={(saved) => tabs.update(() => saved)}
+            />
+          )}
         </>
       )}
       {renaming !== null && (

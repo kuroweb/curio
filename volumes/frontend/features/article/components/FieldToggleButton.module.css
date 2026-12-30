@@ -1,0 +1,7 @@
+.button {
+  max-width: 100%;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}

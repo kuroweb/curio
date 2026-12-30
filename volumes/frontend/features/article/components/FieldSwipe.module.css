@@ -1,6 +1,6 @@
 .area {
   /* 記事が少ない分野でも、画面の下のほうで受け取る。 */
-  min-height: 50dvh;
+  min-height: 60dvh;
   /* 縦のスクロールと拡大はブラウザに任せ、横の動きだけを受け取る。 */
   touch-action: pan-y pinch-zoom;
 }

@@ -16,8 +16,9 @@ export function useArticleSearch() {
 
   const open = useCallback(() => {
     const field = document.querySelector<HTMLElement>('[data-reading-search]')
-    if (field === null) setOpened(true)
-    else field.focus()
+    field?.focus()
+    // 畳んで隠れている欄には、フォーカスが移らない。
+    if (field === null || document.activeElement !== field) setOpened(true)
   }, [])
   const close = () => setOpened(false)
 

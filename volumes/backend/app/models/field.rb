@@ -10,6 +10,8 @@ class Field < ApplicationRecord
     where(excluded: false).merge(labeled.or(where(created_at: ACTIVE_PERIOD.ago..)))
   }
 
+  scope :in_tabs, -> { where.not(tab_position: nil).order(:tab_position) }
+
   validates :name, :normalized_name, presence: true
 
   def self.normalize(name)

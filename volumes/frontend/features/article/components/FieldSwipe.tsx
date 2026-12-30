@@ -22,6 +22,8 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
         return
       }
       if (!last || canceled) return
+      // 拡大している間は、表示する位置を動かすつもりの操作とみなす。
+      if (window.visualViewport && window.visualViewport.scale > 1) return
       if (Math.abs(x) < SWIPE_DISTANCE_PX || Math.abs(x) <= Math.abs(y)) return
 
       const index = fieldIds.indexOf(value)

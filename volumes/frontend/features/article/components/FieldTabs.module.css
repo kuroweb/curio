@@ -1,0 +1,96 @@
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+.bar,
+.tab {
+  --field-color: light-dark(
+    color-mix(in srgb, var(--tile-light) 85%, var(--mantine-color-black)),
+    var(--tile-dark)
+  );
+}
+
+/* 列の後ろを記事が通るので、左右に余白を持たせて、画面の端まで地の色で覆う。 */
+.bar {
+  position: sticky;
+  top: 0;
+  /* 狭い画面では、絞り込みの欄より上に出す。HTML は、キーボードで使う広い画面の順にする。 */
+  order: -1;
+  z-index: var(--mantine-z-index-app);
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  /* 狭い画面では、本文の上の余白を打ち消して、画面の一番上に付ける。 */
+  margin: calc(-1 * var(--mantine-spacing-md)) calc(-1 * var(--mantine-spacing-md)) 0;
+  padding: 4px var(--mantine-spacing-md) 0;
+  border-bottom: 3px solid var(--field-color);
+  background: var(--mantine-color-body);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    order: 0;
+    margin-top: 0;
+  }
+}
+
+.list {
+  flex: 1;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::before {
+    content: none;
+  }
+}
+
+.tab {
+  flex: none;
+  min-height: 36px;
+  border: 0;
+  background: light-dark(
+    color-mix(in srgb, var(--tile-light) 16%, var(--mantine-color-body)),
+    color-mix(in srgb, var(--tile-dark) 24%, var(--mantine-color-body))
+  );
+  color: light-dark(
+    color-mix(in srgb, var(--tile-light) 60%, var(--mantine-color-black)),
+    color-mix(in srgb, var(--tile-dark) 60%, var(--mantine-color-white))
+  );
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  &:not([data-active]) {
+    @mixin hover {
+      background: light-dark(
+        color-mix(in srgb, var(--tile-light) 26%, var(--mantine-color-body)),
+        color-mix(in srgb, var(--tile-dark) 34%, var(--mantine-color-body))
+      );
+    }
+  }
+
+  /* 列からはみ出した輪郭は、切れて見えない。 */
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &[data-active] {
+    background: var(--field-color);
+    color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+    font-weight: 600;
+  }
+}
+
+.all {
+  --tile-light: var(--mantine-color-gray-7);
+  --tile-dark: var(--mantine-color-gray-3);
+}
+
+/* 選ばれたタブがないときの、列の下の線。 */
+.none {
+  --tile-light: var(--mantine-color-gray-4);
+  --tile-dark: var(--mantine-color-dark-4);
+}

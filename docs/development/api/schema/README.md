@@ -234,6 +234,31 @@
 | 200 | 候補の記事 | **application/json**: [Article.EditionCandidateList](#articleeditioncandidatelist-schema)<br> |
 | 400 | 組めない日付 | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
+### [GET] /api/v1/article/field_tab_setting
+タブに出す分野を返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | タブに出す分野 | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
+
+### [PUT] /api/v1/article/field_tab_setting
+タブに出す分野と順番を、まとめて変える。渡さなかった分野はタブから外す
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.UpdateFieldTabSettingRequest](#articleupdatefieldtabsettingrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 変えたあとのタブに出す分野 | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
+| 400 | field_ids がないか、同じ ID が2つあるか、除外した分野か、ない分野が入っている | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
 ### [GET] /api/v1/article/fields
 記事の絞り込みに使う分野をすべて返す
 
@@ -270,7 +295,7 @@
 | 409 | 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/article/managed_fields/{id}
-分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない
+分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない
 
 #### Parameters
 
@@ -900,6 +925,14 @@ front は一面、main は主な話題、brief はその他の話題
 | ---- | ---- | ----------- | -------- |
 | fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順 | Yes |
 
+#### Article.FieldTabSetting Schema
+
+「すべての記事」のタブに出す分野。先頭の「すべて」のタブは含まない
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| fields | [ [Article.Field](#articlefield-schema) ] | タブに出す順。最近の記事に付いていない分野も入る。空は指定していない | Yes |
+
 #### Article.FoundArticle Schema
 
 条件に合う記事
@@ -975,6 +1008,14 @@ front は一面、main は主な話題、brief はその他の話題
 | ---- | ---- | ----------- | -------- |
 | name | string | 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで | No |
 | excluded | boolean | true なら除外し、false なら戻す | No |
+
+#### Article.UpdateFieldTabSettingRequest Schema
+
+タブに出す分野の変更
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| field_ids | [ long ] | タブに出す分野の ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる | Yes |
 
 #### Common.Error Schema
 

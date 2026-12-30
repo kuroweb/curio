@@ -34,6 +34,7 @@ class Article
         raise ArgumentError, "除外するかどうかを指定してください" unless [true, false].include?(@attributes[:excluded])
 
         @field.excluded = @attributes[:excluded]
+        @field.tab_position = nil if @field.excluded
       end
     end
   end
