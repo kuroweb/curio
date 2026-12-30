@@ -1,0 +1,98 @@
+/* Modal の fullScreen は、画面の幅で切り替えられない。 */
+.root {
+  --modal-inner-x-offset: 0;
+  --modal-inner-y-offset: 0;
+  --modal-content-flex: 0 0 100%;
+  --modal-content-height: 100dvh;
+  --modal-content-max-height: none;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    --modal-inner-x-offset: initial;
+    --modal-inner-y-offset: initial;
+    --modal-content-flex: initial;
+    --modal-content-height: initial;
+    --modal-content-max-height: initial;
+  }
+}
+
+.content {
+  border-radius: 0;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    border-radius: var(--mantine-radius-default);
+  }
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 並び替えの行き先を、行の高さがどれも同じものとして決める。 */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  height: 52px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+
+  [data-dragging] > &:not([data-dragged]) {
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 150ms ease-out;
+    }
+  }
+
+  &[data-dragged] {
+    position: relative;
+    z-index: 1;
+    background: light-dark(var(--mantine-color-body), var(--mantine-color-dark-5));
+    box-shadow: var(--mantine-shadow-md);
+  }
+}
+
+.blank {
+  flex: none;
+  width: 44px;
+}
+
+.all {
+  --tile-light: var(--mantine-color-gray-7);
+  --tile-dark: var(--mantine-color-gray-3);
+}
+
+.mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: light-dark(var(--tile-light), var(--tile-dark));
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.grip {
+  cursor: grab;
+  /* つまみの上で指を動かしても、画面を送らない。 */
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* 分野が多くても、下まで送らずに保存できるようにする。 */
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--mantine-spacing-md)) calc(-1 * var(--mantine-spacing-md));
+  padding: var(--mantine-spacing-md);
+  background: var(--mantine-color-body);
+}

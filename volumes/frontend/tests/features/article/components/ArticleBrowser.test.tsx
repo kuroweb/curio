@@ -31,11 +31,18 @@ function stubApi(...pages: (object | Response)[]) {
   const articleUrls: string[] = []
   vi.stubGlobal(
     'fetch',
-    vi.fn<typeof fetch>(async (input) => {
+    vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input)
       if (url === '/api/v1/source/sources') return Response.json({ sources: SOURCES })
       if (url === '/api/v1/article/fields') return Response.json({ fields: FIELDS })
-      if (url === '/api/v1/article/field_tab_setting') return Response.json({ fields: fieldTabs })
+      if (url === '/api/v1/article/managed_fields') return Response.json({ fields: FIELDS })
+      if (url === '/api/v1/article/field_tab_setting') {
+        if (init?.method === 'PUT') {
+          const { field_ids: ids } = JSON.parse(String(init.body)) as { field_ids: number[] }
+          fieldTabs = FIELDS.filter(({ id }) => ids.includes(id))
+        }
+        return Response.json({ fields: fieldTabs })
+      }
       articleUrls.push(url)
       const page = pages.shift() ?? { articles: [], next_cursor: null }
       return page instanceof Response ? page : Response.json(page)
@@ -246,6 +253,37 @@ describe('ArticleBrowser', () => {
     await userEvent.click(screen.getByRole('tab', { name: '料理' }))
 
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'smooth' }))
+  })
+
+  it('列の最後の「タブを編集」は、タブに数えず、矢印キーでも移らないこと', async () => {
+    stubApi()
+    renderBrowser()
+    const last = await screen.findByRole('tab', { name: '園芸' })
+    const edit = screen.getByRole('button', { name: 'タブを編集' })
+    expect(last.compareDocumentPosition(edit)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(within(screen.getByRole('tablist')).queryByRole('button')).not.toBeInTheDocument()
+
+    await userEvent.click(last)
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'すべて' })).toHaveFocus()
+  })
+
+  it('タブを編集して保存すると、閉じてすぐに替わり、保存せずに閉じると変わらないこと', async () => {
+    stubApi()
+    renderBrowser()
+    const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'タブを編集' }))
+    await userEvent.click(await screen.findByRole('button', { name: '料理を外す' }))
+    await userEvent.click(screen.getByRole('button', { name: '閉じる' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(tabNames()).toEqual(['すべて', '料理', '園芸'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'タブを編集' }))
+    await userEvent.click(await screen.findByRole('button', { name: '料理を外す' }))
+    await userEvent.click(screen.getByRole('button', { name: '保存する' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(tabNames()).toEqual(['すべて', '園芸'])
   })
 
   // jsdom の画面の幅は1024pxなので、狭い画面だけに出すボタンは、role では探せない。

@@ -3,8 +3,10 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
-import { Tabs } from '@mantine/core'
+import { Tabs, UnstyledButton } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
+
+import { PencilIcon } from '@/components/ui/icons'
 
 import { tileColorClass } from '../lib/tileColor'
 
@@ -19,6 +21,7 @@ interface Props {
   value: number | null
   outsideTabs: boolean
   onChange: (value: number | null) => void
+  onEdit: () => void
   action: ReactNode
   filters: ReactNode
   children: ReactNode
@@ -33,6 +36,7 @@ export function FieldTabs({
   value,
   outsideTabs,
   onChange,
+  onEdit,
   action,
   filters,
   children,
@@ -70,21 +74,28 @@ export function FieldTabs({
         ref={barRef}
         className={`${classes.bar} ${outsideTabs ? classes.none : colorClass(value)}`}
       >
-        <Tabs.List ref={listRef} aria-label='分野のタブ' className={classes.list}>
-          {/* 選ばれたタブがないと、Mantine はどのタブにもキーボードで移れなくする。 */}
-          <Tabs.Tab
-            value={ALL}
-            className={`${classes.tab} ${colorClass(null)}`}
-            tabIndex={outsideTabs ? 0 : undefined}
-          >
-            すべて
-          </Tabs.Tab>
-          {fields?.map(({ id, name }) => (
-            <Tabs.Tab key={id} value={String(id)} className={`${classes.tab} ${colorClass(id)}`}>
-              {name}
+        <div ref={listRef} className={classes.scroller}>
+          <Tabs.List aria-label='分野のタブ' className={classes.list}>
+            {/* 選ばれたタブがないと、Mantine はどのタブにもキーボードで移れなくする。 */}
+            <Tabs.Tab
+              value={ALL}
+              className={`${classes.tab} ${colorClass(null)}`}
+              tabIndex={outsideTabs ? 0 : undefined}
+            >
+              すべて
             </Tabs.Tab>
-          ))}
-        </Tabs.List>
+            {fields?.map(({ id, name }) => (
+              <Tabs.Tab key={id} value={String(id)} className={`${classes.tab} ${colorClass(id)}`}>
+                {name}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+          {loaded && (
+            <UnstyledButton className={classes.edit} aria-label='タブを編集' onClick={onEdit}>
+              <PencilIcon />
+            </UnstyledButton>
+          )}
+        </div>
         {action}
       </div>
       <Tabs.Panel ref={panelRef} value={current} pt='md'>

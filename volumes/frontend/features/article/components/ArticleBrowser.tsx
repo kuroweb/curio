@@ -21,6 +21,7 @@ import { ArticleLayoutControl } from './ArticleLayoutControl'
 import { ArticleResults } from './ArticleResults'
 import { ArticleSearch } from './ArticleSearch'
 import { FieldSwipe } from './FieldSwipe'
+import { FieldTabEditor } from './FieldTabEditor'
 import { FieldTabs } from './FieldTabs'
 import { ItemSelect } from './ItemSelect'
 import { ReadingKeys } from './ReadingKeys'
@@ -33,7 +34,8 @@ export function ArticleBrowser() {
   const [layout, setLayout] = useArticleLayout()
   const { data: sources } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
   const { data: fields } = usePolledData(fetchFields, REFRESH_INTERVAL_MS)
-  const { data: tabs } = usePolledData(fetchFieldTabs, REFRESH_INTERVAL_MS)
+  const { data: tabs, update: updateTabs } = usePolledData(fetchFieldTabs, REFRESH_INTERVAL_MS)
+  const [editing, setEditing] = useState(false)
   const tabFields = tabs?.length === 0 ? fields : tabs
   const outsideTabs =
     tabFields !== null && filter.field !== null && !tabFields.some(({ id }) => id === filter.field)
@@ -144,6 +146,7 @@ export function ArticleBrowser() {
         value={filter.field}
         outsideTabs={outsideTabs}
         onChange={changeField}
+        onEdit={() => setEditing(true)}
         action={filterButton}
         filters={filters}
       >
@@ -164,6 +167,17 @@ export function ArticleBrowser() {
           />
         </FieldSwipe>
       </FieldTabs>
+      {tabFields !== null && (
+        <FieldTabEditor
+          fields={tabFields}
+          opened={editing}
+          onSave={(saved) => {
+            updateTabs(() => saved)
+            setEditing(false)
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </>
   )
 }

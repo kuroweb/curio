@@ -156,3 +156,37 @@ export function CheckIcon() {
     </Icon>
   )
 }
+
+export function PencilIcon() {
+  return (
+    <Icon>
+      <path d='M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14.5 6.5l3 3' />
+    </Icon>
+  )
+}
+
+export function GripIcon() {
+  return (
+    <Icon>
+      <path d='M5 8h14M5 12h14M5 16h14' />
+    </Icon>
+  )
+}
+
+export function AddCircleIcon() {
+  return (
+    <Icon>
+      <circle cx='12' cy='12' r='9' />
+      <path d='M12 8v8M8 12h8' />
+    </Icon>
+  )
+}
+
+export function RemoveCircleIcon() {
+  return (
+    <Icon>
+      <circle cx='12' cy='12' r='9' />
+      <path d='M8 12h8' />
+    </Icon>
+  )
+}
