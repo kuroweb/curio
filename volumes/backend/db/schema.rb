@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000010) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000031) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -34,15 +34,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000010) do
     t.datetime "finished_at", comment: "書けるかどうかが決まった日時。NULL は決まっていない"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "kind", comment: "LLM が選んだ記事の種類。release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品。NULL は、選んでいないか、どれにも当たらない"
-    t.datetime "labeled_at", comment: "種類と分野を付けるかどうかが決まった日時。NULL は決まっていない"
+    t.datetime "labeled_at", comment: "タグを付けるかどうかが決まった日時。NULL は決まっていない"
     t.index ["article_id"], name: "index_article_digests_on_article_id", unique: true
   end
 
-  create_table "article_fields", comment: "記事に付けた分野", force: :cascade do |t|
-    t.bigint "article_id", null: false, comment: "分野を付けた記事"
-    t.bigint "field_id", null: false, comment: "付けた分野"
-    t.integer "position", null: false, comment: "記事の中での順番。1は最も当てはまる分野"
+  create_table "article_fields", comment: "記事に付けたタグ", force: :cascade do |t|
+    t.bigint "article_id", null: false, comment: "タグを付けた記事"
+    t.bigint "field_id", null: false, comment: "付けたタグ"
+    t.integer "position", null: false, comment: "記事の中での順番。1は最も当てはまるタグ"
     t.datetime "created_at", null: false
     t.index ["article_id", "field_id"], name: "index_article_fields_on_article_id_and_field_id", unique: true
     t.index ["field_id"], name: "index_article_fields_on_field_id"
@@ -149,10 +148,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000010) do
     t.index ["edition_topic_id"], name: "index_edition_articles_on_edition_topic_id"
   end
 
-  create_table "edition_field_settings", comment: "紙面の重要度を判断するときに重視する分野の、画面での指定。1行だけを持つ", force: :cascade do |t|
+  create_table "edition_field_settings", comment: "紙面の重要度を判断するときに重視するタグの、画面での指定。1行だけを持つ", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "names", default: [], null: false, comment: "重視する分野の名前。足した順。空は指定していない", array: true
+    t.string "names", default: [], null: false, comment: "重視するタグの名前。足した順。空は指定していない", array: true
   end
 
   create_table "edition_recompositions", comment: "紙面の手動の組み直しの1回ごとの記録", force: :cascade do |t|
@@ -231,12 +230,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000010) do
     t.index ["source_id", "content_digest"], name: "index_fetch_results_on_source_id_and_content_digest", unique: true
   end
 
-  create_table "fields", comment: "記事が何についてのものかを表す分野", force: :cascade do |t|
+  create_table "fields", comment: "記事が何についてのものかを表すタグ", force: :cascade do |t|
     t.text "name", null: false, comment: "LLM が最初に書いたとおりの名前か、利用者が付けた名前"
     t.text "normalized_name", null: false, comment: "全角と半角、大文字と小文字、空白の違いを除いた名前"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "excluded", default: false, null: false, comment: "利用者が除外した分野。記事のラベルと絞り込みに出さず、LLM が書いても付けない"
+    t.boolean "excluded", default: false, null: false, comment: "利用者が除外したタグ。記事と絞り込みに出さず、LLM が書いても付けない"
     t.integer "tab_position", comment: "利用者が選んだ、タブに並べる順番。1から始まる。NULL はタブに出さない"
     t.index ["normalized_name"], name: "index_fields_on_normalized_name", unique: true
   end
@@ -252,7 +251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000010) do
     t.datetime "finished_at", comment: "NULL は終わっていないか、途中で止まった"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し"
+    t.string "purpose", default: "edition", null: false, comment: "edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しいタグを探す呼び出し"
     t.index ["edition_id"], name: "index_llm_calls_on_edition_id"
     t.check_constraint "purpose::text <> 'edition'::text OR edition_id IS NOT NULL", name: "llm_calls_edition_id_required_for_edition"
   end
