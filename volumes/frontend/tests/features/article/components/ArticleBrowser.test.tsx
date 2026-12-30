@@ -360,6 +360,19 @@ describe('ArticleBrowser', () => {
       expect(onUrlUpdate).toHaveBeenCalledOnce()
     })
 
+    it('滑って出ていく間にタブを押したら、押した分野を選んだままにすること', async () => {
+      const link = await renderArticle()
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 100 })
+      fireEvent.pointerUp(link, { ...START, clientX: 100 })
+
+      await userEvent.click(screen.getByRole('tab', { name: '園芸' }))
+      finishSlide(await screen.findByRole('link', { name: /記事2/ }))
+
+      expect(screen.getByRole('tab', { name: '園芸', selected: true })).toBeInTheDocument()
+      expect(slidingList(screen.getByRole('link', { name: /記事2/ }))).toBeNull()
+    })
+
     it('隣の分野がない向きでは、少しだけ動いて戻ること', async () => {
       const link = await renderArticle()
 

@@ -21,7 +21,8 @@ interface Props {
 interface Motion {
   x?: string
   phase?: 'back' | 'leave' | 'enter-from-left' | 'enter-from-right'
-  // 滑って出たあとに移る分野。
+  // 滑り始めたときの分野と、滑って出たあとに移る分野。
+  from?: number | null
   next?: number | null
 }
 
@@ -52,7 +53,7 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
         next !== undefined
       if (!switched) setMotion({ phase: 'back' })
       else if (reducedMotion) onChange(next)
-      else setMotion({ x: x < 0 ? '-100%' : '100%', phase: 'leave', next })
+      else setMotion({ x: x < 0 ? '-100%' : '100%', phase: 'leave', from: value, next })
     },
     { axis: 'lock', threshold: DRAG_START_PX, enabled: motion.phase !== 'leave' },
   )
@@ -60,7 +61,8 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
   const handleTransitionEnd = (event: TransitionEvent) => {
     if (event.target !== event.currentTarget || motion.next === undefined) return
     setMotion({ phase: motion.x === '-100%' ? 'enter-from-right' : 'enter-from-left' })
-    onChange(motion.next)
+    // 滑っている間にタブなどで選ばれた分野を、上書きしない。
+    if (motion.from === value) onChange(motion.next)
   }
 
   return (
