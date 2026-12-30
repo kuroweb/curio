@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode, TransitionEvent } from 'react'
 
 import { useDrag, useReducedMotion } from '@mantine/hooks'
@@ -15,6 +15,9 @@ interface Props {
   fieldIds: (number | null)[]
   value: number | null
   onChange: (value: number | null) => void
+  // 一覧の幅に対する、横に動かした割合。左へ動かすと負になる。
+  onDrag: (ratio: number) => void
+  onRelease: (switched: boolean) => void
   children: ReactNode
 }
 
@@ -25,7 +28,8 @@ interface Motion {
   leaving?: ReactNode
 }
 
-export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
+export function FieldSwipe({ fieldIds, value, onChange, onDrag, onRelease, children }: Props) {
+  const listRef = useRef<HTMLDivElement>(null)
   const [motion, setMotion] = useState<Motion>({})
   const reducedMotion = useReducedMotion()
   const { ref } = useDrag<HTMLDivElement>(
@@ -41,7 +45,8 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
       const next = movable ? fieldIds[index + (x < 0 ? 1 : -1)] : undefined
 
       if (!last) {
-        if (reducedMotion || !movable) return
+        if (reducedMotion || !movable || !listRef.current) return
+        onDrag(x / listRef.current.offsetWidth)
         setMotion({ x: `${next === undefined ? x / EDGE_RESISTANCE : x}px` })
         return
       }
@@ -50,6 +55,7 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
         Math.abs(x) >= SWIPE_DISTANCE_PX &&
         Math.abs(x) > Math.abs(xy[1] - initial[1]) &&
         next !== undefined
+      onRelease(switched)
       if (!switched) {
         setMotion({ phase: 'back' })
         return
@@ -70,6 +76,7 @@ export function FieldSwipe({ fieldIds, value, onChange, children }: Props) {
   return (
     <div ref={ref} className={classes.area}>
       <div
+        ref={listRef}
         className={classes.list}
         style={{ transform: motion.x && `translateX(${motion.x})` }}
         data-phase={motion.phase}

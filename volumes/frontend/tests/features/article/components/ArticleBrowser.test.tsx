@@ -344,6 +344,17 @@ describe('ArticleBrowser', () => {
       return screen.findByRole('link', { name: /記事1/ })
     }
 
+    // jsdom は大きさと位置を計算しない。幅400pxの画面に、幅1000pxの列があるものとする。
+    function stubTabLayout(lefts: Record<string, number>): HTMLElement {
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(400)
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400)
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1000)
+      for (const [name, left] of Object.entries(lefts)) {
+        vi.spyOn(screen.getByRole('tab', { name }), 'offsetLeft', 'get').mockReturnValue(left)
+      }
+      return screen.getByRole('tablist').parentElement!.parentElement!
+    }
+
     it('一覧が指に付いて動き、離すと、タブをすぐに切り替え、前の一覧が滑って出てから次の一覧を出すこと', async () => {
       const link = await renderArticle()
 
@@ -378,25 +389,63 @@ describe('ArticleBrowser', () => {
       },
     )
 
-    it('隣の分野がない向きでは、少しだけ動いて戻ること', async () => {
+    it('指で動かした割合だけ、移り先のタブを選ばれた見た目に近づけ、列も動かすこと。離すと、残りを進めること', async () => {
       const link = await renderArticle()
+      const bar = stubTabLayout({ すべて: 0, 料理: 500, 園芸: 700 })
+      const next = screen.getByRole('tab', { name: '料理' })
+
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 100 })
+      expect(bar.style.getPropertyValue('--progress')).toBe('25%')
+      expect(bar).toHaveAttribute('data-following')
+      expect(next).toHaveAttribute('data-next')
+      expect(bar.firstElementChild).toHaveProperty('scrollLeft', 125)
+
+      fireEvent.pointerUp(link, { ...START, clientX: 100 })
+      expect(bar).not.toHaveAttribute('data-following')
+      expect(next).not.toHaveAttribute('data-next')
+      expect(bar.firstElementChild).toHaveProperty('scrollLeft', 500)
+    })
+
+    it('切り替えずに離すと、タブの色と列を元へ戻すこと', async () => {
+      const link = await renderArticle()
+      const bar = stubTabLayout({ すべて: 0, 料理: 500, 園芸: 700 })
+
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 100 })
+      fireEvent.pointerMove(link, { ...START, clientX: 180 })
+      expect(bar.style.getPropertyValue('--progress')).toBe('5%')
+
+      fireEvent.pointerUp(link, { ...START, clientX: 180 })
+      expect(bar).not.toHaveAttribute('data-following')
+      expect(bar.firstElementChild).toHaveProperty('scrollLeft', 0)
+      expect(screen.getByRole('tab', { name: 'すべて', selected: true })).toBeInTheDocument()
+    })
+
+    it('隣の分野がない向きでは、一覧だけが少し動いて戻り、タブは動かないこと', async () => {
+      const link = await renderArticle()
+      const bar = stubTabLayout({ すべて: 0, 料理: 500, 園芸: 700 })
 
       fireEvent.pointerDown(link, START)
       fireEvent.pointerMove(link, { ...START, clientX: 280 })
       expect(slidingList(link)).toHaveStyle({ transform: 'translateX(10px)' })
+      expect(bar.style.getPropertyValue('--progress')).toBe('0%')
+      expect(bar.querySelector('[data-next]')).toBeNull()
 
       fireEvent.pointerUp(link, { ...START, clientX: 280 })
       expect(slidingList(link)).toBeNull()
     })
 
-    it('縦に動かし始めたら、一覧を横に動かさないこと', async () => {
+    it('縦に動かし始めたら、一覧もタブも動かさないこと', async () => {
       const link = await renderArticle()
+      const bar = stubTabLayout({ すべて: 0, 料理: 500, 園芸: 700 })
 
       fireEvent.pointerDown(link, START)
       fireEvent.pointerMove(link, { ...START, clientX: 195, clientY: 280 })
       fireEvent.pointerMove(link, { ...START, clientX: 120, clientY: 260 })
 
       expect(slidingList(link)).toHaveStyle({ transform: 'translateX(0px)' })
+      expect(bar).not.toHaveAttribute('data-following')
     })
 
     it('視差効果を減らす設定なら、一覧もタブの列も動きを付けずに切り替えること', async () => {
@@ -411,6 +460,7 @@ describe('ArticleBrowser', () => {
       fireEvent.pointerDown(link, START)
       fireEvent.pointerMove(link, { ...START, clientX: 100 })
       expect(slidingList(link)).toBeNull()
+      expect(document.querySelector('[data-following]')).toBeNull()
 
       fireEvent.pointerUp(link, { ...START, clientX: 100 })
       expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()

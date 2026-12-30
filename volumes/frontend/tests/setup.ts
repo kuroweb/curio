@@ -22,6 +22,7 @@ if (typeof window !== 'undefined') {
   }))
   window.scrollTo = () => {}
   Element.prototype.scrollTo = () => {}
+  Element.prototype.animate = vi.fn()
   window.ResizeObserver = class {
     observe() {}
     unobserve() {}

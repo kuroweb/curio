@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Checkbox, Group, NativeSelect, Stack } from '@mantine/core'
 
@@ -23,6 +23,8 @@ import { FieldTabs } from './FieldTabs'
 import { ItemSelect } from './ItemSelect'
 import { ReadingKeys } from './ReadingKeys'
 
+import type { FieldTabsHandle } from './FieldTabs'
+
 const REFRESH_INTERVAL_MS = 60_000
 
 export function ArticleBrowser() {
@@ -32,6 +34,7 @@ export function ArticleBrowser() {
   const { data: fields } = usePolledData(fetchFields, REFRESH_INTERVAL_MS)
   const { data: tabs, update: updateTabs } = usePolledData(fetchFieldTabs, REFRESH_INTERVAL_MS)
   const [editing, setEditing] = useState(false)
+  const tabsRef = useRef<FieldTabsHandle>(null)
   const tabFields = tabs?.length === 0 ? fields : tabs
   const outsideTabs =
     tabFields !== null && filter.field !== null && !tabFields.some(({ id }) => id === filter.field)
@@ -89,6 +92,7 @@ export function ArticleBrowser() {
     <>
       <ReadingKeys />
       <FieldTabs
+        ref={tabsRef}
         fields={tabFields}
         value={filter.field}
         outsideTabs={outsideTabs}
@@ -100,6 +104,8 @@ export function ArticleBrowser() {
           fieldIds={[null, ...(tabFields ?? []).map(({ id }) => id)]}
           value={filter.field}
           onChange={changeField}
+          onDrag={(ratio) => tabsRef.current?.follow(ratio)}
+          onRelease={(switched) => tabsRef.current?.settle(switched)}
         >
           <ArticleResults
             key={`${filter.source}-${filter.kind}-${filter.field}-${filter.unread}-${filter.query}`}
