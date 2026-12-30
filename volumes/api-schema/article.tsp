@@ -491,7 +491,7 @@ interface ManagedFieldOperations {
         @statusCode _: 201;
         @body field: Field;
       }
-    | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
+    | Common.BadRequest<"名前がないか、長すぎるか、使えない文字があるか、記事の種類と同じ名前である。種類の名前の中の「・」で並べた語とも比べ、全角と半角、大文字と小文字、空白の違いは同じとみなす">
     | Common.Conflict<"同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
 
   @doc("分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない")
@@ -505,7 +505,7 @@ interface ManagedFieldOperations {
     @body body: UpdateFieldRequest,
   ):
     | Field
-    | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
+    | Common.BadRequest<"名前がないか、長すぎるか、使えない文字があるか、記事の種類と同じ名前である。種類の名前の中の「・」で並べた語とも比べ、全角と半角、大文字と小文字、空白の違いは同じとみなす">
     | Common.NotFound<"分野がない">
     | Common.Conflict<"同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
 }

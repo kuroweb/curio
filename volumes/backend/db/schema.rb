@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000010) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000020) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -34,9 +34,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000010) do
     t.datetime "finished_at", comment: "書けるかどうかが決まった日時。NULL は決まっていない"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "kind", comment: "LLM が選んだ記事の種類。release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品。NULL は、選んでいないか、どれにも当たらない"
+    t.string "kind", comment: "LLM が選んだ記事の種類。NULL は、選んでいないか、どれにも当たらない"
     t.datetime "labeled_at", comment: "種類と分野を付けるかどうかが決まった日時。NULL は決まっていない"
     t.index ["article_id"], name: "index_article_digests_on_article_id", unique: true
+    t.check_constraint "kind::text = ANY (ARRAY['release'::character varying, 'incident'::character varying, 'news'::character varying, 'guide'::character varying, 'experience'::character varying, 'opinion'::character varying, 'research'::character varying, 'tool'::character varying]::text[])", name: "article_digests_kind_defined"
   end
 
   create_table "article_fields", comment: "記事に付けた分野", force: :cascade do |t|

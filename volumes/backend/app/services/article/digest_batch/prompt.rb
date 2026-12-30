@@ -3,12 +3,13 @@ class Article
     class Prompt
       BODY_LENGTH = 2000
       TITLE_LENGTH = 300
-      TEXT = Rails.root.join("app/services/article/digest_batch/system_prompt.txt").read.freeze
+      TEXT = format(Rails.root.join("app/services/article/digest_batch/system_prompt.txt").read,
+                    kinds: Kind.instructions, kind_words: Kind::WORDS.join("、")).freeze
 
       NULLABLE_TEXT = { anyOf: [{ type: "string" }, { type: "null" }] }.freeze
       DIGEST = { type: "object",
                  properties: { id: { type: "integer" }, summary: NULLABLE_TEXT, title: NULLABLE_TEXT,
-                               kind: { anyOf: [{ type: "string", enum: ArticleDigest.kinds.keys }, { type: "null" }] },
+                               kind: { anyOf: [{ type: "string", enum: Kind::KEYS }, { type: "null" }] },
                                fields: { type: "array", items: { type: "string" } } },
                  required: %w[id summary title kind fields], additionalProperties: false }.freeze
       SCHEMA = { type: "object", properties: { digests: { type: "array", items: DIGEST } },

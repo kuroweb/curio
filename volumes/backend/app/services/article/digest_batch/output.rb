@@ -64,13 +64,14 @@ class Article
 
       # ラベルが使えなくても、要点は使う。
       def labels_of(digest)
-        kind = digest[:kind] if ArticleDigest.kinds.key?(digest[:kind])
+        kind = digest[:kind] if Kind::KEYS.include?(digest[:kind])
         names = Array(digest[:fields]).select { |name| valid_field?(name) }.map(&:squish)
         { kind:, fields: names.uniq { |name| Field.normalize(name) }.first(MAX_FIELDS) }
       end
 
       def valid_field?(name)
-        name.is_a?(String) && name.present? && name.length <= MAX_FIELD_LENGTH && !BROKEN_TEXT.match?(name)
+        name.is_a?(String) && name.present? && name.length <= MAX_FIELD_LENGTH && !BROKEN_TEXT.match?(name) &&
+          !Kind.name?(name)
       end
     end
   end

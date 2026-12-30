@@ -26,6 +26,7 @@ class Article
         raise ArgumentError, "分野の名前を入力してください" if name.empty?
         raise ArgumentError, "分野の名前は#{MAX_NAME_LENGTH}文字以内で入力してください" if name.length > MAX_NAME_LENGTH
         raise ArgumentError, "分野の名前に使えない文字があります" if DigestBatch::Output::BROKEN_TEXT.match?(name)
+        raise ArgumentError, "「#{name}」は記事の種類の名前なので、分野には使えません" if Kind.name?(name)
 
         @field.assign_attributes(name:, normalized_name: Field.normalize(name))
       end

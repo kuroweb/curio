@@ -34,7 +34,8 @@ class Article
       end
 
       def valid_name?(name)
-        name.is_a?(String) && name.present? && name.length <= MAX_FIELD_LENGTH && !BROKEN_TEXT.match?(name)
+        name.is_a?(String) && name.present? && name.length <= MAX_FIELD_LENGTH && !BROKEN_TEXT.match?(name) &&
+          !Kind.name?(name)
       end
 
       def build_item(article_id, fields)

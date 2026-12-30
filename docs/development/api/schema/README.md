@@ -291,7 +291,7 @@
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
 | 201 | 足した分野 | **application/json**: [Article.Field](#articlefield-schema)<br> |
-| 400 | 名前がないか、長すぎるか、使えない文字がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 400 | 名前がないか、長すぎるか、使えない文字があるか、記事の種類と同じ名前である。種類の名前の中の「・」で並べた語とも比べ、全角と半角、大文字と小文字、空白の違いは同じとみなす | **application/json**: [Common.Error](#commonerror-schema)<br> |
 | 409 | 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/article/managed_fields/{id}
@@ -314,7 +314,7 @@
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
 | 200 | 変えたあとの分野 | **application/json**: [Article.Field](#articlefield-schema)<br> |
-| 400 | 名前がないか、長すぎるか、使えない文字がある | **application/json**: [Common.Error](#commonerror-schema)<br> |
+| 400 | 名前がないか、長すぎるか、使えない文字があるか、記事の種類と同じ名前である。種類の名前の中の「・」で並べた語とも比べ、全角と半角、大文字と小文字、空白の違いは同じとみなす | **application/json**: [Common.Error](#commonerror-schema)<br> |
 | 404 | 分野がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
 | 409 | 同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 

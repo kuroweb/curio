@@ -12,6 +12,15 @@ RSpec.describe Article::FieldManagement::Writer do
     expect(Field.count).to eq(0)
   end
 
+  it "種類と同じ名前は、足すときも変えるときも断ること" do
+    field = create_field("料理")
+
+    [Field.new, field].each do |target|
+      expect { described_class.call(target, { name: "ﾆｭｰｽ" }) }.to raise_error(ArgumentError, /種類の名前/)
+    end
+    expect(Field.sole.name).to eq("料理")
+  end
+
   it "名前を変えても、付いた記事を引き継ぎ、紙面で重視する分野を変えないこと" do
     article = create_article
     EditionFieldSetting.create!(id: 1, names: ["料理"])

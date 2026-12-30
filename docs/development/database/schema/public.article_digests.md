@@ -16,7 +16,7 @@
 | finished_at | timestamp(6) with time zone |  | true |  | 書けるかどうかが決まった日時。NULL は決まっていない |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
-| kind | varchar |  | true |  | LLM が選んだ記事の種類。release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品。NULL は、選んでいないか、どれにも当たらない |
+| kind | varchar |  | true |  | LLM が選んだ記事の種類。NULL は、選んでいないか、どれにも当たらない |
 | labeled_at | timestamp(6) with time zone |  | true |  | 種類と分野を付けるかどうかが決まった日時。NULL は決まっていない |
 
 ## Constraints
@@ -27,6 +27,7 @@
 | article_digests_attempt_count_not_null | n | NOT NULL attempt_count |
 | article_digests_created_at_not_null | n | NOT NULL created_at |
 | article_digests_id_not_null | n | NOT NULL id |
+| article_digests_kind_defined | CHECK | CHECK (((kind)::text = ANY (ARRAY[('release'::character varying)::text, ('incident'::character varying)::text, ('news'::character varying)::text, ('guide'::character varying)::text, ('experience'::character varying)::text, ('opinion'::character varying)::text, ('research'::character varying)::text, ('tool'::character varying)::text]))) |
 | article_digests_updated_at_not_null | n | NOT NULL updated_at |
 | article_digests_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 | fk_rails_eab1b7b89e | FOREIGN KEY | FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE |

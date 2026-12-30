@@ -1,6 +1,5 @@
 class ArticleDigest < ApplicationRecord
   belongs_to :article
 
-  enum :kind, { release: "release", incident: "incident", news: "news", guide: "guide", experience: "experience",
-                opinion: "opinion", research: "research", tool: "tool" }, instance_methods: false, scopes: false
+  enum :kind, Article::Kind::KEYS.index_by(&:itself), instance_methods: false, scopes: false
 end

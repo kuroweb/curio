@@ -14,8 +14,8 @@ RSpec.describe Article::FieldDiscovery::Output do
   end
 
   it "使えない名前だけを捨て、表記だけが違う名前は1つにすること" do
-    result = items(field(" ", 1), field("あ" * 21, 1), field("文字\u{FFFD}け", 1), field(1, 1), field("Ｃｏｏｋ", 1),
-                   field("cook", 1))
+    result = items(field(" ", 1), field("あ" * 21, 1), field("文字\u{FFFD}け", 1), field(1, 1), field("ニュース", 1),
+                   field("脆弱性", 1), field("Ｃｏｏｋ", 1), field("cook", 1))
 
     expect(result).to eq([{ article_id: 1, fields: ["Ｃｏｏｋ"] }])
   end

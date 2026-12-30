@@ -88,7 +88,7 @@ RSpec.describe Article::DigestBatch::Output do
   end
 
   it "使えない種類と分野だけを捨て、要点は残すこと" do
-    fields = [" ", "あ" * 21, "文字\u{FFFD}け", 1, "Ｃｏｏｋ", "cook"]
+    fields = [" ", "あ" * 21, "文字\u{FFFD}け", 1, "ニュース", "脆弱性", "Ｃｏｏｋ", "cook"]
     item = output(digest(ids[0], kind: "unknown", fields:)).items.sole
 
     expect(item).to have_attributes(summary: "記事の要点", kind: nil, fields: ["Ｃｏｏｋ"])

@@ -73,7 +73,7 @@ class Article
       end
 
       def parse_kind
-        raise ArgumentError, "種類の指定が正しくありません" unless ArticleDigest.kinds.key?(@kind)
+        raise ArgumentError, "種類の指定が正しくありません" unless Kind::KEYS.include?(@kind)
 
         @kind
       end

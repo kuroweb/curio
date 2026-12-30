@@ -1990,7 +1990,7 @@ export interface operations {
           'application/json': components['schemas']['Article.Field']
         }
       }
-      /** @description 名前がないか、長すぎるか、使えない文字がある */
+      /** @description 名前がないか、長すぎるか、使えない文字があるか、記事の種類と同じ名前である。種類の名前の中の「・」で並べた語とも比べ、全角と半角、大文字と小文字、空白の違いは同じとみなす */
       400: {
         headers: {
           [name: string]: unknown
@@ -2035,7 +2035,7 @@ export interface operations {
           'application/json': components['schemas']['Article.Field']
         }
       }
-      /** @description 名前がないか、長すぎるか、使えない文字がある */
+      /** @description 名前がないか、長すぎるか、使えない文字があるか、記事の種類と同じ名前である。種類の名前の中の「・」で並べた語とも比べ、全角と半角、大文字と小文字、空白の違いは同じとみなす */
       400: {
         headers: {
           [name: string]: unknown

@@ -2,7 +2,8 @@ class Article
   module FieldDiscovery
     class Prompt
       TITLE_LENGTH = 300
-      TEXT = Rails.root.join("app/services/article/field_discovery/system_prompt.txt").read.freeze
+      TEXT = format(Rails.root.join("app/services/article/field_discovery/system_prompt.txt").read,
+                    kind_words: Kind::WORDS.join("、")).freeze
 
       FIELD = { type: "object",
                 properties: { name: { type: "string" }, article_ids: { type: "array", items: { type: "integer" } } },
