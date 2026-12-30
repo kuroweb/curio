@@ -9,6 +9,8 @@ import { render } from '@/tests/render'
 
 import { apiError, article, edition, topic } from '../articles'
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({}) }))
+
 const THUMBNAIL_URL = '/api/v1/article/articles/1/thumbnail'
 const TILE = { selector: '[aria-hidden=true] *' }
 

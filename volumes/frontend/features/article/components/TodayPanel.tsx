@@ -8,12 +8,13 @@ import { PageHeader } from '@/components/ui/PageHeader'
 
 import { fetchLatestEdition } from '../api/editions'
 import { useEdition } from '../hooks/useEdition'
-import { ARTICLE_PATH } from '../lib/path'
+import { ARTICLE_PATH, TODAY_PATH } from '../lib/path'
 
 import { EditionContent } from './EditionContent'
 import { EditionDate } from './EditionDate'
 import { EditionNavigation } from './EditionNavigation'
 import { EditionSkeleton } from './EditionSkeleton'
+import { EditionSwitch } from './EditionSwitch'
 import { NoArticles } from './NoArticles'
 
 function NoTopics({ title }: { title: string }) {
@@ -30,7 +31,7 @@ export function TodayPanel() {
 
   return (
     <>
-      <PageHeader title='今日'>
+      <PageHeader title='今日' narrowTitle={<EditionSwitch value={TODAY_PATH} />}>
         {edition && (
           <Group gap='sm' wrap='nowrap'>
             <EditionDate issuedOn={edition.issuedOn} />
