@@ -65,6 +65,17 @@ function swipe(
   fireEvent.pointerMove(target, { ...end, clientX: start.clientX + farthestX })
   if (canceled) fireEvent.pointerCancel(target, end)
   else fireEvent.pointerUp(target, end)
+  finishSlide(target)
+}
+
+function slidingList(target: Element) {
+  return target.closest<HTMLElement>('[style*="translateX"]')
+}
+
+// jsdom は CSS の transition を動かさないので、滑り終わりの知らせを代わりに送る。
+function finishSlide(target: Element) {
+  const list = slidingList(target)
+  if (list) fireEvent.transitionEnd(list)
 }
 
 describe('ArticleBrowser', () => {
@@ -318,6 +329,74 @@ describe('ArticleBrowser', () => {
     swipe(second, [-100, 0])
     await screen.findByRole('link', { name: /記事3/ })
     expect(screen.getByRole('tab', { name: '料理', selected: true })).toBeInTheDocument()
+  })
+
+  describe('スワイプの動き', () => {
+    const START = { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 300 }
+
+    async function renderArticle(onUrlUpdate?: OnUrlUpdateFunction) {
+      stubApi(...[1, 2].map((id) => ({ articles: [article(id)], next_cursor: null })))
+      renderBrowser('', onUrlUpdate)
+      await screen.findByRole('tab', { name: '園芸' })
+      return screen.findByRole('link', { name: /記事1/ })
+    }
+
+    it('一覧が指に付いて動き、離すと、画面の外まで滑って出てから分野を切り替えること', async () => {
+      const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+      const link = await renderArticle(onUrlUpdate)
+
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 140 })
+      expect(slidingList(link)).toHaveStyle({ transform: 'translateX(-60px)' })
+
+      fireEvent.pointerUp(link, { ...START, clientX: 140 })
+      expect(slidingList(link)).toHaveStyle({ transform: 'translateX(-100%)' })
+      expect(screen.getByRole('tab', { name: 'すべて', selected: true })).toBeInTheDocument()
+
+      finishSlide(link)
+      const next = await screen.findByRole('link', { name: /記事2/ })
+      expect(slidingList(next)).toBeNull()
+      expect(next.closest('[data-phase]')).toHaveAttribute('data-phase', 'enter-from-right')
+      expect(onUrlUpdate).toHaveBeenCalledOnce()
+    })
+
+    it('隣の分野がない向きでは、少しだけ動いて戻ること', async () => {
+      const link = await renderArticle()
+
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 280 })
+      expect(slidingList(link)).toHaveStyle({ transform: 'translateX(10px)' })
+
+      fireEvent.pointerUp(link, { ...START, clientX: 280 })
+      expect(slidingList(link)).toBeNull()
+    })
+
+    it('縦に動かし始めたら、一覧を横に動かさないこと', async () => {
+      const link = await renderArticle()
+
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 195, clientY: 280 })
+      fireEvent.pointerMove(link, { ...START, clientX: 120, clientY: 260 })
+
+      expect(slidingList(link)).toHaveStyle({ transform: 'translateX(0px)' })
+    })
+
+    it('視差効果を減らす設定なら、一覧を動かさずに切り替えること', async () => {
+      const { matchMedia } = window
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        ...matchMedia(query),
+        matches: query === '(prefers-reduced-motion: reduce)',
+      }))
+      const link = await renderArticle()
+
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 100 })
+      expect(slidingList(link)).toBeNull()
+
+      fireEvent.pointerUp(link, { ...START, clientX: 100 })
+      expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+      expect(slidingList(screen.getByRole('link', { name: /記事2/ }))).toBeNull()
+    })
   })
 
   describe('スワイプで切り替えない操作', () => {

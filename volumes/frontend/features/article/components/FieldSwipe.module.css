@@ -1,6 +1,38 @@
+/* 滑る一覧が、本文の余白で切れず、画面の端まで出ていくようにする。 */
 .area {
   /* 記事が少ない分野でも、画面の下のほうで受け取る。 */
   min-height: 60dvh;
+  margin-inline: calc(-1 * var(--mantine-spacing-md));
+  overflow-x: clip;
   /* 縦のスクロールと拡大はブラウザに任せ、横の動きだけを受け取る。 */
   touch-action: pan-y pinch-zoom;
+}
+
+.list {
+  padding-inline: var(--mantine-spacing-md);
+
+  &[data-phase='back'],
+  &[data-phase='leave'] {
+    transition: transform 200ms ease-out;
+  }
+
+  &[data-phase='enter-from-left'] {
+    animation: enter-from-left 200ms ease-out;
+  }
+
+  &[data-phase='enter-from-right'] {
+    animation: enter-from-right 200ms ease-out;
+  }
+}
+
+@keyframes enter-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes enter-from-right {
+  from {
+    transform: translateX(100%);
+  }
 }
