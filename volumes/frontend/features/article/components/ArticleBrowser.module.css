@@ -1,30 +1,56 @@
-/* 狭い画面では、タブの下に開く。広い画面では、いつもタブの上に出す。 */
+/* 狭い画面では、折り返さずに横へ動かす。折り返すと、記事が画面の下へ押し出される。 */
 .panel {
-  margin-top: var(--mantine-spacing-md);
+  --touch-height: 36px;
 
-  &:not([data-opened]) {
-    display: none;
+  flex-direction: row;
+  align-items: center;
+  /* 本文の余白を打ち消して、画面の上と左右の端まで使う。 */
+  margin: calc(-1 * var(--mantine-spacing-md)) calc(-1 * var(--mantine-spacing-md)) 0;
+  padding: 4px var(--mantine-spacing-md) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  form {
+    flex: 0 0 170px;
+  }
+
+  /* HTML は、キーボードで使う広い画面の順にする。 */
+  [role='radiogroup'] {
+    flex: none;
+    order: 1;
   }
 
   @media (min-width: $mantine-breakpoint-sm) {
-    margin-block: 0 var(--mantine-spacing-md);
+    --touch-height: initial;
 
-    &,
-    &:not([data-opened]) {
-      display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 0 var(--mantine-spacing-md);
+    padding: 0;
+    overflow: visible;
+
+    form {
+      flex: 1;
+    }
+
+    [role='radiogroup'] {
+      order: 0;
     }
   }
 }
 
-/* 狭い画面では折り返さず、横に動かす。折り返すと、記事が画面の下へ押し出される。 */
+.group {
+  display: contents;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: flex;
+  }
+}
+
 .filters {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  margin-inline: calc(-1 * var(--mantine-spacing-md));
-  padding: 4px var(--mantine-spacing-md);
-  overflow-x: auto;
-  scrollbar-width: none;
 
   > * {
     flex: none;
@@ -35,25 +61,20 @@
     field-sizing: content;
 
     @media (pointer: coarse) {
-      min-height: 44px;
+      min-height: var(--touch-height, 44px);
       /* 16px より小さいと、iOS の Safari が選ぶときに画面を拡大する。 */
       font-size: 16px;
     }
-  }
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    flex-wrap: wrap;
-    margin-inline: 0;
-    padding: 0;
-    overflow: visible;
   }
 }
 
 .checkLabel {
   @media (pointer: coarse) {
+    --touch-padding: calc((var(--touch-height, 44px) - var(--checkbox-size)) / 2);
+
     position: relative;
-    margin-block: -12px;
-    padding-block: 12px;
+    margin-block: calc(-1 * var(--touch-padding));
+    padding-block: var(--touch-padding);
 
     /* 印の上下を押しても切り替わるようにする。 */
     &::before {

@@ -286,55 +286,6 @@ describe('ArticleBrowser', () => {
     expect(tabNames()).toEqual(['すべて', '園芸'])
   })
 
-  // jsdom の画面の幅は1024pxなので、狭い画面だけに出すボタンは、role では探せない。
-  it('検索と絞り込みを、ボタンで開き、閉じられること', async () => {
-    stubApi()
-    renderBrowser('?field=6')
-    const button = screen.getByLabelText('検索と絞り込み')
-    expect(button).toHaveAttribute('aria-expanded', 'false')
-
-    await userEvent.click(button)
-    expect(button).toHaveAttribute('aria-expanded', 'true')
-
-    await userEvent.click(button)
-    expect(button).toHaveAttribute('aria-expanded', 'false')
-  })
-
-  it('開いた欄が見えないところまで読み進めてボタンを押すと、閉じずに先頭へ戻すこと', async () => {
-    stubApi()
-    renderBrowser()
-    const button = screen.getByLabelText('検索と絞り込み')
-    await userEvent.click(button)
-    const scrollTo = vi.spyOn(window, 'scrollTo')
-    vi.spyOn(screen.getByLabelText('記事の絞り込み'), 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, -500),
-    )
-
-    await userEvent.click(button)
-
-    expect(scrollTo).toHaveBeenCalledWith(0, 0)
-    expect(button).toHaveAttribute('aria-expanded', 'true')
-  })
-
-  it('絞り込んでいる条件の数を、タブにある分野を除いてボタンに出すこと', () => {
-    stubApi()
-    renderBrowser('?query=Rails&unread=true&source=1&kind=guide&field=6')
-
-    expect(screen.getByLabelText('検索と絞り込み（絞り込み中 4）')).toBeInTheDocument()
-    expect(screen.getByText('4')).toBeInTheDocument()
-  })
-
-  it('タブにない分野で絞り込んでいるときは、分野もボタンの数に入れること', async () => {
-    fieldTabs = [{ id: 5, name: '料理' }]
-    stubApi()
-    renderBrowser('?unread=true&field=6')
-
-    expect(await screen.findByLabelText('検索と絞り込み（絞り込み中 2）')).toBeInTheDocument()
-
-    await userEvent.click(await screen.findByRole('tab', { name: '料理' }))
-    expect(screen.getByLabelText('検索と絞り込み（絞り込み中 1）')).toBeInTheDocument()
-  })
-
   it('左右のスワイプで、タブの順に隣の分野へ移り、履歴を増やさず、先頭へ戻すこと。両端では移らないこと', async () => {
     const urls = stubApi(
       ...[1, 2, 3, 4].map((id) => ({ articles: [article(id)], next_cursor: null })),

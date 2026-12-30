@@ -1,13 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import type { MouseEvent } from 'react'
+import { useState } from 'react'
 
-import { ActionIcon, Checkbox, Group, Indicator, NativeSelect, Stack } from '@mantine/core'
+import { Checkbox, Group, NativeSelect, Stack } from '@mantine/core'
 
-import { SlidersIcon } from '@/components/ui/icons'
 import { fetchSources } from '@/features/source/api/sources'
-import { readSnapshot, useSnapshot } from '@/lib/returnPosition'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchFieldTabs } from '../api/fieldTabSetting'
@@ -27,7 +24,6 @@ import { ItemSelect } from './ItemSelect'
 import { ReadingKeys } from './ReadingKeys'
 
 const REFRESH_INTERVAL_MS = 60_000
-const FILTERS = 'article-filters'
 
 export function ArticleBrowser() {
   const [filter, setFilter] = useArticleFilter()
@@ -39,69 +35,19 @@ export function ArticleBrowser() {
   const tabFields = tabs?.length === 0 ? fields : tabs
   const outsideTabs =
     tabFields !== null && filter.field !== null && !tabFields.some(({ id }) => id === filter.field)
-  const [opened, setOpened] = useState(() => readSnapshot<boolean>(FILTERS) ?? false)
-  useSnapshot(FILTERS, opened)
-  const filtersRef = useRef<HTMLDivElement>(null)
-  // タブにある分野は、畳んでいてもタブで分かるので数えない。
-  const activeCount = [
-    filter.query !== '',
-    filter.unread,
-    filter.source !== null,
-    filter.kind !== null,
-    outsideTabs,
-  ].filter(Boolean).length
-
-  // 読み進めて欄が画面の上に外れていれば、閉じずに、欄のある先頭へ戻す。
-  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
-    const filtersBottom = filtersRef.current?.getBoundingClientRect().bottom ?? 0
-    const outOfView = filtersBottom < event.currentTarget.getBoundingClientRect().bottom
-    if (outOfView) window.scrollTo(0, 0)
-    setOpened(outOfView || !opened)
-  }
 
   const changeField = (field: number | null) => void setFilter({ field }, { history: 'replace' })
 
-  const filterButton = (
-    <Indicator
-      hiddenFrom='sm'
-      label={activeCount}
-      size={16}
-      offset={6}
-      disabled={activeCount === 0}
-    >
-      <ActionIcon
-        size={44}
-        variant={activeCount > 0 ? 'light' : 'default'}
-        aria-label={
-          activeCount > 0 ? `検索と絞り込み（絞り込み中 ${activeCount}）` : '検索と絞り込み'
-        }
-        aria-expanded={opened}
-        aria-controls={FILTERS}
-        onClick={toggle}
-      >
-        <SlidersIcon />
-      </ActionIcon>
-    </Indicator>
-  )
-
   const filters = (
-    <Stack
-      component='search'
-      ref={filtersRef}
-      id={FILTERS}
-      aria-label='記事の絞り込み'
-      gap='sm'
-      className={classes.panel}
-      data-opened={opened || undefined}
-    >
-      <Group gap='sm' wrap='nowrap'>
+    <Stack component='search' aria-label='記事の絞り込み' gap='sm' className={classes.panel}>
+      <Group gap='sm' wrap='nowrap' className={classes.group}>
         <ArticleSearch
           query={filter.query}
           onSearch={(query) => void setFilter({ query: query === '' ? null : query })}
         />
         <ArticleLayoutControl value={layout} onChange={setLayout} />
       </Group>
-      <div className={classes.filters}>
+      <div className={`${classes.group} ${classes.filters}`}>
         <Checkbox
           label='未読だけ'
           classNames={{ label: classes.checkLabel }}
@@ -128,6 +74,7 @@ export function ArticleBrowser() {
           ))}
         </NativeSelect>
         <ItemSelect
+          visibleFrom='sm'
           label='分野'
           missingLabel='一覧にない分野'
           items={fields}
@@ -147,7 +94,6 @@ export function ArticleBrowser() {
         outsideTabs={outsideTabs}
         onChange={changeField}
         onEdit={() => setEditing(true)}
-        action={filterButton}
         filters={filters}
       >
         <FieldSwipe

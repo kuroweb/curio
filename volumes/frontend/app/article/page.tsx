@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'すべての記事' }
 export default function Page() {
   return (
     <Box maw={ARTICLE_LIST_WIDTH}>
-      {/* 狭い画面では、分野のタブを一番上に置くので、題名は読み上げにだけ残す。 */}
+      {/* 狭い画面では、検索と絞り込みの行を一番上に置くので、題名は読み上げにだけ残す。 */}
       <Box visibleFrom='sm'>
         <PageHeader title='すべての記事' />
       </Box>
