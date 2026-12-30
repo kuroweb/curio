@@ -20,6 +20,7 @@ import classes from './ArticleBrowser.module.css'
 import { ArticleLayoutControl } from './ArticleLayoutControl'
 import { ArticleResults } from './ArticleResults'
 import { ArticleSearch } from './ArticleSearch'
+import { FieldSwipe } from './FieldSwipe'
 import { FieldTabs } from './FieldTabs'
 import { ItemSelect } from './ItemSelect'
 import { ReadingKeys } from './ReadingKeys'
@@ -144,16 +145,22 @@ export function ArticleBrowser() {
         action={filterButton}
         filters={filters}
       >
-        <ArticleResults
-          key={`${filter.source}-${filter.kind}-${filter.field}-${filter.unread}-${filter.query}`}
-          query={filter.query}
-          sourceId={filter.source}
-          kind={filter.kind}
-          fieldId={filter.field}
-          unread={filter.unread}
-          layout={layout}
-          onClear={() => void setFilter(null)}
-        />
+        <FieldSwipe
+          fieldIds={[null, ...(tabFields ?? []).map(({ id }) => id)]}
+          value={filter.field}
+          onChange={(field) => void setFilter({ field }, { history: 'replace', scroll: true })}
+        >
+          <ArticleResults
+            key={`${filter.source}-${filter.kind}-${filter.field}-${filter.unread}-${filter.query}`}
+            query={filter.query}
+            sourceId={filter.source}
+            kind={filter.kind}
+            fieldId={filter.field}
+            unread={filter.unread}
+            layout={layout}
+            onClear={() => void setFilter(null)}
+          />
+        </FieldSwipe>
       </FieldTabs>
     </>
   )
