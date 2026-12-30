@@ -17,6 +17,8 @@ interface Props {
   fields: Field[] | null
   value: number | null
   onChange: (value: number | null) => void
+  action: ReactNode
+  filters: ReactNode
   children: ReactNode
 }
 
@@ -24,8 +26,9 @@ function colorClass(id: number | null): string {
   return id === null ? classes.all : tileColorClass(id)
 }
 
-export function FieldTabs({ fields, value, onChange, children }: Props) {
-  const rootRef = useRef<HTMLDivElement>(null)
+export function FieldTabs({ fields, value, onChange, action, filters, children }: Props) {
+  const barRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const current = value === null ? ALL : String(value)
   const loaded = fields !== null
@@ -39,28 +42,31 @@ export function FieldTabs({ fields, value, onChange, children }: Props) {
   }, [current, loaded])
 
   const change = (next: string | null) => {
-    const top = rootRef.current?.getBoundingClientRect().top ?? 0
-    if (top < 0) window.scrollTo(0, window.scrollY + top)
+    const barBottom = barRef.current?.getBoundingClientRect().bottom ?? 0
+    const panelTop = panelRef.current?.getBoundingClientRect().top ?? 0
+    if (panelTop < barBottom) window.scrollTo(0, window.scrollY + panelTop - barBottom)
     onChange(next === null || next === ALL ? null : Number(next))
   }
 
   return (
-    <Tabs ref={rootRef} value={current} onChange={change}>
-      <Tabs.List
-        ref={listRef}
-        aria-label='分野のタブ'
-        className={`${classes.list} ${colorClass(value)}`}
-      >
-        <Tabs.Tab value={ALL} className={`${classes.tab} ${colorClass(null)}`}>
-          すべて
-        </Tabs.Tab>
-        {fields?.map(({ id, name }) => (
-          <Tabs.Tab key={id} value={String(id)} className={`${classes.tab} ${colorClass(id)}`}>
-            {name}
+    <Tabs value={current} onChange={change} className={classes.root}>
+      <div ref={barRef} className={`${classes.bar} ${colorClass(value)}`}>
+        <Tabs.List ref={listRef} aria-label='分野のタブ' className={classes.list}>
+          <Tabs.Tab value={ALL} className={`${classes.tab} ${colorClass(null)}`}>
+            すべて
           </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      <Tabs.Panel value={current}>{children}</Tabs.Panel>
+          {fields?.map(({ id, name }) => (
+            <Tabs.Tab key={id} value={String(id)} className={`${classes.tab} ${colorClass(id)}`}>
+              {name}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        {action}
+      </div>
+      {filters}
+      <Tabs.Panel ref={panelRef} value={current} pt='md'>
+        {children}
+      </Tabs.Panel>
     </Tabs>
   )
 }

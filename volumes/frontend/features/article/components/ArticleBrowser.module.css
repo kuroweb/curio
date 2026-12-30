@@ -1,3 +1,22 @@
+/* 狭い画面では、タブの下に開く。広い画面では、いつもタブの上に出す。 */
+.panel {
+  margin-top: var(--mantine-spacing-md);
+
+  &:not([data-opened]) {
+    display: none;
+  }
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    order: -1;
+    margin-block: 0 var(--mantine-spacing-md);
+
+    &,
+    &:not([data-opened]) {
+      display: flex;
+    }
+  }
+}
+
 /* 狭い画面では折り返さず、横に動かす。折り返すと、記事が画面の下へ押し出される。 */
 .filters {
   display: flex;

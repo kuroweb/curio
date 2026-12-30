@@ -19,12 +19,12 @@ import { usePathname } from 'next/navigation'
 
 import {
   EditionIcon,
-  EditionSettingIcon,
   FieldIcon,
   ListIcon,
   MoreIcon,
   SavedIcon,
   SearchIcon,
+  SlidersIcon,
   SourceIcon,
   StatusIcon,
   TodayIcon,
@@ -46,7 +46,7 @@ const READING_ITEMS = [
 const MANAGEMENT_ITEMS = [
   { href: '/source', label: '情報源', Icon: SourceIcon },
   { href: '/article/field', label: '記事の分野', Icon: FieldIcon },
-  { href: '/article/edition-setting', label: '紙面の設定', Icon: EditionSettingIcon },
+  { href: '/article/edition-setting', label: '紙面の設定', Icon: SlidersIcon },
   { href: '/status', label: '稼働状況', Icon: StatusIcon },
 ]
 

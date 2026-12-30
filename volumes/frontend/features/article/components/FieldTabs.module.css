@@ -1,4 +1,9 @@
-.list,
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+.bar,
 .tab {
   --field-color: light-dark(
     color-mix(in srgb, var(--tile-light) 85%, var(--mantine-color-black)),
@@ -7,17 +12,29 @@
 }
 
 /* 列の後ろを記事が通るので、左右に余白を持たせて、画面の端まで地の色で覆う。 */
-.list {
+.bar {
   position: sticky;
   top: 0;
   z-index: var(--mantine-z-index-app);
-  flex-wrap: nowrap;
-  align-items: flex-end;
-  gap: 4px;
-  margin: 0 calc(-1 * var(--mantine-spacing-md)) var(--mantine-spacing-md);
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  /* 狭い画面では、本文の上の余白を打ち消して、画面の一番上に付ける。 */
+  margin: calc(-1 * var(--mantine-spacing-md)) calc(-1 * var(--mantine-spacing-md)) 0;
   padding: 4px var(--mantine-spacing-md) 0;
   border-bottom: 3px solid var(--field-color);
   background: var(--mantine-color-body);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    margin-top: 0;
+  }
+}
+
+.list {
+  flex: 1;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 

@@ -151,11 +151,51 @@ describe('ArticleBrowser', () => {
     renderBrowser()
     const tab = await screen.findByRole('tab', { name: '園芸' })
     const scrollTo = vi.spyOn(window, 'scrollTo')
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -500))
+    vi.spyOn(screen.getByRole('tabpanel'), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500),
+    )
 
     await userEvent.click(tab)
 
     expect(scrollTo).toHaveBeenCalledWith(0, -500)
+  })
+
+  // jsdom の画面の幅は1024pxなので、狭い画面だけに出すボタンは、role では探せない。
+  it('検索と絞り込みを、ボタンで開き、閉じられること', async () => {
+    stubApi()
+    renderBrowser('?field=6')
+    const button = screen.getByLabelText('検索と絞り込み')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('開いた欄が見えないところまで読み進めてボタンを押すと、閉じずに先頭へ戻すこと', async () => {
+    stubApi()
+    renderBrowser()
+    const button = screen.getByLabelText('検索と絞り込み')
+    await userEvent.click(button)
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    vi.spyOn(screen.getByLabelText('記事の絞り込み'), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, -500),
+    )
+
+    await userEvent.click(button)
+
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('絞り込んでいる条件の数を、分野を除いてボタンに出すこと', () => {
+    stubApi()
+    renderBrowser('?query=Rails&unread=true&source=1&kind=guide&field=6')
+
+    expect(screen.getByLabelText('検索と絞り込み（絞り込み中 4）')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
   })
 
   it('種類と分野を表示し、見出しだけのときも出すこと', async () => {
