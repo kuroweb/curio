@@ -50,6 +50,7 @@ export function FieldTabs({ fields, value, onChange, action, filters, children }
 
   return (
     <Tabs value={current} onChange={change} className={classes.root}>
+      {filters}
       <div ref={barRef} className={`${classes.bar} ${colorClass(value)}`}>
         <Tabs.List ref={listRef} aria-label='分野のタブ' className={classes.list}>
           <Tabs.Tab value={ALL} className={`${classes.tab} ${colorClass(null)}`}>
@@ -63,7 +64,6 @@ export function FieldTabs({ fields, value, onChange, action, filters, children }
         </Tabs.List>
         {action}
       </div>
-      {filters}
       <Tabs.Panel ref={panelRef} value={current} pt='md'>
         {children}
       </Tabs.Panel>

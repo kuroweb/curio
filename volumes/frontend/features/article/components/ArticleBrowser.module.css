@@ -7,7 +7,6 @@
   }
 
   @media (min-width: $mantine-breakpoint-sm) {
-    order: -1;
     margin-block: 0 var(--mantine-spacing-md);
 
     &,
