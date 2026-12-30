@@ -14,7 +14,6 @@ export function article(id: number, attributes: Partial<Article> = {}): Article 
     posted_at: '2026-01-02T00:00:00.000Z',
     excerpt: null,
     digest: null,
-    kind: null,
     fields: [],
     thumbnail_url: null,
     read: false,

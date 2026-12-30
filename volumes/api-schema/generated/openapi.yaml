@@ -26,13 +26,6 @@ paths:
             type: integer
             format: int64
           explode: false
-        - name: kind
-          in: query
-          required: false
-          description: この種類の記事に絞る
-          schema:
-            $ref: '#/components/schemas/Article.ArticleKind'
-          explode: false
         - name: field_id
           in: query
           required: false
@@ -532,7 +525,7 @@ paths:
   /api/v1/article/managed_fields/{id}:
     patch:
       operationId: ManagedFieldOperations_update
-      description: 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない
+      description: 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない
       parameters:
         - name: id
           in: path
@@ -1093,7 +1086,6 @@ components:
         - url
         - excerpt
         - digest
-        - kind
         - fields
         - thumbnail_url
         - published_at
@@ -1124,11 +1116,6 @@ components:
             - $ref: '#/components/schemas/Article.ArticleDigest'
           nullable: true
           description: LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない
-        kind:
-          allOf:
-            - $ref: '#/components/schemas/Article.ArticleKind'
-          nullable: true
-          description: LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない
         fields:
           type: array
           items:
@@ -1173,7 +1160,6 @@ components:
         - url
         - excerpt
         - digest
-        - kind
         - fields
         - thumbnail_url
         - published_at
@@ -1206,11 +1192,6 @@ components:
             - $ref: '#/components/schemas/Article.ArticleDigest'
           nullable: true
           description: LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない
-        kind:
-          allOf:
-            - $ref: '#/components/schemas/Article.ArticleKind'
-          nullable: true
-          description: LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない
         fields:
           type: array
           items:
@@ -1308,18 +1289,6 @@ components:
           description: 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない
       description: LLM が書いた要点と、日本語に訳した題名
       additionalProperties: false
-    Article.ArticleKind:
-      type: string
-      enum:
-        - release
-        - incident
-        - news
-        - guide
-        - experience
-        - opinion
-        - research
-        - tool
-      description: release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品
     Article.ArticleList:
       type: object
       required:
@@ -1724,7 +1693,6 @@ components:
         - url
         - excerpt
         - digest
-        - kind
         - fields
         - thumbnail_url
         - published_at
@@ -1756,11 +1724,6 @@ components:
             - $ref: '#/components/schemas/Article.ArticleDigest'
           nullable: true
           description: LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない
-        kind:
-          allOf:
-            - $ref: '#/components/schemas/Article.ArticleKind'
-          nullable: true
-          description: LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない
         fields:
           type: array
           items:

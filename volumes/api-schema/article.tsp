@@ -27,18 +27,6 @@ model ArticleDigest {
   summary: string | null;
 }
 
-@doc("release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品")
-enum ArticleKind {
-  release,
-  incident,
-  news,
-  guide,
-  experience,
-  opinion,
-  research,
-  tool,
-}
-
 @doc("記事が何についてのものかを表す分野")
 @extension("additionalProperties", false)
 model Field {
@@ -144,9 +132,6 @@ model Article {
 
   @doc("LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない")
   digest: ArticleDigest | null;
-
-  @doc("LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない")
-  kind: ArticleKind | null;
 
   @doc("LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない")
   fields: Field[];
@@ -432,10 +417,6 @@ interface ArticleOperations {
     @query
     source_id?: int64,
 
-    @doc("この種類の記事に絞る")
-    @query
-    kind?: ArticleKind,
-
     @doc("この分野が付いた記事に絞る")
     @query
     field_id?: int64,
@@ -494,7 +475,7 @@ interface ManagedFieldOperations {
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
     | Common.Conflict<"同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む">;
 
-  @doc("分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない")
+  @doc("分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない")
   @returnsDoc("変えたあとの分野")
   @patch(#{ implicitOptionality: false })
   update(

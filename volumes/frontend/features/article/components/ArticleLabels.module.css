@@ -8,13 +8,6 @@
   overflow-wrap: anywhere;
 }
 
-.kind {
-  padding-inline: 6px;
-  border-radius: 2px;
-  background: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
-  font-weight: 700;
-}
-
 .field {
   color: var(--mantine-color-dimmed);
 

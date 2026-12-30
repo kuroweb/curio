@@ -12,7 +12,7 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     expect(response.parsed_body["articles"]).to match(
       [include("id" => article.id, "title" => "題名", "url" => "https://example.com/#{article.id}", "published_at" => nil,
                "excerpt" => "冒頭", "digest" => nil, "thumbnail_url" => nil,
-               "kind" => nil, "fields" => [], "match_excerpt" => nil,
+               "fields" => [], "match_excerpt" => nil,
                "read" => true, "saved" => false, "social_counts" => [],
                "sources" => [{ "id" => source.id, "name" => "Ruby" }])]
     )
@@ -79,7 +79,7 @@ RSpec.describe "/api/v1/article/articles", type: :request do
   end
 
   it "GET は、不正な指定に 400 を返すこと" do
-    [{ source_id: "a" }, { kind: "a" }, { field_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" },
+    [{ source_id: "a" }, { field_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" },
      { query: "a" * 101 }, { cursor: "2026-13-01T00:00:00.000000Z_1" }].each do |params|
       get("/api/v1/article/articles", params:)
 
@@ -87,18 +87,17 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     end
   end
 
-  it "GET は、種類と、付けた順の分野を返し、絞り込めること" do
+  it "GET は、付けた順の分野を返し、絞り込めること" do
     article, = Array.new(2) { create_article(source) }
-    ArticleDigest.create!(article:, kind: "guide")
     later, first = %w[料理 園芸].map { |name| Field.create!(name:, normalized_name: name) }
     article.article_fields.create!(field: later, position: 2)
     article.article_fields.create!(field: first, position: 1)
 
-    get "/api/v1/article/articles", params: { kind: "guide", field_id: later.id }
+    get "/api/v1/article/articles", params: { field_id: later.id }
 
     assert_schema_conform(200)
     expect(response.parsed_body["articles"].sole)
-      .to include("id" => article.id, "kind" => "guide", "digest" => nil,
+      .to include("id" => article.id, "digest" => nil,
                   "fields" => [{ "id" => first.id, "name" => "園芸" }, { "id" => later.id, "name" => "料理" }])
   end
 

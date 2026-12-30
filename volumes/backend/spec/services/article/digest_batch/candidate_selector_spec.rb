@@ -97,7 +97,7 @@ RSpec.describe Article::DigestBatch::CandidateSelector do
     expect(described_class.call.size).to eq(30)
   end
 
-  it "要点がまだの記事のあとに、ラベルだけがまだの記事を、30日以内なら新しい順に選ぶこと" do
+  it "要点がまだの記事のあとに、分野だけがまだの記事を、30日以内なら新しい順に選ぶこと" do
     _expired, old, new = [31, 9, 8].map do |days|
       add_article(published_at: days.days.ago).tap do |article|
         ArticleDigest.create!(article:, attempt_count: 1, finished_at: Time.current)

@@ -1,6 +1,6 @@
 RSpec.describe Article::DigestBatch::FieldRegistry do
   def item(*fields)
-    Article::DigestBatch::Output::Item.new(article_id: 1, title: nil, summary: nil, kind: nil, fields:)
+    Article::DigestBatch::Output::Item.new(article_id: 1, title: nil, summary: nil, fields:)
   end
 
   def add_field(name, published_at:)

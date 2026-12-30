@@ -261,7 +261,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** @description 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない */
+    /** @description 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない */
     patch: operations['ManagedFieldOperations_update']
     trace?: never
   }
@@ -544,8 +544,6 @@ export interface components {
       excerpt: string | null
       /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
-      /** @description LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない */
-      kind: components['schemas']['Article.ArticleKind'] | null
       /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
       fields: components['schemas']['Article.Field'][]
       /** @description サムネイルのパス。null は画像がない */
@@ -584,8 +582,6 @@ export interface components {
       excerpt: string | null
       /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
-      /** @description LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない */
-      kind: components['schemas']['Article.ArticleKind'] | null
       /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
       fields: components['schemas']['Article.Field'][]
       /** @description サムネイルのパス。null は画像がない */
@@ -635,12 +631,6 @@ export interface components {
       /** @description 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない */
       summary: string | null
     }
-    /**
-     * @description release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品
-     * @enum {string}
-     */
-    'Article.ArticleKind':
-      'release' | 'incident' | 'news' | 'guide' | 'experience' | 'opinion' | 'research' | 'tool'
     /** @description 条件に合う記事の、1回分 */
     'Article.ArticleList': {
       /** @description posted_at の新しい順。50件まで */
@@ -877,8 +867,6 @@ export interface components {
       excerpt: string | null
       /** @description LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない */
       digest: components['schemas']['Article.ArticleDigest'] | null
-      /** @description LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない */
-      kind: components['schemas']['Article.ArticleKind'] | null
       /** @description LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない */
       fields: components['schemas']['Article.Field'][]
       /** @description サムネイルのパス。null は画像がない */
@@ -1397,8 +1385,6 @@ export interface operations {
       query?: {
         /** @description この情報源に載った記事に絞る */
         source_id?: number
-        /** @description この種類の記事に絞る */
-        kind?: components['schemas']['Article.ArticleKind']
         /** @description この分野が付いた記事に絞る */
         field_id?: number
         /** @description true は未読に絞る */

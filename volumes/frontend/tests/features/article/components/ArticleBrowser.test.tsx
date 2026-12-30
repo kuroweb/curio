@@ -125,23 +125,19 @@ describe('ArticleBrowser', () => {
     expect(urls.at(-1)).toBe('/api/v1/article/articles?source_id=2&unread=false')
   })
 
-  it('種類と分野で絞り込み、URL に残すこと', async () => {
+  it('分野で絞り込み、URL に残すこと', async () => {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
     const urls = stubApi()
     renderBrowser('', onUrlUpdate)
 
-    await userEvent.selectOptions(screen.getByLabelText('種類'), '解説')
     await userEvent.selectOptions(
       screen.getByLabelText('分野'),
       await screen.findByRole('option', { name: '園芸' }),
     )
 
     expect(await screen.findByText('条件に合う記事はありません')).toBeInTheDocument()
-    expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?kind=guide&field=6')
-    expect(urls.at(-1)).toBe('/api/v1/article/articles?kind=guide&field_id=6&unread=false')
-
-    await userEvent.selectOptions(screen.getByLabelText('種類'), 'すべての種類')
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?field=6')
+    expect(urls.at(-1)).toBe('/api/v1/article/articles?field_id=6&unread=false')
   })
 
   it('タブに出す分野を選んでいなければ、「すべて」に続けて、プルダウンと同じ分野を同じ順で並べること', async () => {
@@ -503,7 +499,7 @@ describe('ArticleBrowser', () => {
     })
 
     it('絞り込みの欄の上では、分野を切り替えないこと', async () => {
-      await expectNoSwitch(5, () => swipe(screen.getByLabelText('種類'), [-100, 0]))
+      await expectNoSwitch(5, () => swipe(screen.getByLabelText('情報源'), [-100, 0]))
     })
 
     it('タブにない分野を選んでいるときは、左右のどちらでも切り替えないこと', async () => {
@@ -515,15 +511,15 @@ describe('ArticleBrowser', () => {
     })
   })
 
-  it('種類と分野を表示し、見出しだけのときも出すこと', async () => {
-    stubArticle({ kind: 'guide', fields: FIELDS })
+  it('分野を表示し、見出しだけのときも出すこと', async () => {
+    stubArticle({ fields: FIELDS })
     renderBrowser()
 
     const item = within(await screen.findByRole('listitem'))
-    for (const label of ['解説', '料理', '園芸']) expect(item.getByText(label)).toBeInTheDocument()
+    for (const label of ['料理', '園芸']) expect(item.getByText(label)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: '見出しだけ' }))
-    for (const label of ['解説', '料理', '園芸']) expect(item.getByText(label)).toBeInTheDocument()
+    for (const label of ['料理', '園芸']) expect(item.getByText(label)).toBeInTheDocument()
   })
 
   it('題名、情報源、公開日を表示すること', async () => {

@@ -8,9 +8,8 @@ class Article
       NULLABLE_TEXT = { anyOf: [{ type: "string" }, { type: "null" }] }.freeze
       DIGEST = { type: "object",
                  properties: { id: { type: "integer" }, summary: NULLABLE_TEXT, title: NULLABLE_TEXT,
-                               kind: { anyOf: [{ type: "string", enum: ArticleDigest.kinds.keys }, { type: "null" }] },
                                fields: { type: "array", items: { type: "string" } } },
-                 required: %w[id summary title kind fields], additionalProperties: false }.freeze
+                 required: %w[id summary title fields], additionalProperties: false }.freeze
       SCHEMA = { type: "object", properties: { digests: { type: "array", items: DIGEST } },
                  required: %w[digests], additionalProperties: false }.freeze
 

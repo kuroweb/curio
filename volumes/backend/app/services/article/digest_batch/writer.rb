@@ -24,7 +24,7 @@ class Article
           next unless article
 
           write_digest(article, item) unless article.digest.finished_at
-          write_labels(article, item)
+          write_fields(article, item)
         end
       end
 
@@ -33,8 +33,8 @@ class Article
         SearchText::Writer.call(article)
       end
 
-      def write_labels(article, item)
-        article.digest.update!(kind: item.kind, labeled_at: Time.current)
+      def write_fields(article, item)
+        article.digest.update!(labeled_at: Time.current)
         ArticleField.where(article:).delete_all
         fields = @fields.values_at(*item.fields.map { |name| Field.normalize(name) }).compact
         fields.each.with_index(1) { |field, position| ArticleField.create!(article:, field:, position:) }

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 
-import { Checkbox, Group, NativeSelect, Stack } from '@mantine/core'
+import { Checkbox, Group, Stack } from '@mantine/core'
 
 import { fetchSources } from '@/features/source/api/sources'
 import { usePolledData } from '@/lib/usePolledData'
@@ -11,7 +11,6 @@ import { fetchFieldTabs } from '../api/fieldTabSetting'
 import { fetchFields } from '../api/fields'
 import { useArticleFilter } from '../hooks/useArticleFilter'
 import { useArticleLayout } from '../hooks/useArticleLayout'
-import { KIND_LABELS, KINDS, parseAsKind } from '../lib/kind'
 
 import classes from './ArticleBrowser.module.css'
 import { ArticleLayoutControl } from './ArticleLayoutControl'
@@ -64,18 +63,6 @@ export function ArticleBrowser() {
           value={filter.source}
           onChange={(source) => void setFilter({ source })}
         />
-        <NativeSelect
-          aria-label='種類'
-          value={filter.kind ?? ''}
-          onChange={(event) => void setFilter({ kind: parseAsKind.parse(event.target.value) })}
-        >
-          <option value=''>すべての種類</option>
-          {KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {KIND_LABELS[kind]}
-            </option>
-          ))}
-        </NativeSelect>
         <ItemSelect
           visibleFrom='sm'
           label='分野'
@@ -108,10 +95,9 @@ export function ArticleBrowser() {
           onRelease={(switched) => tabsRef.current?.settle(switched)}
         >
           <ArticleResults
-            key={`${filter.source}-${filter.kind}-${filter.field}-${filter.unread}-${filter.query}`}
+            key={`${filter.source}-${filter.field}-${filter.unread}-${filter.query}`}
             query={filter.query}
             sourceId={filter.source}
-            kind={filter.kind}
             fieldId={filter.field}
             unread={filter.unread}
             layout={layout}

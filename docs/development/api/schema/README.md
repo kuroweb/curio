@@ -15,7 +15,6 @@
 | Name | Located in | Description | Required | Schema | Explode |
 | ---- | ---------- | ----------- | -------- | ------ | ------- |
 | source_id | query | この情報源に載った記事に絞る | No | long | No |
-| kind | query | この種類の記事に絞る | No | [Article.ArticleKind](#articlearticlekind-schema) | No |
 | field_id | query | この分野が付いた記事に絞る | No | long | No |
 | unread | query | true は未読に絞る | No | boolean, <br>**Default:** false | No |
 | query | query | 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
@@ -295,7 +294,7 @@
 | 409 | 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/article/managed_fields/{id}
-分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事のラベルと絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない
+分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない
 
 #### Parameters
 
@@ -649,7 +648,6 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
 | digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
-| kind | [Article.ArticleKind](#articlearticlekind-schema) or null | LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない | Yes |
 | fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
@@ -670,7 +668,6 @@ DB に接続できるか、worker が動いているか、紙面を組めたか�
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
 | digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
-| kind | [Article.ArticleKind](#articlearticlekind-schema) or null | LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない | Yes |
 | fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
@@ -703,14 +700,6 @@ LLM が書いた要点と、日本語に訳した題名
 | ---- | ---- | ----------- | -------- |
 | title | string or null | 日本語に訳した題名。null は、元の題名が日本語か、訳さずに残す題名 | Yes |
 | summary | string or null | 何が書いてあるかを、LLM が日本語の短い文章にまとめたもの。null は、材料が足りずに書けない | Yes |
-
-#### Article.ArticleKind Schema
-
-release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| Article.ArticleKind | string, <br>**Available values:** "release", "incident", "news", "guide", "experience", "opinion", "research", "tool" | release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品 |  |
 
 #### Article.ArticleList Schema
 
@@ -944,7 +933,6 @@ front は一面、main は主な話題、brief はその他の話題
 | url | string or null | 元のページの URL。null は URL のない記事 | Yes |
 | excerpt | string or null | 冒頭の文章。タグを除いたテキストで、200文字を超える分は切って「…」を付ける。null は取れていない | Yes |
 | digest | [Article.ArticleDigest](#articlearticledigest-schema) or null | LLM が書いた要点と、訳した題名。null は、まだ書いていないか、どちらもない | Yes |
-| kind | [Article.ArticleKind](#articlearticlekind-schema) or null | LLM が選んだ記事の種類。null は、まだ選んでいないか、どれにも当たらない | Yes |
 | fields | [ [Article.Field](#articlefield-schema) ] | LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない | Yes |
 | thumbnail_url | string or null | サムネイルのパス。null は画像がない | Yes |
 | published_at | dateTime or null | 相手サイトが示した公開日時。間違っていることもある。null は不明 | Yes |
