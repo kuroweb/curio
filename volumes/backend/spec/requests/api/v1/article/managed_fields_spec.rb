@@ -2,7 +2,7 @@ RSpec.describe "/api/v1/article/managed_fields", type: :request do
   let(:headers) { { "Origin" => "http://www.example.com" } }
   let(:path) { "/api/v1/article/managed_fields" }
 
-  it "GET は、絞り込みに出ない分野と除外した分野も、記事の数を付けて名前の順に返すこと" do
+  it "GET は、絞り込みに出ないタグと除外したタグも、記事の数を付けて名前の順に返すこと" do
     old = create_article(published_at: 31.days.ago)
     active = create_field("beta", create_article, old, created_at: 31.days.ago)
     inactive = create_field("Alpha", old, created_at: 31.days.ago)
@@ -18,7 +18,7 @@ RSpec.describe "/api/v1/article/managed_fields", type: :request do
     )
   end
 
-  it "POST は、分野を足すこと" do
+  it "POST は、タグを足すこと" do
     post(path, params: { name: "料理" }, headers:, as: :json)
 
     assert_schema_conform(201)
@@ -35,7 +35,7 @@ RSpec.describe "/api/v1/article/managed_fields", type: :request do
     end
   end
 
-  it "POST と PATCH は、除外した分野も含めて、表記だけが違う名前に 409 を返し、何も変えないこと" do
+  it "POST と PATCH は、除外したタグも含めて、表記だけが違う名前に 409 を返し、何も変えないこと" do
     create_field("Home Cooking", excluded: true)
     field = create_field("料理")
 
@@ -57,7 +57,7 @@ RSpec.describe "/api/v1/article/managed_fields", type: :request do
     end
   end
 
-  it "PATCH は、なくなった分野に 404 を返すこと" do
+  it "PATCH は、なくなったタグに 404 を返すこと" do
     patch("#{path}/0", params: { name: "園芸" }, headers:, as: :json)
 
     assert_schema_conform(404)

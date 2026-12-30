@@ -125,13 +125,13 @@ describe('ArticleBrowser', () => {
     expect(urls.at(-1)).toBe('/api/v1/article/articles?source_id=2&unread=false')
   })
 
-  it('分野で絞り込み、URL に残すこと', async () => {
+  it('タグで絞り込み、URL に残すこと', async () => {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
     const urls = stubApi()
     renderBrowser('', onUrlUpdate)
 
     await userEvent.selectOptions(
-      screen.getByLabelText('分野'),
+      screen.getByLabelText('タグ'),
       await screen.findByRole('option', { name: '園芸' }),
     )
 
@@ -140,7 +140,7 @@ describe('ArticleBrowser', () => {
     expect(urls.at(-1)).toBe('/api/v1/article/articles?field_id=6&unread=false')
   })
 
-  it('タブに出す分野を選んでいなければ、「すべて」に続けて、プルダウンと同じ分野を同じ順で並べること', async () => {
+  it('タブに出すタグを選んでいなければ、「すべて」に続けて、プルダウンと同じタグを同じ順で並べること', async () => {
     stubApi()
     renderBrowser('?field=6')
 
@@ -152,7 +152,7 @@ describe('ArticleBrowser', () => {
     ])
   })
 
-  it('タブに出す分野を選んでいれば、プルダウンにない分野も含めて、選んだ順に並べること', async () => {
+  it('タブに出すタグを選んでいれば、プルダウンにないタグも含めて、選んだ順に並べること', async () => {
     fieldTabs = [
       { id: 9, name: '天文' },
       { id: 5, name: '料理' },
@@ -166,7 +166,7 @@ describe('ArticleBrowser', () => {
       '天文',
       '料理',
     ])
-    const select = within(screen.getByLabelText('分野'))
+    const select = within(screen.getByLabelText('タグ'))
     expect(await select.findByRole('option', { name: '園芸' })).toBeInTheDocument()
     expect(select.queryByRole('option', { name: '天文' })).not.toBeInTheDocument()
 
@@ -176,14 +176,14 @@ describe('ArticleBrowser', () => {
     )
   })
 
-  it('タブにない分野をプルダウンで選ぶと、どのタブも選ばず、タブへキーボードで移れること', async () => {
+  it('タブにないタグをプルダウンで選ぶと、どのタブも選ばず、タブへキーボードで移れること', async () => {
     fieldTabs = [{ id: 5, name: '料理' }]
     stubApi()
     renderBrowser()
     await screen.findByRole('tab', { name: '料理' })
 
     await userEvent.selectOptions(
-      screen.getByLabelText('分野'),
+      screen.getByLabelText('タグ'),
       await screen.findByRole('option', { name: '園芸' }),
     )
 
@@ -193,7 +193,7 @@ describe('ArticleBrowser', () => {
     expect(await screen.findByText('条件に合う記事はありません')).toBeVisible()
   })
 
-  it('分野のタブで、ほかの絞り込みを残して切り替え、履歴を増やさないこと', async () => {
+  it('タグのタブで、ほかの絞り込みを残して切り替え、履歴を増やさないこと', async () => {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
     const urls = stubApi()
     renderBrowser('?unread=true', onUrlUpdate)
@@ -201,7 +201,7 @@ describe('ArticleBrowser', () => {
     await userEvent.click(await screen.findByRole('tab', { name: '園芸' }))
 
     await waitFor(() => expect(urls.at(-1)).toBe('/api/v1/article/articles?field_id=6&unread=true'))
-    expect(screen.getByLabelText('分野')).toHaveDisplayValue('園芸')
+    expect(screen.getByLabelText('タグ')).toHaveDisplayValue('園芸')
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?unread=true&field=6')
     expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('replace')
 
@@ -209,13 +209,13 @@ describe('ArticleBrowser', () => {
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?unread=true')
   })
 
-  it('分野のプルダウンでは、タブも切り替え、履歴を増やすこと', async () => {
+  it('タグのプルダウンでは、タブも切り替え、履歴を増やすこと', async () => {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
     stubApi()
     renderBrowser('', onUrlUpdate)
 
     await userEvent.selectOptions(
-      screen.getByLabelText('分野'),
+      screen.getByLabelText('タグ'),
       await screen.findByRole('option', { name: '園芸' }),
     )
 
@@ -223,7 +223,7 @@ describe('ArticleBrowser', () => {
     expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('push')
   })
 
-  it('読み進めてから分野のタブを押すと、一覧の先頭へ戻すこと', async () => {
+  it('読み進めてからタグのタブを押すと、一覧の先頭へ戻すこと', async () => {
     stubApi()
     renderBrowser()
     const tab = await screen.findByRole('tab', { name: '園芸' })
@@ -237,7 +237,7 @@ describe('ArticleBrowser', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, -500)
   })
 
-  it('選んだ分野のタブが見えるよう列を動かし、開いたときのほかは滑らかに動かすこと', async () => {
+  it('選んだタグのタブが見えるよう列を動かし、開いたときのほかは滑らかに動かすこと', async () => {
     stubApi()
     const scrollTo = vi.spyOn(Element.prototype, 'scrollTo')
     renderBrowser('?field=6')
@@ -282,7 +282,7 @@ describe('ArticleBrowser', () => {
     expect(tabNames()).toEqual(['すべて', '園芸'])
   })
 
-  it('左右のスワイプで、タブの順に隣の分野へ移り、履歴を増やさず、先頭へ戻すこと。両端では移らないこと', async () => {
+  it('左右のスワイプで、タブの順に隣のタグへ移り、履歴を増やさず、先頭へ戻すこと。両端では移らないこと', async () => {
     const urls = stubApi(
       ...[1, 2, 3, 4].map((id) => ({ articles: [article(id)], next_cursor: null })),
     )
@@ -312,7 +312,7 @@ describe('ArticleBrowser', () => {
     expect(urls).toHaveLength(4)
   })
 
-  it('タブに出す分野を選んでいれば、スワイプでも、選んだ順に移ること', async () => {
+  it('タブに出すタグを選んでいれば、スワイプでも、選んだ順に移ること', async () => {
     fieldTabs = [
       { id: 9, name: '天文' },
       { id: 5, name: '料理' },
@@ -370,7 +370,7 @@ describe('ArticleBrowser', () => {
     })
 
     it.each(['すべて', '園芸'])(
-      '滑って出ていく間に%sのタブを押したら、その分野を選んだままにすること',
+      '滑って出ていく間に%sのタブを押したら、そのタグを選んだままにすること',
       async (name) => {
         const link = await renderArticle()
         fireEvent.pointerDown(link, START)
@@ -418,7 +418,7 @@ describe('ArticleBrowser', () => {
       expect(screen.getByRole('tab', { name: 'すべて', selected: true })).toBeInTheDocument()
     })
 
-    it('隣の分野がない向きでは、一覧だけが少し動いて戻り、タブは動かないこと', async () => {
+    it('隣のタグがない向きでは、一覧だけが少し動いて戻り、タブは動かないこと', async () => {
       const link = await renderArticle()
       const bar = stubTabLayout({ すべて: 0, 料理: 500, 園芸: 700 })
 
@@ -486,11 +486,11 @@ describe('ArticleBrowser', () => {
       ['横の動きが短い', [-40, 0], {}],
       ['横に動かしてから戻した', [-40, 0], { farthestX: -100 }],
       ['マウスで動かした', [-100, 0], { pointerType: 'mouse' }],
-    ])('%sときは、分野を切り替えないこと', async (_, move, options) => {
+    ])('%sときは、タグを切り替えないこと', async (_, move, options) => {
       await expectNoSwitch(5, (link) => swipe(link, move, options))
     })
 
-    it('画面を拡大しているときは、分野を切り替えないこと', async () => {
+    it('画面を拡大しているときは、タグを切り替えないこと', async () => {
       await expectNoSwitch(5, (link) => {
         vi.stubGlobal('visualViewport', { scale: 2 })
         swipe(link, [-100, 0])
@@ -498,11 +498,11 @@ describe('ArticleBrowser', () => {
       })
     })
 
-    it('絞り込みの欄の上では、分野を切り替えないこと', async () => {
+    it('絞り込みの欄の上では、タグを切り替えないこと', async () => {
       await expectNoSwitch(5, () => swipe(screen.getByLabelText('情報源'), [-100, 0]))
     })
 
-    it('タブにない分野を選んでいるときは、左右のどちらでも切り替えないこと', async () => {
+    it('タブにないタグを選んでいるときは、左右のどちらでも切り替えないこと', async () => {
       fieldTabs = [{ id: 5, name: '料理' }]
       await expectNoSwitch(6, (link) => {
         swipe(link, [-100, 0])
@@ -511,7 +511,7 @@ describe('ArticleBrowser', () => {
     })
   })
 
-  it('分野を表示し、見出しだけのときも出すこと', async () => {
+  it('タグを表示し、見出しだけのときも出すこと', async () => {
     stubArticle({ fields: FIELDS })
     renderBrowser()
 

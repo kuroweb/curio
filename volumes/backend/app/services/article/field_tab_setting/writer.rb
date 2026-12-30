@@ -18,10 +18,10 @@ class Article
 
       def validate
         valid = @field_ids.is_a?(Array) && @field_ids.all?(Integer) && @field_ids.uniq.size == @field_ids.size
-        raise ArgumentError, "タブに出す分野を、重複のない ID の並びで指定してください" unless valid
+        raise ArgumentError, "タブに出すタグを、重複のない ID の並びで指定してください" unless valid
         return if Field.where(id: @field_ids, excluded: false).count == @field_ids.size
 
-        raise ArgumentError, "選んだ分野に、除外したか、なくなった分野があります"
+        raise ArgumentError, "選んだタグに、除外したか、なくなったタグがあります"
       end
     end
   end

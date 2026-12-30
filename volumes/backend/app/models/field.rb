@@ -3,7 +3,7 @@ class Field < ApplicationRecord
 
   has_many :article_fields, dependent: :restrict_with_exception
 
-  # 利用者が足した分野を LLM が選べるよう、記事がまだなくても、作ってから同じ日数は有効とする。
+  # 利用者が足したタグを LLM が選べるよう、記事がまだなくても、作ってから同じ日数は有効とする。
   scope :active, lambda {
     recent = Article.where(posted_at: ACTIVE_PERIOD.ago..)
     labeled = where(id: ArticleField.where(article_id: recent.select(:id)).select(:field_id))

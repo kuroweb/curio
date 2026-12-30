@@ -45,7 +45,7 @@ function failure(message: string) {
 }
 
 async function findNames() {
-  const group = await screen.findByRole('group', { name: '重視する分野' })
+  const group = await screen.findByRole('group', { name: '重視するタグ' })
   return within(group)
     .getAllByRole('button')
     .map((button) => button.textContent?.replace('＋', ''))
@@ -70,7 +70,7 @@ function savedBodies(fetchMock: ReturnType<typeof stubFetch>) {
 }
 
 describe('EditionFieldSettingPanel', () => {
-  it('記事の分野を1つの一覧に並べ、付け外しした結果を、保存するまで送らないこと', async () => {
+  it('記事のタグを1つの一覧に並べ、付け外しした結果を、保存するまで送らないこと', async () => {
     const fetchMock = stubFetch({
       settings: [setting('料理'), setting('手芸')],
       fields: [managedFields('手芸', '料理')],
@@ -93,7 +93,7 @@ describe('EditionFieldSettingPanel', () => {
     expect(savedBodies(fetchMock)).toEqual([[SETTING_PATH, '{"names":["手芸"]}']])
   })
 
-  it('表記だけが違う名前は、記事の分野と同じ1つとして並べること', async () => {
+  it('表記だけが違う名前は、記事のタグと同じ1つとして並べること', async () => {
     stubFetch({ settings: [setting('ai')], fields: [managedFields('ＡＩ')] })
     render(<EditionFieldSettingPanel />)
 
@@ -103,7 +103,7 @@ describe('EditionFieldSettingPanel', () => {
     expect(chip('ＡＩ')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('絞り込みに出ない分野は並べ、除外した分野は、指定していなければ並べないこと', async () => {
+  it('絞り込みに出ないタグは並べ、除外したタグは、指定していなければ並べないこと', async () => {
     stubFetch({
       settings: [setting()],
       fields: [managedFields(field('園芸', { active: false }), field('占い', { excluded: true }))],
@@ -113,7 +113,7 @@ describe('EditionFieldSettingPanel', () => {
     expect(await findNames()).toEqual(['園芸'])
   })
 
-  it('記事の分野にない指定も並べ、外して保存すると一覧から消えること', async () => {
+  it('記事のタグにない指定も並べ、外して保存すると一覧から消えること', async () => {
     const fetchMock = stubFetch({
       settings: [setting('占い', '手芸'), setting()],
       fields: [managedFields('料理', field('占い', { excluded: true }))],
@@ -132,23 +132,23 @@ describe('EditionFieldSettingPanel', () => {
     expect(savedBodies(fetchMock)).toEqual([[SETTING_PATH, '{"names":[]}']])
   })
 
-  it('10個に達したら、ほかの分野を選べず、外すとまた選べること', async () => {
-    const names = Array.from({ length: 10 }, (_, index) => `分野${index}`)
+  it('10個に達したら、ほかのタグを選べず、外すとまた選べること', async () => {
+    const names = Array.from({ length: 10 }, (_, index) => `タグ${index}`)
     stubFetch({ settings: [setting(...names)], fields: [managedFields(...names, '料理')] })
     render(<EditionFieldSettingPanel />)
 
     await findNames()
     expect(screen.getByText(/指定できるのは10個までです/)).toBeInTheDocument()
     expect(chip('料理')).toBeDisabled()
-    expect(chip('分野9')).toBeEnabled()
+    expect(chip('タグ9')).toBeEnabled()
 
-    await toggle('分野9')
+    await toggle('タグ9')
     await toggle('料理')
     expect(chip('料理')).toHaveAttribute('aria-pressed', 'true')
-    expect(chip('分野9')).toBeDisabled()
+    expect(chip('タグ9')).toBeDisabled()
   })
 
-  it('保存に失敗したら、理由を示し、選んだ分野を残すこと', async () => {
+  it('保存に失敗したら、理由を示し、選んだタグを残すこと', async () => {
     stubFetch({ settings: [setting(), failure('多すぎます')], fields: [managedFields('料理')] })
     render(<EditionFieldSettingPanel />)
 
@@ -161,7 +161,7 @@ describe('EditionFieldSettingPanel', () => {
     expect(screen.getByText('変更はまだ保存していません')).toBeInTheDocument()
   })
 
-  it('保存している間に選んだ分野を、保存の結果で消さないこと', async () => {
+  it('保存している間に選んだタグを、保存の結果で消さないこと', async () => {
     let finish = (_: Response) => {}
     const saving = new Promise<Response>((resolve) => {
       finish = resolve
@@ -185,12 +185,12 @@ describe('EditionFieldSettingPanel', () => {
     expect(screen.getByText('変更はまだ保存していません')).toBeInTheDocument()
   })
 
-  it('分野が1つもなければ、そのことと、追加できる画面を示すこと', async () => {
+  it('タグが1つもなければ、そのことと、追加できる画面を示すこと', async () => {
     stubFetch({ settings: [setting()] })
     render(<EditionFieldSettingPanel />)
 
-    expect(await screen.findByText('記事の分野は、まだありません')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '記事の分野' })).toHaveAttribute(
+    expect(await screen.findByText('記事のタグは、まだありません')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '記事のタグ' })).toHaveAttribute(
       'href',
       '/article/field',
     )
@@ -203,7 +203,7 @@ describe('EditionFieldSettingPanel', () => {
       fields: [managedFields('料理'), managedFields('料理')],
     },
     {
-      target: '記事の分野',
+      target: '記事のタグ',
       settings: [setting('料理'), setting('料理')],
       fields: [failure('失敗'), managedFields('料理')],
     },
@@ -211,7 +211,7 @@ describe('EditionFieldSettingPanel', () => {
     stubFetch(responses)
     render(<EditionFieldSettingPanel />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('重視する分野を読み込めません: 失敗')
+    expect(await screen.findByRole('alert')).toHaveTextContent('重視するタグを読み込めません: 失敗')
     expect(screen.queryByRole('button', { name: '保存する' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'もう一度読み込む' }))
 

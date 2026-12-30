@@ -28,7 +28,7 @@ RSpec.describe Article::FieldDiscovery::Runner do
     llm_result({ fields: fields.map { |name, articles| { name:, article_ids: articles.map(&:id) } } })
   end
 
-  it "2記事以上に当たる新しい分野だけを足して、その記事に付け、呼び出しを記録すること" do
+  it "2記事以上に当たる新しいタグだけを足して、その記事に付け、呼び出しを記録すること" do
     articles = Array.new(3) { add_article }
     stub_llm(discovered("料理" => articles.first(2), "園芸" => [articles.last]))
 
@@ -40,7 +40,7 @@ RSpec.describe Article::FieldDiscovery::Runner do
                                           input_tokens: 1000, output_tokens: 500, error: nil, finished_at: Time.current)
   end
 
-  it "いまある分野が返った記事には、1つの記事だけでもその分野を付けること" do
+  it "いまあるタグが返った記事には、1つの記事だけでもそのタグを付けること" do
     field = add_field("料理", add_article)
     article, = Array.new(2) { add_article }
     stub_llm(discovered("料理" => [article]))
@@ -50,10 +50,10 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect(article.fields).to eq([field])
   end
 
-  it "要点と一緒に渡しても分野が付かなかった、公開から7日以内の記事だけを渡すこと" do
+  it "要点と一緒に渡してもタグが付かなかった、公開から7日以内の記事だけを渡すこと" do
     articles = Array.new(2) { add_article }
-    add_field("料理", add_article(title: "分野のある記事"))
-    add_article(title: "分野がまだの記事", labeled_at: nil)
+    add_field("料理", add_article(title: "タグのある記事"))
+    add_article(title: "タグがまだの記事", labeled_at: nil)
     add_article(title: "古い記事", published_at: 8.days.ago)
     stub_llm(discovered({}))
 
@@ -77,7 +77,7 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect(articles.first.fields.map(&:name)).to eq(["料理"])
   end
 
-  it "トークンがないとき、記事が1つだけのとき、分野が上限に達したとき、紙面が決まる前は、LLM を呼ばないこと" do
+  it "トークンがないとき、記事が1つだけのとき、タグが上限に達したとき、紙面が決まる前は、LLM を呼ばないこと" do
     stub_llm(discovered({}))
     add_article
     described_class.call
@@ -98,7 +98,7 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect(LlmCall.count).to eq(0)
   end
 
-  it "渡していない記事が返ったら、分野を足さずに失敗とすること" do
+  it "渡していない記事が返ったら、タグを足さずに失敗とすること" do
     article, = Array.new(2) { add_article }
     other = create_article
     stub_llm(discovered("料理" => [article, other]))
@@ -109,7 +109,7 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect(calls.sole.error).to include("渡していない")
   end
 
-  it "LLM を待つ間に消された記事を除き、残りの記事に分野を付けること" do
+  it "LLM を待つ間に消された記事を除き、残りの記事にタグを付けること" do
     removed, *kept = Array.new(3) { |n| add_article(create_source(url: "https://example.org/#{n}")) }
     stub_llm(discovered("料理" => [removed, *kept]))
     allow(Llm::Client).to receive(:new).and_wrap_original do |original, **arguments|
@@ -130,7 +130,7 @@ RSpec.describe Article::FieldDiscovery::Runner do
     expect(calls.sole).to have_attributes(error: /想定外/, finished_at: Time.current)
   end
 
-  it "利用者が足した分野と、除外した分野を分けて渡し、除外した分野は返っても付けず、足さないこと" do
+  it "利用者が足したタグと、除外したタグを分けて渡し、除外したタグは返っても付けず、足さないこと" do
     articles = Array.new(2) { add_article }
     create_field("料理")
     create_field("園芸", excluded: true)
@@ -138,7 +138,7 @@ RSpec.describe Article::FieldDiscovery::Runner do
 
     described_class.call
 
-    expect(claude_received("input")).to include(%(いまある分野:\n["料理"]\n除外した分野:\n["園芸"]\n))
+    expect(claude_received("input")).to include(%(いまあるタグ:\n["料理"]\n除外したタグ:\n["園芸"]\n))
     expect(articles.map { |article| field_names(article) }).to eq([["料理"], ["料理"]])
     expect(Field.count).to eq(2)
   end

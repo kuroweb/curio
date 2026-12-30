@@ -5,7 +5,7 @@ info:
   description: 登録した情報源から集めた記事を、選別して読む API。日時は UTC で返す。変更の要求は、同じオリジンの画面からだけ受け付け、ほかには 403 を返す。403 の本文は Common.Error ではなく、error に文字列の cross_site_request だけを入れる。どのエンドポイントも、想定外のエラーでは 503 と Common.Error を返す
 tags:
   - name: Article
-    description: 集めた記事、分野、紙面を読む。記事を「あとで読む」に取っておく
+    description: 集めた記事、タグ、紙面を読む。記事を「あとで読む」に取っておく
   - name: Feedback
     description: 記事への反応を記録し、既読と未読を切り替える
   - name: Source
@@ -29,7 +29,7 @@ paths:
         - name: field_id
           in: query
           required: false
-          description: この分野が付いた記事に絞る
+          description: このタグが付いた記事に絞る
           schema:
             type: integer
             format: int64
@@ -248,11 +248,11 @@ paths:
   /api/v1/article/edition_field_setting:
     get:
       operationId: EditionFieldSettingOperations_show
-      description: 紙面の重要度を判断するときに重視する分野を返す
+      description: 紙面の重要度を判断するときに重視するタグを返す
       parameters: []
       responses:
         '200':
-          description: 重視する分野
+          description: 重視するタグ
           content:
             application/json:
               schema:
@@ -261,11 +261,11 @@ paths:
         - Article
     put:
       operationId: EditionFieldSettingOperations_update
-      description: 重視する分野を画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない
+      description: 重視するタグを画面での指定に変える。次に紙面を組むときから使い、組み終えた紙面は変えない
       parameters: []
       responses:
         '200':
-          description: 変えたあとの重視する分野
+          description: 変えたあとの重視するタグ
           content:
             application/json:
               schema:
@@ -427,11 +427,11 @@ paths:
   /api/v1/article/field_tab_setting:
     get:
       operationId: FieldTabSettingOperations_show
-      description: タブに出す分野を返す
+      description: タブに出すタグを返す
       parameters: []
       responses:
         '200':
-          description: タブに出す分野
+          description: タブに出すタグ
           content:
             application/json:
               schema:
@@ -440,17 +440,17 @@ paths:
         - Article
     put:
       operationId: FieldTabSettingOperations_update
-      description: タブに出す分野と順番を、まとめて変える。渡さなかった分野はタブから外す
+      description: タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す
       parameters: []
       responses:
         '200':
-          description: 変えたあとのタブに出す分野
+          description: 変えたあとのタブに出すタグ
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article.FieldTabSetting'
         '400':
-          description: field_ids がないか、同じ ID が2つあるか、除外した分野か、ない分野が入っている
+          description: field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている
           content:
             application/json:
               schema:
@@ -466,11 +466,11 @@ paths:
   /api/v1/article/fields:
     get:
       operationId: FieldOperations_index
-      description: 記事の絞り込みに使う分野をすべて返す
+      description: 記事の絞り込みに使うタグをすべて返す
       parameters: []
       responses:
         '200':
-          description: 絞り込みに使う分野
+          description: 絞り込みに使うタグ
           content:
             application/json:
               schema:
@@ -480,11 +480,11 @@ paths:
   /api/v1/article/managed_fields:
     get:
       operationId: ManagedFieldOperations_index
-      description: 絞り込みに出ない分野と、除外した分野も含めて、すべての分野を返す
+      description: 絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す
       parameters: []
       responses:
         '200':
-          description: すべての分野
+          description: すべてのタグ
           content:
             application/json:
               schema:
@@ -493,11 +493,11 @@ paths:
         - Article
     post:
       operationId: ManagedFieldOperations_create
-      description: 分野を足す。記事がまだなくても、足してから30日は LLM が選ぶ
+      description: タグを足す。記事がまだなくても、足してから30日は LLM が選ぶ
       parameters: []
       responses:
         '201':
-          description: 足した分野
+          description: 足したタグ
           content:
             application/json:
               schema:
@@ -509,7 +509,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '409':
-          description: 同じ名前の分野がある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む
+          description: 同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む
           content:
             application/json:
               schema:
@@ -525,18 +525,18 @@ paths:
   /api/v1/article/managed_fields/{id}:
     patch:
       operationId: ManagedFieldOperations_update
-      description: 分野の名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外した分野は、記事と絞り込みに出さず、LLM が書いても付けない。タブに出す分野からも外し、戻してもタブには戻さない
+      description: タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない
       parameters:
         - name: id
           in: path
           required: true
-          description: 変える分野の ID
+          description: 変えるタグの ID
           schema:
             type: integer
             format: int64
       responses:
         '200':
-          description: 変えたあとの分野
+          description: 変えたあとのタグ
           content:
             application/json:
               schema:
@@ -548,13 +548,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '404':
-          description: 分野がない
+          description: タグがない
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Common.Error'
         '409':
-          description: 同じ名前の分野がほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外した分野も含む
+          description: 同じ名前のタグがほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む
           content:
             application/json:
               schema:
@@ -1120,7 +1120,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Field'
-          description: LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない
+          description: LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない
         thumbnail_url:
           type: string
           nullable: true
@@ -1196,7 +1196,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Field'
-          description: LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない
+          description: LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない
         thumbnail_url:
           type: string
           nullable: true
@@ -1431,8 +1431,8 @@ components:
       properties:
         name:
           type: string
-          description: 分野の名前。前後の空白を除き、続く空白を1つにして、20文字まで
-      description: 分野の追加
+          description: タグの名前。前後の空白を除き、続く空白を1つにして、20文字まで
+      description: タグの追加
       additionalProperties: false
     Article.Edition:
       type: object
@@ -1489,8 +1489,8 @@ components:
           type: array
           items:
             type: string
-          description: 画面で指定した分野の名前。足した順。記事に付ける分野とは別に持ち、記事の分野が一覧から外れても残る。空は指定していない
-      description: 紙面の重要度を判断するときに重視する分野。names が空なら、LLM が候補の記事から読み取る
+          description: 画面で指定したタグの名前。足した順。記事に付けるタグとは別に持ち、記事のタグが一覧から外れても残る。空は指定していない
+      description: 紙面の重要度を判断するときに重視するタグ。names が空なら、LLM が候補の記事から読み取る
       additionalProperties: false
     Article.EditionList:
       type: object
@@ -1655,11 +1655,11 @@ components:
         id:
           type: integer
           format: int64
-          description: 分野の ID。記事の一覧の field_id に渡せる
+          description: タグの ID。記事の一覧の field_id に渡せる
         name:
           type: string
           description: LLM が最初に書いたとおりの名前か、利用者が付けた名前
-      description: 記事が何についてのものかを表す分野
+      description: 記事が何についてのものかを表すタグ
       additionalProperties: false
     Article.FieldList:
       type: object
@@ -1670,8 +1670,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Field'
-          description: 公開から30日以内の記事に付いたか、足してから30日以内の分野。除外した分野は入らない。名前の順
-      description: 記事の絞り込みに使う分野
+          description: 公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順
+      description: 記事の絞り込みに使うタグ
       additionalProperties: false
     Article.FieldTabSetting:
       type: object
@@ -1682,8 +1682,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Field'
-          description: タブに出す順。最近の記事に付いていない分野も入る。空は指定していない
-      description: 「すべての記事」のタブに出す分野。先頭の「すべて」のタブは含まない
+          description: タブに出す順。最近の記事に付いていないタグも入る。空は指定していない
+      description: 「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない
       additionalProperties: false
     Article.FoundArticle:
       type: object
@@ -1728,7 +1728,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.Field'
-          description: LLM が付けた、何についての記事かを表す分野。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない
+          description: LLM が付けた、何についての記事かを表すタグ。最も当てはまる順に2つまで。空は、まだ付けていないか、決められない
         thumbnail_url:
           type: string
           nullable: true
@@ -1789,21 +1789,21 @@ components:
         id:
           type: integer
           format: int64
-          description: 分野の ID。記事の一覧の field_id に渡せる
+          description: タグの ID。記事の一覧の field_id に渡せる
         name:
           type: string
           description: LLM が最初に書いたとおりの名前か、利用者が付けた名前
         active:
           type: boolean
-          description: LLM が選び、絞り込みの選択肢に出る分野か
+          description: LLM が選び、絞り込みの選択肢に出るタグか
         excluded:
           type: boolean
-          description: 利用者が除外した分野か。true なら、active はいつも false
+          description: 利用者が除外したタグか。true なら、active はいつも false
         article_count:
           type: integer
           format: int32
           description: 付いている記事の数。公開から30日を過ぎた記事も数える
-      description: 利用者が管理する分野
+      description: 利用者が管理するタグ
       additionalProperties: false
     Article.ManagedFieldList:
       type: object
@@ -1814,8 +1814,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Article.ManagedField'
-          description: すべての分野。名前の順
-      description: 利用者が管理する分野の一覧
+          description: すべてのタグ。名前の順
+      description: 利用者が管理するタグの一覧
       additionalProperties: false
     Article.SavedArticleList:
       type: object
@@ -1843,8 +1843,8 @@ components:
           type: array
           items:
             type: string
-          description: 画面で指定する分野の名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる
-      description: 重視する分野の変更
+          description: 画面で指定するタグの名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる
+      description: 重視するタグの変更
       additionalProperties: false
     Article.UpdateFieldRequest:
       type: object
@@ -1855,7 +1855,7 @@ components:
         excluded:
           type: boolean
           description: true なら除外し、false なら戻す
-      description: 分野の変更。渡した項目だけを変える
+      description: タグの変更。渡した項目だけを変える
       additionalProperties: false
     Article.UpdateFieldTabSettingRequest:
       type: object
@@ -1867,8 +1867,8 @@ components:
           items:
             type: integer
             format: int64
-          description: タブに出す分野の ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる
-      description: タブに出す分野の変更
+          description: タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる
+      description: タブに出すタグの変更
       additionalProperties: false
     Common.Error:
       type: object
@@ -2498,7 +2498,7 @@ components:
         - article_translation
         - article_detailed_digest
         - article_field_discovery
-      description: edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しい分野を探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
+      description: edition は紙面、article_digest は記事の要点、topic_deep_dive は話題の深掘り、edition_recomposition は紙面の手動の組み直し、recomposed_topic_deep_dive は組み直した紙面の話題の深掘り、article_translation は記事の日本語訳、article_detailed_digest は記事の詳しい要点、article_field_discovery は新しいタグを探す呼び出し。話題の深掘りの2つは、いまは呼び出さない
     Status.LlmPurposeUsage:
       type: object
       required:

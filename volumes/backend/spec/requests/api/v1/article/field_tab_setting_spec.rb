@@ -31,7 +31,7 @@ RSpec.describe "/api/v1/article/field_tab_setting", type: :request do
     expect(tab_names).to eq(%w[手芸 料理])
   end
 
-  it "PUT は、渡さなかった分野を外して順番を付け直し、空の配列なら指定をやめること" do
+  it "PUT は、渡さなかったタグを外して順番を付け直し、空の配列なら指定をやめること" do
     cooking, craft, garden = %w[料理 手芸 園芸].map { |name| create_field(name) }
     update_tabs(cooking, craft)
 
@@ -43,7 +43,7 @@ RSpec.describe "/api/v1/article/field_tab_setting", type: :request do
     expect(tab_names).to eq([])
   end
 
-  it "最近の記事に付いていない分野も、選べて、返し続けること" do
+  it "最近の記事に付いていないタグも、選べて、返し続けること" do
     old = create_field("天文", created_at: 31.days.ago)
 
     update_tabs(old)
@@ -52,7 +52,7 @@ RSpec.describe "/api/v1/article/field_tab_setting", type: :request do
     expect(tab_names).to eq(["天文"])
   end
 
-  it "除外した分野は外れ、戻しても入らないこと" do
+  it "除外したタグは外れ、戻しても入らないこと" do
     cooking = create_field("料理")
     craft = create_field("手芸")
     update_tabs(cooking, craft)

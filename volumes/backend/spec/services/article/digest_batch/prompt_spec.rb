@@ -39,7 +39,7 @@ RSpec.describe Article::DigestBatch::Prompt do
     expect(digest[:properties].keys).to eq(%i[id summary title fields])
   end
 
-  it "いまある分野を渡し、分野が増えてもプロンプトの版を変えないこと" do
+  it "いまあるタグを渡し、タグが増えてもプロンプトの版を変えないこと" do
     expect(content(field_names: %w[料理 園芸])).to include(%(["料理","園芸"]))
     expect(described_class.new([], field_names: ["料理"]).version).to eq(described_class.new([], field_names: []).version)
   end

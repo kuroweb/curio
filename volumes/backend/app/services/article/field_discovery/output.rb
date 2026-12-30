@@ -1,6 +1,6 @@
 class Article
   module FieldDiscovery
-    # LLM の出力を検査し、分野ごとの記事を、記事ごとの分野の名前に直す。
+    # LLM の出力を検査し、タグごとの記事を、記事ごとのタグの名前に直す。
     class Output
       class InvalidError < StandardError; end
 

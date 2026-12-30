@@ -59,7 +59,7 @@ class Article
       def scope
         articles = @unread ? Article.unread : Article.all
         articles = articles.in_source(parse_id(@source_id, "情報源")) if @source_id
-        articles = articles.in_field(parse_id(@field_id, "分野")) if @field_id
+        articles = articles.in_field(parse_id(@field_id, "タグ")) if @field_id
         articles = articles.where("(posted_at, articles.id) < (?, ?)", *Cursor.parse(@cursor)) if @cursor
         articles
       end

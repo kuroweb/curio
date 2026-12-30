@@ -74,20 +74,20 @@ RSpec.describe Article::DigestBatch::Output do
     expect { output(digest(ids[0]), digest(ids[0])) }.to raise_error(described_class::InvalidError, /2回/)
   end
 
-  it "2つまでの分野を返すこと" do
+  it "2つまでのタグを返すこと" do
     item = output(digest(ids[0], fields: ["料理", "園芸 入門", "天文"])).items.sole
 
     expect(item).to have_attributes(fields: ["料理", "園芸 入門"])
   end
 
-  it "要点を書き終えた記事では、使えない題名と要点が返っても、分野を使うこと" do
+  it "要点を書き終えた記事では、使えない題名と要点が返っても、タグを使うこと" do
     ArticleDigest.create!(article: articles.first, finished_at: Time.current)
     item = output(digest(ids[0], title: "あ" * 151, summary: "In English", fields: ["料理"])).items.sole
 
     expect(item).to have_attributes(title: nil, summary: nil, fields: ["料理"])
   end
 
-  it "使えない分野だけを捨て、要点は残すこと" do
+  it "使えないタグだけを捨て、要点は残すこと" do
     fields = [" ", "あ" * 21, "文字\u{FFFD}け", 1, "Ｃｏｏｋ", "cook"]
     item = output(digest(ids[0], fields:)).items.sole
 

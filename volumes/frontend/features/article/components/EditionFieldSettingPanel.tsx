@@ -46,14 +46,14 @@ export function EditionFieldSettingPanel() {
   return (
     <Stack component='section' aria-labelledby='edition-field-setting' maw={720}>
       <Title order={2} id='edition-field-setting'>
-        重視する分野
+        重視するタグ
       </Title>
       <Text size='sm'>
-        選んだ分野にとって重要な記事ほど、紙面で大きく扱います。1つも選ばなければ、集めた記事から分野を自動で判断します。保存すると、次に組む紙面から反映されます。
+        選んだタグに関わる重要な記事ほど、紙面で大きく扱います。1つも選ばなければ、何を重視するかを、集めた記事から自動で判断します。保存すると、次に組む紙面から反映されます。
       </Text>
       {error !== null && (
         <ErrorAlert
-          message={`重視する分野を読み込めません: ${error}`}
+          message={`重視するタグを読み込めません: ${error}`}
           onRetry={() => load(new AbortController().signal)}
         />
       )}

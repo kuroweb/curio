@@ -65,8 +65,8 @@ export function ArticleBrowser() {
         />
         <ItemSelect
           visibleFrom='sm'
-          label='分野'
-          missingLabel='一覧にない分野'
+          label='タグ'
+          missingLabel='一覧にないタグ'
           items={fields}
           value={filter.field}
           onChange={(field) => void setFilter({ field })}

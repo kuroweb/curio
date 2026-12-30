@@ -35,7 +35,7 @@ class Article
         Article.where(article_digests: { finished_at: nil })
       end
 
-      # 古い記事にだけ付いた分野は上限に数えないので、数える期間の記事に限る。
+      # 古い記事にだけ付いたタグは上限に数えないので、数える期間の記事に限る。
       def digested_without_labels
         Article.where(posted_at: Field::ACTIVE_PERIOD.ago..).where.not(article_digests: { finished_at: nil })
                .where(article_digests: { labeled_at: nil })

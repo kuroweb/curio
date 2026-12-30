@@ -37,7 +37,7 @@ class Article
         digests
       end
 
-      # 要点を書き終えた記事では、分野だけを使う。題名しか渡していない記事の要点は、推測で書かれている。日本語の題名は、訳ではなく言い換えが返ることがある。
+      # 要点を書き終えた記事では、タグだけを使う。題名しか渡していない記事の要点は、推測で書かれている。日本語の題名は、訳ではなく言い換えが返ることがある。
       def drop_unused(digest)
         article = @articles.fetch(digest[:id])
         return digest.merge(title: nil, summary: nil) if article.digest&.finished_at
@@ -62,7 +62,7 @@ class Article
         Item.new(article_id: digest[:id], title:, summary: digest[:summary]&.strip, fields: fields_of(digest))
       end
 
-      # 分野が使えなくても、要点は使う。
+      # タグが使えなくても、要点は使う。
       def fields_of(digest)
         names = Array(digest[:fields]).select { |name| valid_field?(name) }.map(&:squish)
         names.uniq { |name| Field.normalize(name) }.first(MAX_FIELDS)

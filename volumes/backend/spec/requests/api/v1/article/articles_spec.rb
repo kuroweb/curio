@@ -87,7 +87,7 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     end
   end
 
-  it "GET は、付けた順の分野を返し、絞り込めること" do
+  it "GET は、付けた順のタグを返し、絞り込めること" do
     article, = Array.new(2) { create_article(source) }
     later, first = %w[料理 園芸].map { |name| Field.create!(name:, normalized_name: name) }
     article.article_fields.create!(field: later, position: 2)

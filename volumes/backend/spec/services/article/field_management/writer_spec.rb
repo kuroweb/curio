@@ -12,7 +12,7 @@ RSpec.describe Article::FieldManagement::Writer do
     expect(Field.count).to eq(0)
   end
 
-  it "名前を変えても、付いた記事を引き継ぎ、紙面で重視する分野を変えないこと" do
+  it "名前を変えても、付いた記事を引き継ぎ、紙面で重視するタグを変えないこと" do
     article = create_article
     EditionFieldSetting.create!(id: 1, names: ["料理"])
 
@@ -22,7 +22,7 @@ RSpec.describe Article::FieldManagement::Writer do
     expect(EditionFieldSetting.names).to eq(["料理"])
   end
 
-  it "同じ分野の表記だけを変えられること" do
+  it "同じタグの表記だけを変えられること" do
     field = create_field("Home Cooking")
 
     described_class.call(field, { name: "home cooking" })

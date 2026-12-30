@@ -7,7 +7,7 @@ RSpec.describe Article::FieldDiscovery::Output do
     { name:, article_ids: }
   end
 
-  it "分野ごとの記事を、記事ごとの2つまでの分野に直すこと" do
+  it "タグごとの記事を、記事ごとの2つまでのタグに直すこと" do
     result = items(field("料理", 1, 2, 2), field("園芸 入門", 1), field("天文", 1), field("空", *[]))
 
     expect(result).to eq([{ article_id: 1, fields: ["料理", "園芸 入門"] }, { article_id: 2, fields: ["料理"] }])
