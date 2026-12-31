@@ -27,6 +27,14 @@ RSpec.describe Source::Remover do
       .to all(eq(0))
   end
 
+  it "タブの中身から外し、タブは残すこと" do
+    tab = create_tab(sources: [source, other])
+
+    described_class.call(source)
+
+    expect(tab.reload.sources).to eq([other])
+  end
+
   it "ほかの情報源にも載った記事は、既読の状態と一緒に残すこと" do
     article = create_article(source, other, read_at: Time.current)
     kept = create_article(other)

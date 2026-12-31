@@ -115,6 +115,52 @@ model UpdateFieldTabSettingRequest {
   field_ids: int64[];
 }
 
+@doc("名前を付けた記事の集まり。選んだタグか情報源の、どれかに当たる記事が入る")
+@extension("additionalProperties", false)
+model Tab {
+  @doc("タブの ID。記事の一覧の tab_id に渡せる。名前、順番、中身を変えても変わらない")
+  id: int64;
+
+  @doc("利用者が付けた名前。ほかのタブと同じこともある")
+  name: string;
+
+  @doc("選んだタグ。名前の順。除外したタグは入らない")
+  fields: Field[];
+
+  @doc("選んだ情報源。登録した順")
+  sources: ArticleSource[];
+}
+
+@doc("利用者が作ったタブの一覧")
+@extension("additionalProperties", false)
+model TabList {
+  @doc("すべてのタブ。利用者が並べた順。先頭に出す「すべて」は含まない")
+  tabs: Tab[];
+}
+
+@doc("保存するタブ")
+@extension("additionalProperties", false)
+model TabInput {
+  @doc("いまあるタブの ID。null なら新しく作る")
+  id: int64 | null;
+
+  @doc("タブの名前。前後の空白を除き、続く空白を1つにして、20文字まで")
+  name: string;
+
+  @doc("選ぶタグの ID。同じ ID は2つ入れられない。空なら、タグでは記事を入れない")
+  field_ids: int64[];
+
+  @doc("選ぶ情報源の ID。同じ ID は2つ入れられない。空なら、情報源では記事を入れない")
+  source_ids: int64[];
+}
+
+@doc("タブの変更")
+@extension("additionalProperties", false)
+model UpdateTabsRequest {
+  @doc("残すタブと新しいタブを、出す順にすべて並べたもの。同じ ID は2つ入れられない")
+  tabs: TabInput[];
+}
+
 @doc("同じ URL の掲載を1つに束ねた記事")
 @extension("additionalProperties", false)
 model Article {
@@ -421,6 +467,10 @@ interface ArticleOperations {
     @query
     field_id?: int64,
 
+    @doc("このタブに入る記事に絞る。ないタブなら0件")
+    @query
+    tab_id?: int64,
+
     @doc("true は未読に絞る")
     @query
     unread?: boolean = false,
@@ -475,7 +525,7 @@ interface ManagedFieldOperations {
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
     | Common.Conflict<"同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む">;
 
-  @doc("タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない")
+  @doc("タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない")
   @returnsDoc("変えたあとのタグ")
   @patch(#{ implicitOptionality: false })
   update(
@@ -505,6 +555,22 @@ interface FieldTabSettingOperations {
   update(@body body: UpdateFieldTabSettingRequest):
     | FieldTabSetting
     | Common.BadRequest<"field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている">;
+}
+
+@tag("Article")
+@route("/api/v1/article/tabs")
+interface TabOperations {
+  @doc("利用者が作ったタブを返す")
+  @returnsDoc("すべてのタブ")
+  @get
+  show(): TabList;
+
+  @doc("タブの名前、順番、中身を、まとめて変える。渡さなかったタグと情報源はタブから外し、渡さなかったタブは消す")
+  @returnsDoc("変えたあとのすべてのタブ")
+  @put
+  update(@body body: UpdateTabsRequest):
+    | TabList
+    | Common.BadRequest<"tabs がないか、名前がないか、長すぎるか、使えない文字があるか、同じ ID が2つあるか、除外したタグか、ないタブ、タグ、情報源が入っている">;
 }
 
 @tag("Article")

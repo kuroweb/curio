@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000031) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000010) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -110,6 +110,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000031) do
     t.datetime "updated_at", null: false
     t.index ["article_id", "kind"], name: "index_article_social_counts_on_article_id_and_kind", unique: true
     t.index ["next_fetch_at"], name: "index_article_social_counts_on_next_fetch_at"
+  end
+
+  create_table "article_tab_fields", comment: "タブに選んだタグ", force: :cascade do |t|
+    t.bigint "article_tab_id", null: false, comment: "タグを選んだタブ"
+    t.bigint "field_id", null: false, comment: "選んだタグ"
+    t.datetime "created_at", null: false
+    t.index ["article_tab_id", "field_id"], name: "index_article_tab_fields_on_article_tab_id_and_field_id", unique: true
+    t.index ["field_id"], name: "index_article_tab_fields_on_field_id"
+  end
+
+  create_table "article_tab_sources", comment: "タブに選んだ情報源", force: :cascade do |t|
+    t.bigint "article_tab_id", null: false, comment: "情報源を選んだタブ"
+    t.bigint "source_id", null: false, comment: "選んだ情報源"
+    t.datetime "created_at", null: false
+    t.index ["article_tab_id", "source_id"], name: "index_article_tab_sources_on_article_tab_id_and_source_id", unique: true
+    t.index ["source_id"], name: "index_article_tab_sources_on_source_id"
+  end
+
+  create_table "article_tabs", comment: "名前を付けた記事の集まり。選んだタグか情報源の、どれかに当たる記事が入る", force: :cascade do |t|
+    t.text "name", null: false, comment: "利用者が付けた名前"
+    t.integer "position", null: false, comment: "並べる順番。1から始まる"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "article_thumbnails", comment: "記事のサムネイル", force: :cascade do |t|
@@ -479,6 +502,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000031) do
   add_foreign_key "article_reading_aids", "articles"
   add_foreign_key "article_search_texts", "articles", on_delete: :cascade
   add_foreign_key "article_social_counts", "articles", on_delete: :cascade
+  add_foreign_key "article_tab_fields", "article_tabs", on_delete: :cascade
+  add_foreign_key "article_tab_fields", "fields"
+  add_foreign_key "article_tab_sources", "article_tabs", on_delete: :cascade
+  add_foreign_key "article_tab_sources", "sources", on_delete: :cascade
   add_foreign_key "article_thumbnails", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "articles", on_delete: :cascade
   add_foreign_key "edition_articles", "edition_topics"

@@ -12,9 +12,10 @@ class Article
         new(...).call
       end
 
-      def initialize(source_id: nil, field_id: nil, unread: false, query: nil, cursor: nil)
+      def initialize(source_id: nil, field_id: nil, tab_id: nil, unread: false, query: nil, cursor: nil) # rubocop:disable Metrics/ParameterLists -- API の絞り込みの条件をそのまま受け取る
         @source_id = source_id
         @field_id = field_id
+        @tab_id = tab_id
         @unread = unread
         @query = query.to_s
         @cursor = cursor
@@ -60,6 +61,7 @@ class Article
         articles = @unread ? Article.unread : Article.all
         articles = articles.in_source(parse_id(@source_id, "情報源")) if @source_id
         articles = articles.in_field(parse_id(@field_id, "タグ")) if @field_id
+        articles = articles.in_tab(parse_id(@tab_id, "タブ")) if @tab_id
         articles = articles.where("(posted_at, articles.id) < (?, ?)", *Cursor.parse(@cursor)) if @cursor
         articles
       end

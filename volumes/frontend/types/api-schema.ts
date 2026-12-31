@@ -261,7 +261,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** @description タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない */
+    /** @description タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない */
     patch: operations['ManagedFieldOperations_update']
     trace?: never
   }
@@ -295,6 +295,24 @@ export interface paths {
     post?: never
     /** @description 記事を「あとで読む」から外す。取っておいていない記事なら何も変えない */
     delete: operations['SavedArticleOperations_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/article/tabs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description 利用者が作ったタブを返す */
+    get: operations['TabOperations_show']
+    /** @description タブの名前、順番、中身を、まとめて変える。渡さなかったタグと情報源はタブから外し、渡さなかったタブは消す */
+    put: operations['TabOperations_update']
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -928,6 +946,39 @@ export interface components {
       /** @description 続きを読むときに cursor に渡す値。null は続きがない */
       next_cursor: string | null
     }
+    /** @description 名前を付けた記事の集まり。選んだタグか情報源の、どれかに当たる記事が入る */
+    'Article.Tab': {
+      /**
+       * Format: int64
+       * @description タブの ID。記事の一覧の tab_id に渡せる。名前、順番、中身を変えても変わらない
+       */
+      id: number
+      /** @description 利用者が付けた名前。ほかのタブと同じこともある */
+      name: string
+      /** @description 選んだタグ。名前の順。除外したタグは入らない */
+      fields: components['schemas']['Article.Field'][]
+      /** @description 選んだ情報源。登録した順 */
+      sources: components['schemas']['Article.ArticleSource'][]
+    }
+    /** @description 保存するタブ */
+    'Article.TabInput': {
+      /**
+       * Format: int64
+       * @description いまあるタブの ID。null なら新しく作る
+       */
+      id: number | null
+      /** @description タブの名前。前後の空白を除き、続く空白を1つにして、20文字まで */
+      name: string
+      /** @description 選ぶタグの ID。同じ ID は2つ入れられない。空なら、タグでは記事を入れない */
+      field_ids: number[]
+      /** @description 選ぶ情報源の ID。同じ ID は2つ入れられない。空なら、情報源では記事を入れない */
+      source_ids: number[]
+    }
+    /** @description 利用者が作ったタブの一覧 */
+    'Article.TabList': {
+      /** @description すべてのタブ。利用者が並べた順。先頭に出す「すべて」は含まない */
+      tabs: components['schemas']['Article.Tab'][]
+    }
     /** @description 重視するタグの変更 */
     'Article.UpdateEditionFieldSettingRequest': {
       /** @description 画面で指定するタグの名前をすべて並べたもの。1つ20文字まで、全部で10個まで。すでに指定してある名前だけなら、超えていても残せる。前後の空白を除き、続く空白と改行は1つの空白にし、空の名前は除く。全角と半角、大文字と小文字、空白だけが違う名前は、先のものだけを残す。空の配列なら、画面での指定をやめる */
@@ -944,6 +995,11 @@ export interface components {
     'Article.UpdateFieldTabSettingRequest': {
       /** @description タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる */
       field_ids: number[]
+    }
+    /** @description タブの変更 */
+    'Article.UpdateTabsRequest': {
+      /** @description 残すタブと新しいタブを、出す順にすべて並べたもの。同じ ID は2つ入れられない */
+      tabs: components['schemas']['Article.TabInput'][]
     }
     /** @description 失敗したときの応答 */
     'Common.Error': {
@@ -1387,6 +1443,8 @@ export interface operations {
         source_id?: number
         /** @description このタグが付いた記事に絞る */
         field_id?: number
+        /** @description このタブに入る記事に絞る。ないタブなら0件 */
+        tab_id?: number
         /** @description true は未読に絞る */
         unread?: boolean
         /** @description 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない */
@@ -2133,6 +2191,59 @@ export interface operations {
       }
       /** @description 記事がない */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Common.Error']
+        }
+      }
+    }
+  }
+  TabOperations_show: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description すべてのタブ */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.TabList']
+        }
+      }
+    }
+  }
+  TabOperations_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Article.UpdateTabsRequest']
+      }
+    }
+    responses: {
+      /** @description 変えたあとのすべてのタブ */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Article.TabList']
+        }
+      }
+      /** @description tabs がないか、名前がないか、長すぎるか、使えない文字があるか、同じ ID が2つあるか、除外したタグか、ないタブ、タグ、情報源が入っている */
+      400: {
         headers: {
           [name: string]: unknown
         }

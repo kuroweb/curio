@@ -34,6 +34,14 @@ paths:
             type: integer
             format: int64
           explode: false
+        - name: tab_id
+          in: query
+          required: false
+          description: このタブに入る記事に絞る。ないタブなら0件
+          schema:
+            type: integer
+            format: int64
+          explode: false
         - name: unread
           in: query
           required: false
@@ -525,7 +533,7 @@ paths:
   /api/v1/article/managed_fields/{id}:
     patch:
       operationId: ManagedFieldOperations_update
-      description: タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない
+      description: タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない
       parameters:
         - name: id
           in: path
@@ -639,6 +647,45 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
+  /api/v1/article/tabs:
+    get:
+      operationId: TabOperations_show
+      description: 利用者が作ったタブを返す
+      parameters: []
+      responses:
+        '200':
+          description: すべてのタブ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.TabList'
+      tags:
+        - Article
+    put:
+      operationId: TabOperations_update
+      description: タブの名前、順番、中身を、まとめて変える。渡さなかったタグと情報源はタブから外し、渡さなかったタブは消す
+      parameters: []
+      responses:
+        '200':
+          description: 変えたあとのすべてのタブ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article.TabList'
+        '400':
+          description: tabs がないか、名前がないか、長すぎるか、使えない文字があるか、同じ ID が2つあるか、除外したタグか、ないタブ、タグ、情報源が入っている
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Common.Error'
+      tags:
+        - Article
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Article.UpdateTabsRequest'
   /api/v1/feedback/reactions:
     post:
       operationId: ReactionOperations_create
@@ -1834,6 +1881,75 @@ components:
           description: 続きを読むときに cursor に渡す値。null は続きがない
       description: 「あとで読む」に取っておいた記事の、1回分
       additionalProperties: false
+    Article.Tab:
+      type: object
+      required:
+        - id
+        - name
+        - fields
+        - sources
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: タブの ID。記事の一覧の tab_id に渡せる。名前、順番、中身を変えても変わらない
+        name:
+          type: string
+          description: 利用者が付けた名前。ほかのタブと同じこともある
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Field'
+          description: 選んだタグ。名前の順。除外したタグは入らない
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.ArticleSource'
+          description: 選んだ情報源。登録した順
+      description: 名前を付けた記事の集まり。選んだタグか情報源の、どれかに当たる記事が入る
+      additionalProperties: false
+    Article.TabInput:
+      type: object
+      required:
+        - id
+        - name
+        - field_ids
+        - source_ids
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          description: いまあるタブの ID。null なら新しく作る
+        name:
+          type: string
+          description: タブの名前。前後の空白を除き、続く空白を1つにして、20文字まで
+        field_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 選ぶタグの ID。同じ ID は2つ入れられない。空なら、タグでは記事を入れない
+        source_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 選ぶ情報源の ID。同じ ID は2つ入れられない。空なら、情報源では記事を入れない
+      description: 保存するタブ
+      additionalProperties: false
+    Article.TabList:
+      type: object
+      required:
+        - tabs
+      properties:
+        tabs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.Tab'
+          description: すべてのタブ。利用者が並べた順。先頭に出す「すべて」は含まない
+      description: 利用者が作ったタブの一覧
+      additionalProperties: false
     Article.UpdateEditionFieldSettingRequest:
       type: object
       required:
@@ -1869,6 +1985,18 @@ components:
             format: int64
           description: タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる
       description: タブに出すタグの変更
+      additionalProperties: false
+    Article.UpdateTabsRequest:
+      type: object
+      required:
+        - tabs
+      properties:
+        tabs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article.TabInput'
+          description: 残すタブと新しいタブを、出す順にすべて並べたもの。同じ ID は2つ入れられない
+      description: タブの変更
       additionalProperties: false
     Common.Error:
       type: object

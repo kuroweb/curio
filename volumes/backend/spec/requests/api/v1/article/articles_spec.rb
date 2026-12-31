@@ -78,8 +78,18 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     expect(response.parsed_body["next_cursor"]).to be_nil
   end
 
+  it "GET は、tab_id のタブに入る記事に絞ること" do
+    article, = Array.new(2) { create_article(source) }
+    tab = create_tab(fields: [create_field("料理", article)])
+
+    get "/api/v1/article/articles", params: { tab_id: tab.id }
+
+    assert_schema_conform(200)
+    expect(response.parsed_body["articles"].pluck("id")).to eq([article.id])
+  end
+
   it "GET は、不正な指定に 400 を返すこと" do
-    [{ source_id: "a" }, { field_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" },
+    [{ source_id: "a" }, { field_id: "a" }, { tab_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" },
      { query: "a" * 101 }, { cursor: "2026-13-01T00:00:00.000000Z_1" }].each do |params|
       get("/api/v1/article/articles", params:)
 
