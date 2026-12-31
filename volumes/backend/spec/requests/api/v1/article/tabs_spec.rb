@@ -77,7 +77,7 @@ RSpec.describe "/api/v1/article/tabs", type: :request do
     kept = tab("暮らし", id: current.id, fields: [field])
 
     [nil, "暮らし", [1], [kept, "手芸"], [kept, kept],
-     [kept.merge(id: 0)], [kept.merge(name: " ")], [kept.merge(name: "あ" * 21)],
+     [kept.merge(id: 0)], [kept.merge(id: [current.id])], [kept.merge(name: " ")], [kept.merge(name: "あ" * 21)],
      [kept.merge(name: "暮\u0000らし")], [kept.except(:field_ids)], [kept.merge(field_ids: ["料理"])],
      [kept.merge(field_ids: [field.id, field.id])], [kept.merge(field_ids: [excluded.id])],
      [kept.merge(source_ids: [0])], [kept.merge(name: "変更"), kept.merge(id: nil, source_ids: [0])]].each do |tabs|

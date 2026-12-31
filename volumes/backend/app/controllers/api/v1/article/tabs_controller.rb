@@ -13,10 +13,10 @@ module Api
 
         private
 
-        # permit は、配列の中のハッシュでない要素を黙って捨てるので、そのまま渡すと、いまあるタブを消してしまう。
+        # permit は、形の違う値を黙って捨てるので、捨てたまま渡すと、いまあるタブを消してしまう。
         def tabs_params
-          tabs = params.permit(tabs: [:id, :name, { field_ids: [], source_ids: [] }])[:tabs]
-          tabs if tabs&.size == params[:tabs]&.size
+          permitted = params.permit(tabs: [:id, :name, { field_ids: [], source_ids: [] }])
+          permitted[:tabs] if permitted.to_h[:tabs] == params.to_unsafe_h[:tabs]
         end
 
         def tabs_json
