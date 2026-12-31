@@ -109,6 +109,7 @@ flowchart LR
 
 - 削除の前に、一緒に消える記事と残る記事の件数を示して確認する。消える記事に「あとで読む」に入れた記事があれば、その件数も示す。取り消せない。
 - その情報源だけから集めた記事を、本文、冒頭の文章、[要点](../article/digest.md)、[タグ](../article/tag.md)、サムネイル、[検索用のテキスト](../article/overview.md#言葉で探す)、反応、紙面の候補にした記録と一緒に消す。ほかの情報源にも載った記事は残す。
+- [タブ](../article/tab.md)の中身からも外れる。タブは残る。
 - 消える記事には、[「あとで読む」](../article/overview.md#あとで読む)に取っておいた記事も含む。元のページの URL と情報源の名前は、記事が載った情報源の記録から出すので、情報源なしでは残せない。API は、消える記事のうち取っておいた記事の件数も返す。残したいときは[休止](#休止と再開)を使う。
 - 取得した応答と取得の履歴も消す。
 - 記事の識別子も残さないので、同じ情報源を登録し直すと、相手サイトがまだ配っている記事が未読で戻る。
@@ -176,7 +177,7 @@ flowchart LR
 
 | API | 役割 |
 | --- | --- |
-| [`GET /api/v1/source/sources`](../../development/api/schema/README.md#get-apiv1sourcesources) | 情報源の画面と、記事の画面の絞り込みの選択肢で、一覧を読む |
+| [`GET /api/v1/source/sources`](../../development/api/schema/README.md#get-apiv1sourcesources) | 情報源の画面と、「すべての記事」の絞り込みと「タブの編集」の選択肢で、一覧を読む |
 | [`POST /api/v1/source/sources`](../../development/api/schema/README.md#post-apiv1sourcesources) | 情報源を登録する |
 | [`GET /api/v1/source/sources/{id}`](../../development/api/schema/README.md#get-apiv1sourcesourcesid) | 情報源の変更の画面で、いまの設定を読む |
 | [`PATCH /api/v1/source/sources/{id}`](../../development/api/schema/README.md#patch-apiv1sourcesourcesid) | 情報源の設定を変える。休止と再開にも使う |

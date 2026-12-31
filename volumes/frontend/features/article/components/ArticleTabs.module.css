@@ -1,6 +1,6 @@
 .bar,
 .tab {
-  --field-color: light-dark(
+  --tab-color: light-dark(
     color-mix(in srgb, var(--tile-light) 85%, var(--mantine-color-black)),
     var(--tile-dark)
   );
@@ -13,7 +13,7 @@
   z-index: var(--mantine-z-index-app);
   margin-inline: calc(-1 * var(--mantine-spacing-md));
   padding-top: 4px;
-  border-bottom: 3px solid var(--field-color);
+  border-bottom: 3px solid var(--tab-color);
   background: var(--mantine-color-body);
 
   @media (prefers-reduced-motion: no-preference) {
@@ -24,8 +24,8 @@
   &[data-following] {
     border-color: color-mix(
       in srgb,
-      var(--next-color, var(--field-color)) var(--progress),
-      var(--field-color)
+      var(--next-color, var(--tab-color)) var(--progress),
+      var(--tab-color)
     );
 
     &,
@@ -73,16 +73,16 @@
     color-mix(in srgb, var(--tile-light) 60%, var(--mantine-color-black)),
     color-mix(in srgb, var(--tile-dark) 60%, var(--mantine-color-white))
   );
-  --field-text: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+  --tab-text: light-dark(var(--mantine-color-white), var(--mantine-color-black));
 
   flex: none;
   min-height: 36px;
   border: 0;
-  background: color-mix(in srgb, var(--field-color) var(--selected), var(--pale-color));
+  background: color-mix(in srgb, var(--tab-color) var(--selected), var(--pale-color));
   /* 背景と同じ割合で混ぜると、途中で文字が背景に溶けるので、半分のあたりで入れ替える。 */
   color: color-mix(
     in srgb,
-    var(--field-text) clamp(0%, (var(--selected) - 45%) * 10, 100%),
+    var(--tab-text) clamp(0%, (var(--selected) - 45%) * 10, 100%),
     var(--pale-text)
   );
 

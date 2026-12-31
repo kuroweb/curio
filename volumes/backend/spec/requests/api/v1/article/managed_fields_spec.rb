@@ -2,10 +2,11 @@ RSpec.describe "/api/v1/article/managed_fields", type: :request do
   let(:headers) { { "Origin" => "http://www.example.com" } }
   let(:path) { "/api/v1/article/managed_fields" }
 
-  it "GET は、絞り込みに出ないタグと除外したタグも、記事の数を付けて名前の順に返すこと" do
+  it "GET は、LLM に渡さないタグと除外したタグも、記事の数を付けて名前の順に返すこと" do
     old = create_article(published_at: 31.days.ago)
     active = create_field("beta", create_article, old, created_at: 31.days.ago)
     inactive = create_field("Alpha", old, created_at: 31.days.ago)
+    added = create_field("delta")
     excluded = create_field("gamma", create_article, excluded: true)
 
     get path
@@ -14,6 +15,7 @@ RSpec.describe "/api/v1/article/managed_fields", type: :request do
     expect(response.parsed_body["fields"]).to eq(
       [{ "id" => inactive.id, "name" => "Alpha", "active" => false, "excluded" => false, "article_count" => 1 },
        { "id" => active.id, "name" => "beta", "active" => true, "excluded" => false, "article_count" => 2 },
+       { "id" => added.id, "name" => "delta", "active" => true, "excluded" => false, "article_count" => 0 },
        { "id" => excluded.id, "name" => "gamma", "active" => false, "excluded" => true, "article_count" => 1 }]
     )
   end

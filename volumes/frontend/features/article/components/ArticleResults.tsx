@@ -16,40 +16,40 @@ import type { ArticleLayout } from '../hooks/useArticleLayout'
 interface Props {
   query: string
   sourceId: number | null
-  fieldId: number | null
+  tabId: number | null
   unread: boolean
   layout: ArticleLayout
   onClear: () => void
 }
 
-type Filter = Pick<Props, 'query' | 'fieldId' | 'unread'>
+type Filter = Pick<Props, 'query' | 'tabId' | 'unread'>
 
-function emptyTitle({ query, fieldId, unread }: Filter): string {
+function emptyTitle({ query, tabId, unread }: Filter): string {
   if (query !== '') return `「${query}」に合う記事は見つかりません`
-  if (fieldId !== null) return '条件に合う記事はありません'
+  if (tabId !== null) return '条件に合う記事はありません'
   return unread ? '未読の記事はありません' : 'この情報源の記事はありません'
 }
 
-export function ArticleResults({ query, sourceId, fieldId, unread, layout, onClear }: Props) {
+export function ArticleResults({ query, sourceId, tabId, unread, layout, onClear }: Props) {
   const fetchPage = useCallback(
     (cursor: string | undefined, signal: AbortSignal) =>
       fetchArticles(
         {
           query: query || undefined,
           sourceId: sourceId ?? undefined,
-          fieldId: fieldId ?? undefined,
+          tabId: tabId ?? undefined,
           unread,
           cursor,
         },
         signal,
       ),
-    [query, sourceId, fieldId, unread],
+    [query, sourceId, tabId, unread],
   )
-  const narrowed = query !== '' || sourceId !== null || fieldId !== null
+  const narrowed = query !== '' || sourceId !== null || tabId !== null
 
   return (
     <ArticlePages
-      name={`articles-${sourceId}-${fieldId}-${unread}-${query}`}
+      name={`articles-${sourceId}-${tabId}-${unread}-${query}`}
       label='記事'
       query={query}
       layout={layout}
@@ -57,7 +57,7 @@ export function ArticleResults({ query, sourceId, fieldId, unread, layout, onCle
       fetchPage={fetchPage}
       empty={
         narrowed || unread ? (
-          <Notice title={emptyTitle({ query, fieldId, unread })}>
+          <Notice title={emptyTitle({ query, tabId, unread })}>
             <Button variant='default' onClick={onClear}>
               絞り込みを外す
             </Button>

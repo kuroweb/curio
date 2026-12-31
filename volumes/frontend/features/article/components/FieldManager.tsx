@@ -174,7 +174,7 @@ export function FieldManager() {
             除外したタグ
           </Title>
           <Text size='sm' c='dimmed'>
-            記事と絞り込みに出さず、これからの記事にも付けません。
+            記事とタブに出さず、これからの記事にも付けません。
           </Text>
           <FieldRows
             label='除外したタグ'
@@ -225,7 +225,7 @@ function FieldRows({ label, empty, fields, action }: RowsProps) {
             {field.name}
             {!field.active && !field.excluded && (
               <Text size='xs' c='dimmed'>
-                最近の記事にないので、絞り込みに出ません
+                最近の記事にないので、これから付けるタグの候補から外しています
               </Text>
             )}
           </div>

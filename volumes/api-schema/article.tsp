@@ -30,7 +30,7 @@ model ArticleDigest {
 @doc("記事が何についてのものかを表すタグ")
 @extension("additionalProperties", false)
 model Field {
-  @doc("タグの ID。記事の一覧の field_id に渡せる")
+  @doc("タグの ID。タブの field_ids に渡せる")
   id: int64;
 
   @doc("LLM が最初に書いたとおりの名前か、利用者が付けた名前")
@@ -55,19 +55,12 @@ model ArticleSocialCount {
   count: int32;
 }
 
-@doc("記事の絞り込みに使うタグ")
-@extension("additionalProperties", false)
-model FieldList {
-  @doc("公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順")
-  fields: Field[];
-}
-
 @doc("利用者が管理するタグ")
 @extension("additionalProperties", false)
 model ManagedField {
   ...Field;
 
-  @doc("LLM が選び、絞り込みの選択肢に出るタグか")
+  @doc("公開から30日以内の記事に付いたか、足してから30日以内で、LLM が選べるタグか")
   active: boolean;
 
   @doc("利用者が除外したタグか。true なら、active はいつも false")
@@ -99,20 +92,6 @@ model UpdateFieldRequest {
 
   @doc("true なら除外し、false なら戻す")
   excluded?: boolean;
-}
-
-@doc("「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない")
-@extension("additionalProperties", false)
-model FieldTabSetting {
-  @doc("タブに出す順。最近の記事に付いていないタグも入る。空は指定していない")
-  fields: Field[];
-}
-
-@doc("タブに出すタグの変更")
-@extension("additionalProperties", false)
-model UpdateFieldTabSettingRequest {
-  @doc("タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる")
-  field_ids: int64[];
 }
 
 @doc("名前を付けた記事の集まり。選んだタグか情報源の、どれかに当たる記事が入る")
@@ -463,10 +442,6 @@ interface ArticleOperations {
     @query
     source_id?: int64,
 
-    @doc("このタグが付いた記事に絞る")
-    @query
-    field_id?: int64,
-
     @doc("このタブに入る記事に絞る。ないタブなら0件")
     @query
     tab_id?: int64,
@@ -498,18 +473,9 @@ interface ArticleOperations {
 }
 
 @tag("Article")
-@route("/api/v1/article/fields")
-interface FieldOperations {
-  @doc("記事の絞り込みに使うタグをすべて返す")
-  @returnsDoc("絞り込みに使うタグ")
-  @get
-  index(): FieldList;
-}
-
-@tag("Article")
 @route("/api/v1/article/managed_fields")
 interface ManagedFieldOperations {
-  @doc("絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す")
+  @doc("LLM が選べないタグと、除外したタグも含めて、すべてのタグを返す")
   @returnsDoc("すべてのタグ")
   @get
   index(): ManagedFieldList;
@@ -525,7 +491,7 @@ interface ManagedFieldOperations {
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
     | Common.Conflict<"同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む">;
 
-  @doc("タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない")
+  @doc("タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事に出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない")
   @returnsDoc("変えたあとのタグ")
   @patch(#{ implicitOptionality: false })
   update(
@@ -539,22 +505,6 @@ interface ManagedFieldOperations {
     | Common.BadRequest<"名前がないか、長すぎるか、使えない文字がある">
     | Common.NotFound<"タグがない">
     | Common.Conflict<"同じ名前のタグがほかにある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む">;
-}
-
-@tag("Article")
-@route("/api/v1/article/field_tab_setting")
-interface FieldTabSettingOperations {
-  @doc("タブに出すタグを返す")
-  @returnsDoc("タブに出すタグ")
-  @get
-  show(): FieldTabSetting;
-
-  @doc("タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す")
-  @returnsDoc("変えたあとのタブに出すタグ")
-  @put
-  update(@body body: UpdateFieldTabSettingRequest):
-    | FieldTabSetting
-    | Common.BadRequest<"field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている">;
 }
 
 @tag("Article")

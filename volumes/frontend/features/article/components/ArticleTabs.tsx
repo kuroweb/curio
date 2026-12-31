@@ -10,14 +10,14 @@ import { PencilIcon } from '@/components/ui/icons'
 
 import { tileColorClass } from '../lib/tileColor'
 
-import classes from './FieldTabs.module.css'
+import classes from './ArticleTabs.module.css'
 
-import type { Field } from '../api/types'
+import type { Tab } from '../api/types'
 
 const ALL = 'all'
 const SETTLE_MS = 200
 
-export interface FieldTabsHandle {
+export interface ArticleTabsHandle {
   // ratio は、一覧の幅に対する、横に動かした割合。左へ動かすと負になる。
   follow: (ratio: number) => void
   settle: (switched: boolean) => void
@@ -30,8 +30,8 @@ interface Following {
 }
 
 interface Props {
-  ref: Ref<FieldTabsHandle>
-  fields: Field[] | null
+  ref: Ref<ArticleTabsHandle>
+  tabs: Tab[] | null
   value: number | null
   outsideTabs: boolean
   onChange: (value: number | null) => void
@@ -59,9 +59,9 @@ function slideTo(list: HTMLElement, left: number) {
   }
 }
 
-export function FieldTabs({
+export function ArticleTabs({
   ref,
-  fields,
+  tabs,
   value,
   outsideTabs,
   onChange,
@@ -73,7 +73,7 @@ export function FieldTabs({
   const panelRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const current = value === null ? ALL : String(value)
-  const loaded = fields !== null
+  const loaded = tabs !== null
   const reducedMotion = useReducedMotion()
   const positionedRef = useRef(false)
   const followingRef = useRef<Following>(null)
@@ -99,7 +99,7 @@ export function FieldTabs({
             following.to = centeredLeft(list, next)
             bar.style.setProperty(
               '--next-color',
-              getComputedStyle(next).getPropertyValue('--field-color'),
+              getComputedStyle(next).getPropertyValue('--tab-color'),
             )
             next.setAttribute('data-next', '')
           }
@@ -148,7 +148,7 @@ export function FieldTabs({
         className={`${classes.bar} ${outsideTabs ? classes.none : colorClass(value)}`}
       >
         <div ref={listRef} className={classes.scroller}>
-          <Tabs.List aria-label='タグのタブ' className={classes.list}>
+          <Tabs.List aria-label='記事のタブ' className={classes.list}>
             {/* 選ばれたタブがないと、Mantine はどのタブにもキーボードで移れなくする。 */}
             <Tabs.Tab
               value={ALL}
@@ -157,7 +157,7 @@ export function FieldTabs({
             >
               すべて
             </Tabs.Tab>
-            {fields?.map(({ id, name }) => (
+            {tabs?.map(({ id, name }) => (
               <Tabs.Tab key={id} value={String(id)} className={`${classes.tab} ${colorClass(id)}`}>
                 {name}
               </Tabs.Tab>

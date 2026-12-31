@@ -5,7 +5,7 @@ export function useArticleFilter() {
     {
       query: parseAsString.withDefault(''),
       source: parseAsInteger,
-      field: parseAsInteger,
+      tab: parseAsInteger,
       unread: parseAsBoolean.withDefault(false),
     },
     { history: 'push' },

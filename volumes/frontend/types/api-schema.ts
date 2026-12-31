@@ -195,41 +195,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/article/field_tab_setting': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description タブに出すタグを返す */
-    get: operations['FieldTabSettingOperations_show']
-    /** @description タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す */
-    put: operations['FieldTabSettingOperations_update']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/v1/article/fields': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description 記事の絞り込みに使うタグをすべて返す */
-    get: operations['FieldOperations_index']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/api/v1/article/managed_fields': {
     parameters: {
       query?: never
@@ -237,7 +202,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** @description 絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す */
+    /** @description LLM が選べないタグと、除外したタグも含めて、すべてのタグを返す */
     get: operations['ManagedFieldOperations_index']
     put?: never
     /** @description タグを足す。記事がまだなくても、足してから30日は LLM が選ぶ */
@@ -261,7 +226,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** @description タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない */
+    /** @description タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事に出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない */
     patch: operations['ManagedFieldOperations_update']
     trace?: never
   }
@@ -854,21 +819,11 @@ export interface components {
     'Article.Field': {
       /**
        * Format: int64
-       * @description タグの ID。記事の一覧の field_id に渡せる
+       * @description タグの ID。タブの field_ids に渡せる
        */
       id: number
       /** @description LLM が最初に書いたとおりの名前か、利用者が付けた名前 */
       name: string
-    }
-    /** @description 記事の絞り込みに使うタグ */
-    'Article.FieldList': {
-      /** @description 公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順 */
-      fields: components['schemas']['Article.Field'][]
-    }
-    /** @description 「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない */
-    'Article.FieldTabSetting': {
-      /** @description タブに出す順。最近の記事に付いていないタグも入る。空は指定していない */
-      fields: components['schemas']['Article.Field'][]
     }
     /** @description 条件に合う記事 */
     'Article.FoundArticle': {
@@ -919,12 +874,12 @@ export interface components {
     'Article.ManagedField': {
       /**
        * Format: int64
-       * @description タグの ID。記事の一覧の field_id に渡せる
+       * @description タグの ID。タブの field_ids に渡せる
        */
       id: number
       /** @description LLM が最初に書いたとおりの名前か、利用者が付けた名前 */
       name: string
-      /** @description LLM が選び、絞り込みの選択肢に出るタグか */
+      /** @description 公開から30日以内の記事に付いたか、足してから30日以内で、LLM が選べるタグか */
       active: boolean
       /** @description 利用者が除外したタグか。true なら、active はいつも false */
       excluded: boolean
@@ -990,11 +945,6 @@ export interface components {
       name?: string
       /** @description true なら除外し、false なら戻す */
       excluded?: boolean
-    }
-    /** @description タブに出すタグの変更 */
-    'Article.UpdateFieldTabSettingRequest': {
-      /** @description タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる */
-      field_ids: number[]
     }
     /** @description タブの変更 */
     'Article.UpdateTabsRequest': {
@@ -1441,8 +1391,6 @@ export interface operations {
       query?: {
         /** @description この情報源に載った記事に絞る */
         source_id?: number
-        /** @description このタグが付いた記事に絞る */
-        field_id?: number
         /** @description このタブに入る記事に絞る。ないタブなら0件 */
         tab_id?: number
         /** @description true は未読に絞る */
@@ -1915,79 +1863,6 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Common.Error']
-        }
-      }
-    }
-  }
-  FieldTabSettingOperations_show: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description タブに出すタグ */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Article.FieldTabSetting']
-        }
-      }
-    }
-  }
-  FieldTabSettingOperations_update: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['Article.UpdateFieldTabSettingRequest']
-      }
-    }
-    responses: {
-      /** @description 変えたあとのタブに出すタグ */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Article.FieldTabSetting']
-        }
-      }
-      /** @description field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Common.Error']
-        }
-      }
-    }
-  }
-  FieldOperations_index: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description 絞り込みに使うタグ */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Article.FieldList']
         }
       }
     }

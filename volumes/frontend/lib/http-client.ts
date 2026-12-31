@@ -89,9 +89,14 @@ function snakecaseKeys(value: Record<string, unknown>): Record<string, unknown> 
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
-      item,
+      snakecase(item),
     ]),
   )
+}
+
+function snakecase(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(snakecase)
+  return isObject(value) ? snakecaseKeys(value) : value
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

@@ -1,6 +1,6 @@
 /* 滑る一覧が、本文の余白で切れず、画面の端まで出ていくようにする。 */
 .area {
-  /* 記事が少ないタグでも、画面の下のほうで受け取る。 */
+  /* 記事が少ないタブでも、画面の下のほうで受け取る。 */
   min-height: 60dvh;
   margin-inline: calc(-1 * var(--mantine-spacing-md));
   overflow-x: clip;

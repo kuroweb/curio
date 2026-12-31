@@ -26,14 +26,6 @@ paths:
             type: integer
             format: int64
           explode: false
-        - name: field_id
-          in: query
-          required: false
-          description: このタグが付いた記事に絞る
-          schema:
-            type: integer
-            format: int64
-          explode: false
         - name: tab_id
           in: query
           required: false
@@ -432,63 +424,10 @@ paths:
                 $ref: '#/components/schemas/Common.Error'
       tags:
         - Article
-  /api/v1/article/field_tab_setting:
-    get:
-      operationId: FieldTabSettingOperations_show
-      description: タブに出すタグを返す
-      parameters: []
-      responses:
-        '200':
-          description: タブに出すタグ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Article.FieldTabSetting'
-      tags:
-        - Article
-    put:
-      operationId: FieldTabSettingOperations_update
-      description: タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す
-      parameters: []
-      responses:
-        '200':
-          description: 変えたあとのタブに出すタグ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Article.FieldTabSetting'
-        '400':
-          description: field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Common.Error'
-      tags:
-        - Article
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Article.UpdateFieldTabSettingRequest'
-  /api/v1/article/fields:
-    get:
-      operationId: FieldOperations_index
-      description: 記事の絞り込みに使うタグをすべて返す
-      parameters: []
-      responses:
-        '200':
-          description: 絞り込みに使うタグ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Article.FieldList'
-      tags:
-        - Article
   /api/v1/article/managed_fields:
     get:
       operationId: ManagedFieldOperations_index
-      description: 絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す
+      description: LLM が選べないタグと、除外したタグも含めて、すべてのタグを返す
       parameters: []
       responses:
         '200':
@@ -533,7 +472,7 @@ paths:
   /api/v1/article/managed_fields/{id}:
     patch:
       operationId: ManagedFieldOperations_update
-      description: タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない
+      description: タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事に出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない
       parameters:
         - name: id
           in: path
@@ -1702,35 +1641,11 @@ components:
         id:
           type: integer
           format: int64
-          description: タグの ID。記事の一覧の field_id に渡せる
+          description: タグの ID。タブの field_ids に渡せる
         name:
           type: string
           description: LLM が最初に書いたとおりの名前か、利用者が付けた名前
       description: 記事が何についてのものかを表すタグ
-      additionalProperties: false
-    Article.FieldList:
-      type: object
-      required:
-        - fields
-      properties:
-        fields:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.Field'
-          description: 公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順
-      description: 記事の絞り込みに使うタグ
-      additionalProperties: false
-    Article.FieldTabSetting:
-      type: object
-      required:
-        - fields
-      properties:
-        fields:
-          type: array
-          items:
-            $ref: '#/components/schemas/Article.Field'
-          description: タブに出す順。最近の記事に付いていないタグも入る。空は指定していない
-      description: 「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない
       additionalProperties: false
     Article.FoundArticle:
       type: object
@@ -1836,13 +1751,13 @@ components:
         id:
           type: integer
           format: int64
-          description: タグの ID。記事の一覧の field_id に渡せる
+          description: タグの ID。タブの field_ids に渡せる
         name:
           type: string
           description: LLM が最初に書いたとおりの名前か、利用者が付けた名前
         active:
           type: boolean
-          description: LLM が選び、絞り込みの選択肢に出るタグか
+          description: 公開から30日以内の記事に付いたか、足してから30日以内で、LLM が選べるタグか
         excluded:
           type: boolean
           description: 利用者が除外したタグか。true なら、active はいつも false
@@ -1972,19 +1887,6 @@ components:
           type: boolean
           description: true なら除外し、false なら戻す
       description: タグの変更。渡した項目だけを変える
-      additionalProperties: false
-    Article.UpdateFieldTabSettingRequest:
-      type: object
-      required:
-        - field_ids
-      properties:
-        field_ids:
-          type: array
-          items:
-            type: integer
-            format: int64
-          description: タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる
-      description: タブに出すタグの変更
       additionalProperties: false
     Article.UpdateTabsRequest:
       type: object

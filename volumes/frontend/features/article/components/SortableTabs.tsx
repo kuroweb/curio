@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
-import { ActionIcon, Text } from '@mantine/core'
+import { ActionIcon, Text, UnstyledButton } from '@mantine/core'
 import { useDrag } from '@mantine/hooks'
 
-import { GripIcon, RemoveCircleIcon } from '@/components/ui/icons'
+import { GripIcon, PencilIcon, RemoveCircleIcon } from '@/components/ui/icons'
 
 import { tileColorClass } from '../lib/tileColor'
 
-import classes from './FieldTabEditor.module.css'
+import classes from './TabEditor.module.css'
 
-import type { Field } from '../api/types'
+import type { Tab } from '../api/types'
 
 // 上の題名と下の「保存する」に隠れる前に、画面を送り始める。
 const SCROLL_EDGE_PX = 110
 const SCROLL_STEP_PX = 6
 
 interface Props {
-  fields: Field[]
+  tabs: Tab[]
   onReorder: (from: number, to: number) => void
   onRemove: (id: number) => void
+  onEdit: (tab: Tab) => void
 }
 
 interface Gesture {
@@ -44,7 +45,7 @@ function measure(list: HTMLElement, { from, grabbedAt, pointerY }: Gesture): Dra
   return { from, to: from + Math.round(y / rowHeight), y }
 }
 
-export function SortableFieldTabs({ fields, onReorder, onRemove }: Props) {
+export function SortableTabs({ tabs, onReorder, onRemove, onEdit }: Props) {
   const listRef = useRef<HTMLUListElement>(null)
   const gestureRef = useRef<Gesture>({ from: 0, grabbedAt: 0, pointerY: 0 })
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -92,7 +93,7 @@ export function SortableFieldTabs({ fields, onReorder, onRemove }: Props) {
   return (
     <ul
       ref={listRef}
-      aria-label='出しているタグ'
+      aria-label='タブ'
       className={classes.rows}
       data-dragging={dragging || undefined}
     >
@@ -104,18 +105,19 @@ export function SortableFieldTabs({ fields, onReorder, onRemove }: Props) {
           いつも先頭
         </Text>
       </li>
-      {fields.map((field, index) => (
+      {tabs.map((tab, index) => (
         <SortableRow
-          key={field.id}
-          field={field}
+          key={tab.id}
+          tab={tab}
           offset={drag && offset(drag, index)}
           dragged={drag?.from === index}
           onDrag={(state) => handleDrag(index, state)}
           onMove={(step) => {
             const to = index + step
-            if (to >= 0 && to < fields.length) onReorder(index, to)
+            if (to >= 0 && to < tabs.length) onReorder(index, to)
           }}
-          onRemove={() => onRemove(field.id)}
+          onRemove={() => onRemove(tab.id)}
+          onEdit={() => onEdit(tab)}
         />
       ))}
     </ul>
@@ -129,16 +131,22 @@ function offset({ from, to, y }: Drag, index: number): string | null {
   return null
 }
 
+function contentsLabel({ fields, sources }: Tab): string {
+  const names = [...fields.map(({ name }) => `#${name}`), ...sources.map(({ name }) => name)]
+  return names.length === 0 ? '中身はありません' : names.join(' ')
+}
+
 interface RowProps {
-  field: Field
+  tab: Tab
   offset: string | null
   dragged: boolean
   onDrag: (state: useDrag.State) => void
   onMove: (step: -1 | 1) => void
   onRemove: () => void
+  onEdit: () => void
 }
 
-function SortableRow({ field, offset, dragged, onDrag, onMove, onRemove }: RowProps) {
+function SortableRow({ tab, offset, dragged, onDrag, onMove, onRemove, onEdit }: RowProps) {
   const { ref } = useDrag<HTMLButtonElement>(onDrag)
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -157,20 +165,34 @@ function SortableRow({ field, offset, dragged, onDrag, onMove, onRemove }: RowPr
         size={44}
         variant='subtle'
         color='danger'
-        aria-label={`${field.name}を外す`}
+        aria-label={`${tab.name}を消す`}
         onClick={onRemove}
       >
         <RemoveCircleIcon />
       </ActionIcon>
-      <span className={`${classes.mark} ${tileColorClass(field.id)}`} />
-      <span className={classes.name}>{field.name}</span>
+      <span className={`${classes.mark} ${tileColorClass(tab.id)}`} />
+      <UnstyledButton
+        className={classes.open}
+        aria-label={`${tab.name}の中身を変える`}
+        onClick={onEdit}
+      >
+        <div className={classes.name}>
+          <Text truncate lh={1.4}>
+            {tab.name}
+          </Text>
+          <Text size='xs' c='dimmed' truncate>
+            {contentsLabel(tab)}
+          </Text>
+        </div>
+        <PencilIcon />
+      </UnstyledButton>
       <ActionIcon
         ref={ref}
         size={44}
         variant='subtle'
         color='gray'
         className={classes.grip}
-        aria-label={`${field.name}を並び替える（上下の矢印キー）`}
+        aria-label={`${tab.name}を並び替える（上下の矢印キー）`}
         onKeyDown={handleKeyDown}
       >
         <GripIcon />

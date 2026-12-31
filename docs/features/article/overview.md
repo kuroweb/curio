@@ -22,7 +22,7 @@ flowchart LR
     browser -->|"画面を開く"| frontend
     browser -->|"API を呼ぶ"| api
     browser -->|"元の記事を開く"| page
-    api -->|"記事を読み、既読、「あとで読む」、重視するタグを記録する"| db
+    api -->|"記事を読み、既読、「あとで読む」、重視するタグ、タブを記録する"| db
     worker -->|"紙面、日本語訳、詳しい要点、要点、タグ、冒頭の文章、本文、サムネイル、いいねやブックマークの数を保存する"| db
     worker -->|"Claude Code で記事を渡し、紙面、日本語訳、詳しい要点、要点、タグを受け取る"| llm
     worker -->|"記事のページと画像、いいねの数を取る"| proxy
@@ -73,14 +73,14 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 ### すべての記事
 
 - 集めた記事を新着順に表示する。50件ずつ、「続きを読み込む」で足す。
-- 日本時間の日ごとに「今日」「昨日」と日付の見出しで区切り、記事には時刻だけを出す。言葉、情報源、タグのどれかで絞り込むと、記事のある日が飛び飛びになるので、区切らずに記事ごとに日付を出す。
+- 日本時間の日ごとに「今日」「昨日」と日付の見出しで区切り、記事には時刻だけを出す。「すべて」のほかのタブを選ぶか、言葉か情報源で絞り込むと、記事のある日が飛び飛びになるので、区切らずに記事ごとに日付を出す。
 - UTC の0時ちょうどの記事には、時刻を出さない。日付しか示さない情報源の記事がこの時刻になり、「9:00」と出すと誤りになるためである。
-- 言葉、情報源、[タグ](tag.md#絞り込み)、「未読だけ」で絞り込める。条件は組み合わせられ、URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。タグは、色の付いた[タブ](tag.md#タグのタブ)と、一覧の左右の[スワイプ](tag.md#スワイプでの切り替え)でも切り替えられる。
+- 利用者が作った[タブ](tab.md)で、読む記事を切り替える。一覧の左右の[スワイプ](tab.md#スワイプでの切り替え)でも切り替えられる。
+- 言葉、情報源、「未読だけ」で、いま見ているタブの中を絞り込める。条件は組み合わせられ、タブと一緒に URL に残るので、再読み込みしても、ブラウザで戻っても保たれる。
 - 狭い画面では、記事が画面の下へ押し出されないように、次のようにする。
   - 画面の題名は出さず、読み上げにだけ残す。
   - 検索、絞り込み、記事の見せ方の欄を、画面の一番上に、折り返さずに高さの低い1行で並べる。収まらない欄は、行を横に動かして選ぶ。
-  - 欄の行は、読み進めると上へ流れて消え、その下のタグのタブだけが画面の上に残る。
-  - タグのプルダウンは出さない。タグはタブで選ぶ。
+  - 欄の行は、読み進めると上へ流れて消え、その下のタブの列だけが画面の上に残る。
 - [言葉で探す](#言葉で探す)ときは、100文字まで入力できる。
 - 記事の見せ方は、要点か冒頭の文章と、サムネイルを出す「画像あり」と、題名、タグ、情報源、日付、いいねやブックマークの数だけを詰めて並べる「見出しだけ」から選ぶ。選んだ見せ方はブラウザに残り、「あとで読む」と共通である。
 - 開いたあとは自動では読み直さない。「未読だけ」で既読にした記事も、読み直すまでは残る。
@@ -90,7 +90,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 
 - どの画面でも、ナビゲーションの「検索」（スマートフォンでは「その他」の中）か `/` で検索の欄を開き、言葉を入れると「すべての記事」の検索の結果へ移る。前の画面の絞り込みは引き継がない。
 - 「すべての記事」では、「検索」か `/` で画面の検索欄へ移る。検索欄に言葉を入れ、Enter か、欄の右端の虫めがねの印を押す。ほかの絞り込み、続きの読み込みと組み合わせられる。
-- 題名、冒頭の文章、取得した応答にあった本文、[要点](digest.md)と訳した題名のどれかに含む記事を返す。英語の記事も、要点があれば日本語の言葉で見つかる。[記事のページの本文](preview.md#記事のページと画像の取得)は探さない。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
+- 題名、冒頭の文章、取得した応答にあった本文、[要点](digest.md)と訳した題名のどれかに含む記事を返す。英語の記事も、要点があれば日本語の言葉で見つかる。[記事のページの本文](preview.md#記事のページと画像の取得)とタグは探さない。空白で区切った言葉は、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。
 - 英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。
 - 日本語は、語の途中からでも一致する。英数字は、単語の先頭からの一致だけを数える。「ai」で「said」や「available」を拾わないためである。「rail」は「rails」に一致し、「sql」は「postgresql」に一致しない。
 - これらをつなげて変えた、検索用のテキストを `article_search_texts` に持ち、PostgreSQL の `pg_trgm` の索引で探す。索引は3文字からしか効かないので、日本語の1文字を2つに増やして、2文字の言葉でも効かせる。探す言葉も同じ決まりで変えるので、決まりを変えるときは、すべての記事の検索用のテキストを作り直す。
@@ -174,15 +174,22 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 
 ### タグ
 
-開く前に何についての記事かが分かるように、LLM が記事ごとにタグを付ける。「すべての記事」の絞り込みにも使う。詳しくは[タグ](tag.md)にある。
+開く前に何についての記事かが分かるように、LLM が記事ごとにタグを付ける。[タブ](tab.md)に出す記事を選ぶのにも使う。詳しくは[タグ](tag.md)にある。
 
 - [タグの一覧](tag.md#タグの一覧)
 - [タグの管理](tag.md#タグの管理)
-- [タブに出すタグ](tag.md#タブに出すタグ)
 - [見せ方](tag.md#見せ方)
-- [絞り込み](tag.md#絞り込み)
 - [付け方](tag.md#付け方)
 - [新しいタグを探す](tag.md#新しいタグを探す)
+
+### タブ
+
+関心ごとに記事をまとめて読めるように、「すべての記事」の一覧を、利用者が作ったタブで切り替える。タブには、選んだタグか情報源の、どれかに当たる記事が出る。詳しくは[タブ](tab.md)にある。
+
+- [タブに出る記事](tab.md#タブに出る記事)
+- [タブの編集](tab.md#タブの編集)
+- [タブの列](tab.md#タブの列)
+- [スワイプでの切り替え](tab.md#スワイプでの切り替え)
 
 ### 冒頭の文章とサムネイル
 
@@ -210,7 +217,7 @@ LLM が1日分の記事の重要度を判断し、新聞のような紙面を組
 | 今日 | `/` | 最新の紙面を読む |
 | 紙面一覧 | `/article/edition` | 組み終えた紙面を、その日の話題とともに日付の新しい順に並べる |
 | 日付ごとの紙面 | `/article/edition/<日付>` | その日の紙面を読む。前後の紙面へ移る |
-| すべての記事 | `/article` | 集めた記事を新着順に読む。言葉、情報源、タグ、未読で絞り込む。[タブに出すタグ](tag.md#タブに出すタグ)を選ぶ |
+| すべての記事 | `/article` | 集めた記事を新着順に読む。[タブ](tab.md)で切り替え、言葉、情報源、未読で絞り込む。[タブの編集](tab.md#タブの編集)もここでする |
 | あとで読む | `/article/saved` | 取っておいた記事を読む |
 | 記事の画面 | `/article/<記事の ID>` | 記事1件の[本文](reader.md)を読む |
 | 記事のタグ | `/article/field` | 記事に付ける[タグ](tag.md#タグの管理)を見て、追加し、名前を変え、除外する |
@@ -285,12 +292,11 @@ flowchart LR
 | [`PUT /api/v1/article/edition_field_setting`](../../development/api/schema/README.md#put-apiv1articleedition_field_setting) | 重視するタグの名前を画面で指定する。空なら指定をやめる |
 | [`GET /api/v1/article/articles`](../../development/api/schema/README.md#get-apiv1articlearticles) | 「すべての記事」で、条件に合う記事を50件ずつ読む |
 | [`GET /api/v1/article/articles/{id}`](../../development/api/schema/README.md#get-apiv1articlearticlesid) | 記事の画面で、記事1件を本文つきで読む |
-| [`GET /api/v1/article/fields`](../../development/api/schema/README.md#get-apiv1articlefields) | 「すべての記事」の絞り込みに使うタグを読む |
 | [`GET /api/v1/article/managed_fields`](../../development/api/schema/README.md#get-apiv1articlemanaged_fields) | 「記事のタグ」、「紙面の設定」、「タブの編集」で、除外したタグも含めて、すべてのタグを読む |
 | [`POST /api/v1/article/managed_fields`](../../development/api/schema/README.md#post-apiv1articlemanaged_fields) | タグを足す |
 | [`PATCH /api/v1/article/managed_fields/{id}`](../../development/api/schema/README.md#patch-apiv1articlemanaged_fieldsid) | タグの名前を変え、除外し、戻す |
-| [`GET /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#get-apiv1articlefield_tab_setting) | 「すべての記事」で、タブに出すタグを、出す順に読む |
-| [`PUT /api/v1/article/field_tab_setting`](../../development/api/schema/README.md#put-apiv1articlefield_tab_setting) | タブに出すタグと順番を、まとめて変える。空なら指定をやめる |
+| [`GET /api/v1/article/tabs`](../../development/api/schema/README.md#get-apiv1articletabs) | 「すべての記事」で、タブと中身を、出す順に読む |
+| [`PUT /api/v1/article/tabs`](../../development/api/schema/README.md#put-apiv1articletabs) | 「タブの編集」で、タブの名前、順番、中身を、まとめて変える |
 | [`GET /api/v1/article/articles/{article_id}/thumbnail`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_idthumbnail) | どの画面でも、サムネイルを読む |
 | [`GET /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#get-apiv1articlearticlesarticle_iddetailed_digest) | 記事の画面で、詳しい要点と、その状況を読む |
 | [`POST /api/v1/article/articles/{article_id}/detailed_digest`](../../development/api/schema/README.md#post-apiv1articlearticlesarticle_iddetailed_digest) | 詳しい要点を頼む |
@@ -310,8 +316,11 @@ flowchart LR
 | [`article_search_texts`](../../development/database/schema/public.article_search_texts.md) | 検索用のテキストを持つ。情報源の取得、記事のページの取得、要点の保存が書く |
 | [`article_digests`](../../development/database/schema/public.article_digests.md) | LLM が書いた要点と訳した題名、タグを付け終えた日時、LLM に渡した回数を持つ |
 | [`article_reading_aids`](../../development/database/schema/public.article_reading_aids.md) | 記事の日本語訳と詳しい要点を、頼まれた日時、始まりと終わりの日時、失敗の理由とともに持つ |
-| [`fields`](../../development/database/schema/public.fields.md) | タグの一覧と、タブに出す順番を持つ。要点の保存、新しいタグを探す処理、「記事のタグ」と「タブの編集」での操作が書く |
+| [`fields`](../../development/database/schema/public.fields.md) | タグの一覧を持つ。要点の保存、新しいタグを探す処理、「記事のタグ」での操作が書く |
 | [`article_fields`](../../development/database/schema/public.article_fields.md) | 記事に付けたタグと、その順番を持つ |
+| [`article_tabs`](../../development/database/schema/public.article_tabs.md) | タブの名前と順番を持つ。「タブの編集」が書く |
+| [`article_tab_fields`](../../development/database/schema/public.article_tab_fields.md) | タブに選んだタグを持つ。「タブの編集」が書き、タグの除外が消す |
+| [`article_tab_sources`](../../development/database/schema/public.article_tab_sources.md) | タブに選んだ情報源を持つ。「タブの編集」が書き、情報源の削除で DB が消す |
 | [`article_previews`](../../development/database/schema/public.article_previews.md) | 冒頭の文章と、記事のページと画像を取るための状況を持つ |
 | [`article_images`](../../development/database/schema/public.article_images.md) | 本文の画像のうち元のページに大きさがないものと、[調べた大きさ](reader.md#本文の画像の大きさ)を持つ |
 | [`article_thumbnails`](../../development/database/schema/public.article_thumbnails.md) | 縮小したサムネイルを持つ |
@@ -353,6 +362,19 @@ erDiagram
     bigint id PK
     bigint article_id FK
     bigint field_id FK
+  }
+  article_tabs {
+    bigint id PK
+  }
+  article_tab_fields {
+    bigint id PK
+    bigint article_tab_id FK
+    bigint field_id FK
+  }
+  article_tab_sources {
+    bigint id PK
+    bigint article_tab_id FK
+    bigint source_id FK
   }
   article_previews {
     bigint id PK
@@ -407,6 +429,10 @@ erDiagram
   articles ||--o{ article_reading_aids : "has many"
   articles ||--o{ article_fields : "has many"
   fields ||--o{ article_fields : "has many"
+  article_tabs ||--o{ article_tab_fields : "has many"
+  fields ||--o{ article_tab_fields : "has many"
+  article_tabs ||--o{ article_tab_sources : "has many"
+  sources ||--o{ article_tab_sources : "has many"
   articles ||--o| article_previews : "has one"
   articles ||--o| article_thumbnails : "has one"
   articles ||--o{ article_social_counts : "has many"

@@ -23,6 +23,10 @@
   }
 }
 
+.body:focus {
+  outline: none;
+}
+
 .rows {
   margin: 0;
   padding: 0;
@@ -34,7 +38,7 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  height: 52px;
+  height: 60px;
   border-bottom: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-body);
 
@@ -70,6 +74,34 @@
   background: light-dark(var(--tile-light), var(--tile-dark));
 }
 
+/* 行の中の空いた所も、押せるようにする。 */
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  height: 100%;
+
+  svg {
+    flex: none;
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.add {
+  width: 100%;
+  border: 0;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  color: var(--mantine-primary-color-light-color);
+}
+
 .name {
   flex: 1;
   min-width: 0;
@@ -87,7 +119,7 @@
   }
 }
 
-/* タグが多くても、下まで送らずに保存できるようにする。 */
+/* タブやタグが多くても、下まで送らずに保存できるようにする。 */
 .footer {
   position: sticky;
   bottom: 0;

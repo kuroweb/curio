@@ -5,10 +5,10 @@ import { useRef, useState } from 'react'
 import { Checkbox, Group, Stack } from '@mantine/core'
 
 import { fetchSources } from '@/features/source/api/sources'
+import { forgetSnapshots } from '@/lib/returnPosition'
 import { usePolledData } from '@/lib/usePolledData'
 
-import { fetchFieldTabs } from '../api/fieldTabSetting'
-import { fetchFields } from '../api/fields'
+import { fetchTabs } from '../api/tabs'
 import { useArticleFilter } from '../hooks/useArticleFilter'
 import { useArticleLayout } from '../hooks/useArticleLayout'
 
@@ -16,13 +16,14 @@ import classes from './ArticleBrowser.module.css'
 import { ArticleLayoutControl } from './ArticleLayoutControl'
 import { ArticleResults } from './ArticleResults'
 import { ArticleSearch } from './ArticleSearch'
-import { FieldSwipe } from './FieldSwipe'
-import { FieldTabEditor } from './FieldTabEditor'
-import { FieldTabs } from './FieldTabs'
+import { ArticleTabs } from './ArticleTabs'
 import { ItemSelect } from './ItemSelect'
 import { ReadingKeys } from './ReadingKeys'
+import { TabEditor } from './TabEditor'
+import { TabSwipe } from './TabSwipe'
 
-import type { FieldTabsHandle } from './FieldTabs'
+import type { Tab } from '../api/types'
+import type { ArticleTabsHandle } from './ArticleTabs'
 
 const REFRESH_INTERVAL_MS = 60_000
 
@@ -30,15 +31,24 @@ export function ArticleBrowser() {
   const [filter, setFilter] = useArticleFilter()
   const [layout, setLayout] = useArticleLayout()
   const { data: sources } = usePolledData(fetchSources, REFRESH_INTERVAL_MS)
-  const { data: fields } = usePolledData(fetchFields, REFRESH_INTERVAL_MS)
-  const { data: tabs, update: updateTabs } = usePolledData(fetchFieldTabs, REFRESH_INTERVAL_MS)
+  const { data: tabs, update: updateTabs } = usePolledData(fetchTabs, REFRESH_INTERVAL_MS)
   const [editing, setEditing] = useState(false)
-  const tabsRef = useRef<FieldTabsHandle>(null)
-  const tabFields = tabs?.length === 0 ? fields : tabs
+  const [savedCount, setSavedCount] = useState(0)
+  const tabsRef = useRef<ArticleTabsHandle>(null)
   const outsideTabs =
-    tabFields !== null && filter.field !== null && !tabFields.some(({ id }) => id === filter.field)
+    tabs !== null && filter.tab !== null && !tabs.some(({ id }) => id === filter.tab)
 
-  const changeField = (field: number | null) => void setFilter({ field }, { history: 'replace' })
+  const changeTab = (tab: number | null) => void setFilter({ tab }, { history: 'replace' })
+
+  const showSaved = (saved: Tab[]) => {
+    updateTabs(() => saved)
+    // 前に読んだ一覧は、変える前の中身で集めたものなので、使わずに読み直す。
+    forgetSnapshots()
+    setSavedCount((count) => count + 1)
+    // 見ているタブを消したら、0件の一覧に残さず「すべて」へ移す。
+    if (!saved.some(({ id }) => id === filter.tab)) changeTab(null)
+    setEditing(false)
+  }
 
   const filters = (
     <Stack component='search' aria-label='記事の絞り込み' gap='sm' className={classes.panel}>
@@ -63,14 +73,6 @@ export function ArticleBrowser() {
           value={filter.source}
           onChange={(source) => void setFilter({ source })}
         />
-        <ItemSelect
-          visibleFrom='sm'
-          label='タグ'
-          missingLabel='一覧にないタグ'
-          items={fields}
-          value={filter.field}
-          onChange={(field) => void setFilter({ field })}
-        />
       </div>
     </Stack>
   )
@@ -78,41 +80,38 @@ export function ArticleBrowser() {
   return (
     <>
       <ReadingKeys />
-      <FieldTabs
+      <ArticleTabs
         ref={tabsRef}
-        fields={tabFields}
-        value={filter.field}
+        tabs={tabs}
+        value={filter.tab}
         outsideTabs={outsideTabs}
-        onChange={changeField}
+        onChange={changeTab}
         onEdit={() => setEditing(true)}
         filters={filters}
       >
-        <FieldSwipe
-          fieldIds={[null, ...(tabFields ?? []).map(({ id }) => id)]}
-          value={filter.field}
-          onChange={changeField}
+        <TabSwipe
+          tabIds={[null, ...(tabs ?? []).map(({ id }) => id)]}
+          value={filter.tab}
+          onChange={changeTab}
           onDrag={(ratio) => tabsRef.current?.follow(ratio)}
           onRelease={(switched) => tabsRef.current?.settle(switched)}
         >
           <ArticleResults
-            key={`${filter.source}-${filter.field}-${filter.unread}-${filter.query}`}
+            key={`${filter.source}-${filter.tab}-${filter.unread}-${filter.query}-${savedCount}`}
             query={filter.query}
             sourceId={filter.source}
-            fieldId={filter.field}
+            tabId={filter.tab}
             unread={filter.unread}
             layout={layout}
             onClear={() => void setFilter(null)}
           />
-        </FieldSwipe>
-      </FieldTabs>
-      {tabFields !== null && (
-        <FieldTabEditor
-          fields={tabFields}
+        </TabSwipe>
+      </ArticleTabs>
+      {tabs !== null && (
+        <TabEditor
+          tabs={tabs}
           opened={editing}
-          onSave={(saved) => {
-            updateTabs(() => saved)
-            setEditing(false)
-          }}
+          onSave={showSaved}
           onClose={() => setEditing(false)}
         />
       )}

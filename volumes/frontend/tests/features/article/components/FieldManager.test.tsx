@@ -65,7 +65,7 @@ async function rename(from: string, to: string) {
 }
 
 describe('FieldManager', () => {
-  it('記事の数を示し、除外したタグを分け、絞り込みに出ないタグを見分けられること', async () => {
+  it('記事の数を示し、除外したタグを分け、最近の記事にないタグを見分けられること', async () => {
     stubApi([
       field(1, '料理', { article_count: 12 }),
       field(2, '天文', { active: false, article_count: 3 }),
@@ -76,10 +76,12 @@ describe('FieldManager', () => {
     const items = (await findRows('タグ')).getAllByRole('listitem')
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent('料理12件')
-    expect(items[1]).toHaveTextContent('天文最近の記事にないので、絞り込みに出ません3件')
+    expect(items[1]).toHaveTextContent(
+      '天文最近の記事にないので、これから付けるタグの候補から外しています3件',
+    )
     const excluded = (await findRows('除外したタグ')).getByRole('listitem')
     expect(excluded).toHaveTextContent('園芸4件')
-    expect(excluded).not.toHaveTextContent('絞り込み')
+    expect(excluded).not.toHaveTextContent('候補')
   })
 
   it('タグがなければ、0件であることを示すこと', async () => {

@@ -15,7 +15,6 @@
 | Name | Located in | Description | Required | Schema | Explode |
 | ---- | ---------- | ----------- | -------- | ------ | ------- |
 | source_id | query | この情報源に載った記事に絞る | No | long | No |
-| field_id | query | このタグが付いた記事に絞る | No | long | No |
 | tab_id | query | このタブに入る記事に絞る。ないタブなら0件 | No | long | No |
 | unread | query | true は未読に絞る | No | boolean, <br>**Default:** false | No |
 | query | query | 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
@@ -234,42 +233,8 @@
 | 200 | 候補の記事 | **application/json**: [Article.EditionCandidateList](#articleeditioncandidatelist-schema)<br> |
 | 400 | 組めない日付 | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
-### [GET] /api/v1/article/field_tab_setting
-タブに出すタグを返す
-
-#### Responses
-
-| Code | Description | Schema |
-| ---- | ----------- | ------ |
-| 200 | タブに出すタグ | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
-
-### [PUT] /api/v1/article/field_tab_setting
-タブに出すタグと順番を、まとめて変える。渡さなかったタグはタブから外す
-
-#### Request Body
-
-| Required | Schema |
-| -------- | ------ |
-|  Yes | **application/json**: [Article.UpdateFieldTabSettingRequest](#articleupdatefieldtabsettingrequest-schema)<br> |
-
-#### Responses
-
-| Code | Description | Schema |
-| ---- | ----------- | ------ |
-| 200 | 変えたあとのタブに出すタグ | **application/json**: [Article.FieldTabSetting](#articlefieldtabsetting-schema)<br> |
-| 400 | field_ids がないか、同じ ID が2つあるか、除外したタグか、ないタグが入っている | **application/json**: [Common.Error](#commonerror-schema)<br> |
-
-### [GET] /api/v1/article/fields
-記事の絞り込みに使うタグをすべて返す
-
-#### Responses
-
-| Code | Description | Schema |
-| ---- | ----------- | ------ |
-| 200 | 絞り込みに使うタグ | **application/json**: [Article.FieldList](#articlefieldlist-schema)<br> |
-
 ### [GET] /api/v1/article/managed_fields
-絞り込みに出ないタグと、除外したタグも含めて、すべてのタグを返す
+LLM が選べないタグと、除外したタグも含めて、すべてのタグを返す
 
 #### Responses
 
@@ -295,7 +260,7 @@
 | 409 | 同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/article/managed_fields/{id}
-タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない
+タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事に出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない
 
 #### Parameters
 
@@ -929,24 +894,8 @@ front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long | タグの ID。記事の一覧の field_id に渡せる | Yes |
+| id | long | タグの ID。タブの field_ids に渡せる | Yes |
 | name | string | LLM が最初に書いたとおりの名前か、利用者が付けた名前 | Yes |
-
-#### Article.FieldList Schema
-
-記事の絞り込みに使うタグ
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| fields | [ [Article.Field](#articlefield-schema) ] | 公開から30日以内の記事に付いたか、足してから30日以内のタグ。除外したタグは入らない。名前の順 | Yes |
-
-#### Article.FieldTabSetting Schema
-
-「すべての記事」のタブに出すタグ。先頭の「すべて」のタブは含まない
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| fields | [ [Article.Field](#articlefield-schema) ] | タブに出す順。最近の記事に付いていないタグも入る。空は指定していない | Yes |
 
 #### Article.FoundArticle Schema
 
@@ -983,9 +932,9 @@ front は一面、main は主な話題、brief はその他の話題
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| id | long | タグの ID。記事の一覧の field_id に渡せる | Yes |
+| id | long | タグの ID。タブの field_ids に渡せる | Yes |
 | name | string | LLM が最初に書いたとおりの名前か、利用者が付けた名前 | Yes |
-| active | boolean | LLM が選び、絞り込みの選択肢に出るタグか | Yes |
+| active | boolean | 公開から30日以内の記事に付いたか、足してから30日以内で、LLM が選べるタグか | Yes |
 | excluded | boolean | 利用者が除外したタグか。true なら、active はいつも false | Yes |
 | article_count | integer | 付いている記事の数。公開から30日を過ぎた記事も数える | Yes |
 
@@ -1052,14 +1001,6 @@ front は一面、main は主な話題、brief はその他の話題
 | ---- | ---- | ----------- | -------- |
 | name | string | 新しい名前。前後の空白を除き、続く空白を1つにして、20文字まで | No |
 | excluded | boolean | true なら除外し、false なら戻す | No |
-
-#### Article.UpdateFieldTabSettingRequest Schema
-
-タブに出すタグの変更
-
-| Name | Type | Description | Required |
-| ---- | ---- | ----------- | -------- |
-| field_ids | [ long ] | タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる | Yes |
 
 #### Article.UpdateTabsRequest Schema
 
