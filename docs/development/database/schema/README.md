@@ -26,7 +26,7 @@
 | [public.excluded_sites](public.excluded_sites.md) | 4 | 記事を取り込まないサイト | BASE TABLE |
 | [public.fetch_histories](public.fetch_histories.md) | 9 | 取得の1回ごとの結果 | BASE TABLE |
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
-| [public.fields](public.fields.md) | 7 | 記事が何についてのものかを表すタグ | BASE TABLE |
+| [public.fields](public.fields.md) | 6 | 記事が何についてのものかを表すタグ | BASE TABLE |
 | [public.llm_calls](public.llm_calls.md) | 12 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |

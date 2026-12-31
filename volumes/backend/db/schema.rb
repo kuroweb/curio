@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_000020) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000030) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -258,8 +258,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000020) do
     t.text "normalized_name", null: false, comment: "全角と半角、大文字と小文字、空白の違いを除いた名前"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "excluded", default: false, null: false, comment: "利用者が除外したタグ。記事と絞り込みに出さず、LLM が書いても付けない"
-    t.integer "tab_position", comment: "利用者が選んだ、タブに並べる順番。1から始まる。NULL はタブに出さない"
+    t.boolean "excluded", default: false, null: false, comment: "利用者が除外したタグ。記事に出さず、タブにも選べず、LLM が書いても付けない"
     t.index ["normalized_name"], name: "index_fields_on_normalized_name", unique: true
   end
 
