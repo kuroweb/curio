@@ -25,7 +25,7 @@ describe('http', () => {
 
     await http('/api/v1/articles', {
       method: 'POST',
-      body: { fetchIntervalMinutes: null, name: 'a' },
+      body: { fetchIntervalMinutes: null, tabs: [{ fieldIds: [1], name: 'a' }] },
     })
 
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/articles', {
@@ -33,7 +33,7 @@ describe('http', () => {
       signal: undefined,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: '{"fetch_interval_minutes":null,"name":"a"}',
+      body: '{"fetch_interval_minutes":null,"tabs":[{"field_ids":[1],"name":"a"}]}',
     })
   })
 

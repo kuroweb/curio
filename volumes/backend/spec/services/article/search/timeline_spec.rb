@@ -118,14 +118,6 @@ RSpec.describe Article::Search::Timeline do
     end
   end
 
-  it "タグで絞り込むこと" do
-    field = Field.create!(name: "料理", normalized_name: "料理")
-    create_article(source, title: "タグあり").article_fields.create!(field:, position: 1)
-    create_article(source, title: "タグなし")
-
-    expect(titles(field_id: field.id.to_s)).to eq(["タグあり"])
-  end
-
   describe "タブでの絞り込み" do
     let(:other) { create_source(url: "https://example.org") }
     let(:field) { create_field("料理", *tagged) }

@@ -103,7 +103,7 @@ describe('EditionFieldSettingPanel', () => {
     expect(chip('ＡＩ')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('絞り込みに出ないタグは並べ、除外したタグは、指定していなければ並べないこと', async () => {
+  it('最近の記事にないタグは並べ、除外したタグは、指定していなければ並べないこと', async () => {
     stubFetch({
       settings: [setting()],
       fields: [managedFields(field('園芸', { active: false }), field('占い', { excluded: true }))],

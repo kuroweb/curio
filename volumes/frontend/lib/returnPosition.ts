@@ -26,6 +26,10 @@ export function readSnapshot<T>(name: string): T | null {
   return (snapshots.get(name) as T | undefined) ?? null
 }
 
+export function forgetSnapshots() {
+  snapshots.clear()
+}
+
 export function useSnapshot(name: string | undefined, value: unknown) {
   useEffect(() => {
     if (name !== undefined) snapshots.set(name, value)

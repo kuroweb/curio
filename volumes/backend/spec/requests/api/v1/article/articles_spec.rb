@@ -89,7 +89,7 @@ RSpec.describe "/api/v1/article/articles", type: :request do
   end
 
   it "GET は、不正な指定に 400 を返すこと" do
-    [{ source_id: "a" }, { field_id: "a" }, { tab_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" },
+    [{ source_id: "a" }, { tab_id: "a" }, { source_id: "9" * 30 }, { cursor: "a" },
      { query: "a" * 101 }, { cursor: "2026-13-01T00:00:00.000000Z_1" }].each do |params|
       get("/api/v1/article/articles", params:)
 
@@ -97,13 +97,13 @@ RSpec.describe "/api/v1/article/articles", type: :request do
     end
   end
 
-  it "GET は、付けた順のタグを返し、絞り込めること" do
-    article, = Array.new(2) { create_article(source) }
+  it "GET は、付けた順のタグを返すこと" do
+    article = create_article(source)
     later, first = %w[料理 園芸].map { |name| Field.create!(name:, normalized_name: name) }
     article.article_fields.create!(field: later, position: 2)
     article.article_fields.create!(field: first, position: 1)
 
-    get "/api/v1/article/articles", params: { field_id: later.id }
+    get "/api/v1/article/articles"
 
     assert_schema_conform(200)
     expect(response.parsed_body["articles"].sole)

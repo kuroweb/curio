@@ -61,7 +61,7 @@ HTTP を呼ぶのは api だけである。共通部品からはほかのレイ�
 - [Mantine](https://mantine.dev/) の部品と、その props で書く。部品で足りない見た目は CSS Modules で書き、使うファイルの隣に `<部品名>.module.css` として置く。
 - 配色、文字の大きさ、部品の既定値は `lib/theme.ts` にまとめる。部品と CSS Modules では、`c='dimmed'`、`var(--mantine-color-error)` のようなテーマの値だけを使い、色を直接書かない。
 - 配色は画面から選べるので、明暗で変える色は CSS Modules の `light-dark()` で書く。端末の設定だけを見る `prefers-color-scheme` は使わない。
-- 塗りつぶしの色は `primary`（既定）と `danger` を使う。ほかの色は、暗い配色で文字とのコントラストが足りなくなる。例外はタグのタブで、`features/article/lib/tileColor.ts` の6色を明暗で使い分ける。
+- 塗りつぶしの色は `primary`（既定）と `danger` を使う。ほかの色は、暗い配色で文字とのコントラストが足りなくなる。例外は「すべての記事」のタブで、`features/article/lib/tileColor.ts` の6色を明暗で使い分ける。
 - 画面の幅で変える見た目は、`{ base: 1, sm: 2 }` のような props か、CSS Modules の `@media (min-width: $mantine-breakpoint-sm)` で書く。JavaScript で画面の幅や配色を見て描き分けない。サーバーで作った HTML と食い違い、表示がちらつく。
 - 本文の幅は、layout が1080pxまでに抑える。文章やフォームのように狭くしたい画面は、その画面の中で `maw` を付ける。
 - 画面の見出し、読み込み中、0件、失敗、リンクのボタンは `components/ui/` の部品で揃える。

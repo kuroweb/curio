@@ -3,7 +3,7 @@ import type { ReactNode, TransitionEvent } from 'react'
 
 import { useDrag, useReducedMotion } from '@mantine/hooks'
 
-import classes from './FieldSwipe.module.css'
+import classes from './TabSwipe.module.css'
 
 const SWIPE_DISTANCE_PX = 50
 // これより短い動きは、タップか縦のスクロールの始まりかもしれないので、一覧を動かさない。
@@ -11,8 +11,8 @@ const DRAG_START_PX = 10
 const EDGE_RESISTANCE = 8
 
 interface Props {
-  // 左へのスワイプで次へ、右へのスワイプで前へ移る順。null はタグの指定なし。
-  fieldIds: (number | null)[]
+  // 左へのスワイプで次へ、右へのスワイプで前へ移る順。null は「すべて」。
+  tabIds: (number | null)[]
   value: number | null
   onChange: (value: number | null) => void
   // 一覧の幅に対する、横に動かした割合。左へ動かすと負になる。
@@ -28,7 +28,7 @@ interface Motion {
   leaving?: ReactNode
 }
 
-export function FieldSwipe({ fieldIds, value, onChange, onDrag, onRelease, children }: Props) {
+export function TabSwipe({ tabIds, value, onChange, onDrag, onRelease, children }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const [motion, setMotion] = useState<Motion>({})
   const reducedMotion = useReducedMotion()
@@ -38,11 +38,11 @@ export function FieldSwipe({ fieldIds, value, onChange, onDrag, onRelease, child
         cancel()
         return
       }
-      const index = fieldIds.indexOf(value)
+      const index = tabIds.indexOf(value)
       // 拡大している間は、表示する位置を動かすつもりの操作とみなす。
       const zoomed = (window.visualViewport?.scale ?? 1) > 1
       const movable = index !== -1 && !zoomed
-      const next = movable ? fieldIds[index + (x < 0 ? 1 : -1)] : undefined
+      const next = movable ? tabIds[index + (x < 0 ? 1 : -1)] : undefined
 
       if (!last) {
         if (reducedMotion || !movable || !listRef.current) return
