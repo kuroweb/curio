@@ -4,6 +4,7 @@ import { withNuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ArticleBrowser } from '@/features/article/components/ArticleBrowser'
+import { useArticleFilter } from '@/features/article/hooks/useArticleFilter'
 import { rememberChange } from '@/features/article/lib/change'
 import { formatDate, formatDay, formatTime } from '@/lib/format'
 import { render } from '@/tests/render'
@@ -59,10 +60,20 @@ function stubArticle(attributes: Parameters<typeof article>[1] & { match_excerpt
   stubApi({ articles: [{ ...article(1), ...attributes }], next_cursor: null })
 }
 
+// 画面の外のナビゲーションから、絞り込みのない「すべての記事」を開く。
+function Navigation() {
+  const [, setFilter] = useArticleFilter()
+  return <button onClick={() => void setFilter(null)}>ナビゲーション</button>
+}
+
 function renderBrowser(searchParams = '', onUrlUpdate?: OnUrlUpdateFunction) {
-  return render(<ArticleBrowser />, {
-    wrapper: withNuqsTestingAdapter({ searchParams, onUrlUpdate, hasMemory: true }),
-  })
+  return render(
+    <>
+      <Navigation />
+      <ArticleBrowser />
+    </>,
+    { wrapper: withNuqsTestingAdapter({ searchParams, onUrlUpdate, hasMemory: true }) },
+  )
 }
 
 function swipe(
@@ -405,6 +416,12 @@ describe('ArticleBrowser', () => {
         },
       ],
       [
+        '記事の見せ方を替えた',
+        async () => {
+          await userEvent.click(screen.getByRole('radio', { name: '見出しだけ' }))
+        },
+      ],
+      [
         '「タブの編集」で保存した',
         async () => {
           await userEvent.click(screen.getByRole('button', { name: 'タブを編集' }))
@@ -423,6 +440,21 @@ describe('ArticleBrowser', () => {
       await waitFor(() => expect(urls).toHaveLength(before + 1))
       expect(screen.queryByRole('link', { name: /記事13/ })).not.toBeInTheDocument()
       expect(scrollTo.mock.calls).toEqual([[0, 1000]])
+    })
+
+    it('ナビゲーションで「すべて」へ移ると、前に見ていたタブも、取り直して一覧の先頭から出すこと', async () => {
+      const { urls, scrollTo } = await leaveAll(switchByTab)
+      scrollAt(700)
+      switchByTab('すべて')
+      switchByTab('料理')
+      await userEvent.click(screen.getByRole('button', { name: 'ナビゲーション' }))
+      expect(await screen.findByRole('link', { name: /記事31/ })).toBeInTheDocument()
+      scrollTo.mockClear()
+
+      switchByTab('料理')
+
+      await waitFor(() => expect(urls).toHaveLength(5))
+      expect(scrollTo.mock.calls).toEqual([[0, 200]])
     })
 
     it('画面を開き直したあとでは、一覧を取り直し、一覧の先頭から出すこと', async () => {

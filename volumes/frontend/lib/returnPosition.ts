@@ -51,7 +51,11 @@ export function useSwitchedPosition(name: string, scrollToListTop: () => void) {
 
   // 描画の前に動かし、入ってくる一覧を、はじめからその位置で見せる。
   useLayoutEffect(() => {
-    if (switchedTo !== name) return
+    // 絞り込みやナビゲーションで一覧が替わったら、覚えた位置は、最後に見た位置でなくなる。
+    if (switchedTo !== name) {
+      forgetSwitchedLists()
+      return
+    }
     const scrollY = leftScrollYs.get(name)
     if (scrollY === undefined) showFromTop()
     else window.scrollTo(0, scrollY)

@@ -47,8 +47,8 @@ export function ArticleBrowser() {
     changeTab(tab)
   }
 
-  // 前に見ていたタブを覚えておくのは、同じ絞り込みで、この画面を開いている間だけにする。
-  useEffect(() => forgetSwitchedLists, [filter.source, filter.unread, filter.query])
+  // 見せ方を替えると、一覧の高さが変わり、覚えた位置が合わなくなる。画面を閉じたときも忘れる。
+  useEffect(() => forgetSwitchedLists, [layout])
 
   const showSaved = (saved: Tab[]) => {
     updateTabs(() => saved)
