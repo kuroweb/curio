@@ -2,7 +2,7 @@
 
 ## Description
 
-紙面の重要度を判断するときに重視する分野の、画面での指定。1行だけを持つ
+紙面の重要度を判断するときに重視するタグの、画面での指定。1行だけを持つ
 
 ## Columns
 
@@ -11,7 +11,7 @@
 | id | bigint | nextval('edition_field_settings_id_seq'::regclass) | false |  |
 | created_at | timestamp(6) with time zone |  | false |  |
 | updated_at | timestamp(6) with time zone |  | false |  |
-| names | varchar[] | '{}'::character varying[] | false | 重視する分野の名前。足した順。空は指定していない |
+| names | varchar[] | '{}'::character varying[] | false | 重視するタグの名前。足した順。空は指定していない |
 
 ## Constraints
 

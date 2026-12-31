@@ -2,16 +2,16 @@
 
 ## Description
 
-記事に付けた分野
+記事に付けたタグ
 
 ## Columns
 
 | Name | Type | Default | Nullable | Parents | Comment |
 | ---- | ---- | ------- | -------- | ------- | ------- |
 | id | bigint | nextval('article_fields_id_seq'::regclass) | false |  |  |
-| article_id | bigint |  | false | [public.articles](public.articles.md) | 分野を付けた記事 |
-| field_id | bigint |  | false | [public.fields](public.fields.md) | 付けた分野 |
-| position | integer |  | false |  | 記事の中での順番。1は最も当てはまる分野 |
+| article_id | bigint |  | false | [public.articles](public.articles.md) | タグを付けた記事 |
+| field_id | bigint |  | false | [public.fields](public.fields.md) | 付けたタグ |
+| position | integer |  | false |  | 記事の中での順番。1は最も当てはまるタグ |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 
 ## Constraints

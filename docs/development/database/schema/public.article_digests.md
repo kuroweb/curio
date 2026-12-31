@@ -16,8 +16,7 @@
 | finished_at | timestamp(6) with time zone |  | true |  | 書けるかどうかが決まった日時。NULL は決まっていない |
 | created_at | timestamp(6) with time zone |  | false |  |  |
 | updated_at | timestamp(6) with time zone |  | false |  |  |
-| kind | varchar |  | true |  | LLM が選んだ記事の種類。release はリリース、incident は障害・脆弱性、news はニュース、guide は解説、experience は体験談、opinion は意見、research は研究・調査、tool はツール・作品。NULL は、選んでいないか、どれにも当たらない |
-| labeled_at | timestamp(6) with time zone |  | true |  | 種類と分野を付けるかどうかが決まった日時。NULL は決まっていない |
+| labeled_at | timestamp(6) with time zone |  | true |  | タグを付けるかどうかが決まった日時。NULL は決まっていない |
 
 ## Constraints
 

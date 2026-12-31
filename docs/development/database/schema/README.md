@@ -5,8 +5,8 @@
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
 | [public.article_contents](public.article_contents.md) | 8 | 記事の本文 | BASE TABLE |
-| [public.article_digests](public.article_digests.md) | 10 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
-| [public.article_fields](public.article_fields.md) | 5 | 記事に付けた分野 | BASE TABLE |
+| [public.article_digests](public.article_digests.md) | 9 | 記事に何が書いてあるかを、LLM が日本語でまとめた要点 | BASE TABLE |
+| [public.article_fields](public.article_fields.md) | 5 | 記事に付けたタグ | BASE TABLE |
 | [public.article_images](public.article_images.md) | 10 | 本文の画像のうち、元のページに大きさが書かれていないものと、調べた大きさ | BASE TABLE |
 | [public.article_previews](public.article_previews.md) | 12 | 記事の冒頭の文章と、サムネイルを取るための状況 | BASE TABLE |
 | [public.article_reading_aids](public.article_reading_aids.md) | 10 | 記事を読む助けとして、頼まれてから LLM が書いた日本語訳か詳しい要点 | BASE TABLE |
@@ -15,7 +15,7 @@
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
-| [public.edition_field_settings](public.edition_field_settings.md) | 4 | 紙面の重要度を判断するときに重視する分野の、画面での指定。1行だけを持つ | BASE TABLE |
+| [public.edition_field_settings](public.edition_field_settings.md) | 4 | 紙面の重要度を判断するときに重視するタグの、画面での指定。1行だけを持つ | BASE TABLE |
 | [public.edition_recompositions](public.edition_recompositions.md) | 7 | 紙面の手動の組み直しの1回ごとの記録 | BASE TABLE |
 | [public.edition_topics](public.edition_topics.md) | 8 | 紙面に載せた話題 | BASE TABLE |
 | [public.editions](public.editions.md) | 5 | 「今日」の1日分の紙面 | BASE TABLE |
@@ -23,7 +23,7 @@
 | [public.excluded_sites](public.excluded_sites.md) | 4 | 記事を取り込まないサイト | BASE TABLE |
 | [public.fetch_histories](public.fetch_histories.md) | 9 | 取得の1回ごとの結果 | BASE TABLE |
 | [public.fetch_results](public.fetch_results.md) | 9 | 取得した応答。同じ情報源の同じ本文は1行にまとめる | BASE TABLE |
-| [public.fields](public.fields.md) | 7 | 記事が何についてのものかを表す分野 | BASE TABLE |
+| [public.fields](public.fields.md) | 7 | 記事が何についてのものかを表すタグ | BASE TABLE |
 | [public.llm_calls](public.llm_calls.md) | 12 | LLM の呼び出しの1回ごとの記録 | BASE TABLE |
 | [public.reactions](public.reactions.md) | 4 | 記事への反応の1回ごとの記録。上書きせずに追記する | BASE TABLE |
 | [public.sites](public.sites.md) | 7 | 接続の間隔を守る相手サイト。同じホストの情報源が共有する | BASE TABLE |
