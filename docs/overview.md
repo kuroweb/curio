@@ -40,6 +40,7 @@
 ## CI/CD と自動レビュー
 
 - [PR の自動レビュー](development/cicd/code-review.md)
+- [Issue の GitHub Projects への追加](development/cicd/add-to-project.md)
 
 ## 運用手順
 
