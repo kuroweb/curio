@@ -25,6 +25,7 @@
 | Next.js / TypeScript | `frontend` | Node.js、npm、npx、Next.js、TypeScript、ESLint、openapi-typescript |
 | Rails の API と、backend 共通の依存とテスト | `api` | Ruby、Bundler、Rails、RSpec、RuboCop、Brakeman |
 | Solid Queue の worker 固有の調査 | `worker` | Ruby、Bundler、Rails（コードは `api` と共通） |
+| E2E テスト | `e2e`（`just up` では起動しない） | Playwright |
 | API スキーマ（TypeSpec） | `api-schema`（`just up` では起動しない） | Node.js、npm、TypeSpec |
 
 ## コーディング規約

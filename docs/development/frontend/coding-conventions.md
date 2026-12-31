@@ -103,7 +103,9 @@ Mantine の部品はクライアントコンポーネントで、サーバーコ
 
 ## テスト
 
-- Vitest・React Testing Library・jsdom を使い、関数と同期 component、Client Component の振る舞いを検証する。非同期 Server Component、実ブラウザ上の画面遷移、E2E は対象外である。
+Vitest のテストの決まりを書く。画面から Rails と DB までを通して確かめるテストは、[E2E テスト](e2e.md) に従う。
+
+- Vitest・React Testing Library・jsdom を使い、関数と同期 component、Client Component の振る舞いを検証する。非同期 Server Component と、実ブラウザ上の画面遷移は対象外である。
 - `tests/` に、対象と同じディレクトリ構造で `*.test.ts`・`*.test.tsx` として置く。
 - `describe`・`it`・`test`・`expect`・`vi` は `vitest` から明示的に import する。
 - 部品は `tests/render.tsx` の `render` で描画する。Mantine の部品は、テーマを渡す provider の外では動かない。
