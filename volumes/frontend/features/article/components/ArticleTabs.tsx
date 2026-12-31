@@ -21,6 +21,7 @@ export interface ArticleTabsHandle {
   // ratio は、一覧の幅に対する、横に動かした割合。左へ動かすと負になる。
   follow: (ratio: number) => void
   settle: (switched: boolean) => void
+  scrollToListTop: () => void
 }
 
 interface Following {
@@ -57,6 +58,12 @@ function slideTo(list: HTMLElement, left: number) {
   for (const child of list.children) {
     child.animate({ transform }, { duration: SETTLE_MS, easing: 'ease-out' })
   }
+}
+
+function scrollToListTop(bar: HTMLElement | null, panel: HTMLElement | null) {
+  const barBottom = bar?.getBoundingClientRect().bottom ?? 0
+  const panelTop = panel?.getBoundingClientRect().top ?? 0
+  if (panelTop < barBottom) window.scrollTo(0, window.scrollY + panelTop - barBottom)
 }
 
 export function ArticleTabs({
@@ -118,6 +125,7 @@ export function ArticleTabs({
         following.next?.removeAttribute('data-next')
         barRef.current?.removeAttribute('data-following')
       },
+      scrollToListTop: () => scrollToListTop(barRef.current, panelRef.current),
     }),
     [],
   )
@@ -134,9 +142,7 @@ export function ArticleTabs({
   }, [current, loaded, reducedMotion])
 
   const change = (next: string | null) => {
-    const barBottom = barRef.current?.getBoundingClientRect().bottom ?? 0
-    const panelTop = panelRef.current?.getBoundingClientRect().top ?? 0
-    if (panelTop < barBottom) window.scrollTo(0, window.scrollY + panelTop - barBottom)
+    scrollToListTop(barRef.current, panelRef.current)
     onChange(next === null || next === ALL ? null : Number(next))
   }
 

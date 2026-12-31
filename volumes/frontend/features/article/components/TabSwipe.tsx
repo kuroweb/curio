@@ -18,6 +18,8 @@ interface Props {
   // 一覧の幅に対する、横に動かした割合。左へ動かすと負になる。
   onDrag: (ratio: number) => void
   onRelease: (switched: boolean) => void
+  // 切り替わり、前の一覧が見えなくなったとき。
+  onSwitched: () => void
   children: ReactNode
 }
 
@@ -28,7 +30,15 @@ interface Motion {
   leaving?: ReactNode
 }
 
-export function TabSwipe({ tabIds, value, onChange, onDrag, onRelease, children }: Props) {
+export function TabSwipe({
+  tabIds,
+  value,
+  onChange,
+  onDrag,
+  onRelease,
+  onSwitched,
+  children,
+}: Props) {
   const listRef = useRef<HTMLDivElement>(null)
   const [motion, setMotion] = useState<Motion>({})
   const reducedMotion = useReducedMotion()
@@ -61,7 +71,7 @@ export function TabSwipe({ tabIds, value, onChange, onDrag, onRelease, children 
         return
       }
       onChange(next)
-      if (reducedMotion) window.scrollTo(0, 0)
+      if (reducedMotion) onSwitched()
       else setMotion({ x: x < 0 ? '-100%' : '100%', phase: 'leave', leaving: children })
     },
     { axis: 'lock', threshold: DRAG_START_PX, enabled: motion.phase !== 'leave' },
@@ -70,7 +80,7 @@ export function TabSwipe({ tabIds, value, onChange, onDrag, onRelease, children 
   const handleTransitionEnd = (event: TransitionEvent) => {
     if (event.target !== event.currentTarget || motion.phase !== 'leave') return
     setMotion({ phase: motion.x === '-100%' ? 'enter-from-right' : 'enter-from-left' })
-    window.scrollTo(0, 0)
+    onSwitched()
   }
 
   return (
