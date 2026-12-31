@@ -95,6 +95,7 @@ export function ArticleBrowser() {
           onChange={changeTab}
           onDrag={(ratio) => tabsRef.current?.follow(ratio)}
           onRelease={(switched) => tabsRef.current?.settle(switched)}
+          onSwitched={() => tabsRef.current?.scrollToListTop()}
         >
           <ArticleResults
             key={`${filter.source}-${filter.tab}-${filter.unread}-${filter.query}-${savedCount}`}

@@ -259,7 +259,7 @@ describe('ArticleBrowser', () => {
     expect(screen.getByRole('tab', { name: 'すべて', selected: true })).toBeInTheDocument()
   })
 
-  it('左右のスワイプで、タブの順に隣のタブへ移り、履歴を増やさず、先頭へ戻すこと。両端では移らないこと', async () => {
+  it('左右のスワイプで、タブの順に隣のタブへ移り、履歴を増やさないこと。両端では移らないこと', async () => {
     const urls = stubApi(
       ...[1, 2, 3, 4].map((id) => ({ articles: [article(id)], next_cursor: null })),
     )
@@ -267,16 +267,13 @@ describe('ArticleBrowser', () => {
     renderBrowser('', onUrlUpdate)
     const link = await screen.findByRole('link', { name: /記事1/ })
     await screen.findByRole('tab', { name: '園芸' })
-    const scrollTo = vi.spyOn(window, 'scrollTo')
 
     swipe(link, [100, 0])
-    expect(scrollTo).not.toHaveBeenCalled()
     swipe(link, [-100, 0])
     const second = await screen.findByRole('link', { name: /記事2/ })
     expect(onUrlUpdate).toHaveBeenCalledOnce()
     expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?tab=5')
     expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('replace')
-    expect(scrollTo).toHaveBeenCalledWith(0, 0)
 
     swipe(second, [-100, 0])
     const third = await screen.findByRole('link', { name: /記事3/ })
@@ -297,6 +294,22 @@ describe('ArticleBrowser', () => {
       renderBrowser()
       await screen.findByRole('tab', { name: '園芸' })
       return screen.findByRole('link', { name: /記事1/ })
+    }
+
+    function stubReducedMotion() {
+      const { matchMedia } = window
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        ...matchMedia(query),
+        matches: query === '(prefers-reduced-motion: reduce)',
+      }))
+    }
+
+    // jsdom では、タブの列の下端はいつも0になる。
+    function stubListTop(top: number) {
+      vi.spyOn(screen.getByRole('tabpanel'), 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, top),
+      )
+      return vi.spyOn(window, 'scrollTo')
     }
 
     // jsdom は大きさと位置を計算しない。幅400pxの画面に、幅1000pxの列があるものとする。
@@ -403,13 +416,49 @@ describe('ArticleBrowser', () => {
       expect(bar).not.toHaveAttribute('data-following')
     })
 
+    it('読み進めてからスワイプすると、前の一覧が滑って出たあとに、一覧の先頭へ戻すこと', async () => {
+      const link = await renderArticle()
+      const scrollTo = stubListTop(-500)
+
+      fireEvent.pointerDown(link, START)
+      fireEvent.pointerMove(link, { ...START, clientX: 100 })
+      fireEvent.pointerUp(link, { ...START, clientX: 100 })
+      expect(scrollTo).not.toHaveBeenCalled()
+
+      finishSlide(link)
+      expect(scrollTo.mock.calls).toEqual([[0, -500]])
+    })
+
+    it('視差効果を減らす設定でも、読み進めてからスワイプすると、一覧の先頭へ戻すこと', async () => {
+      stubReducedMotion()
+      const link = await renderArticle()
+      const scrollTo = stubListTop(-500)
+
+      swipe(link, [-100, 0])
+
+      expect(scrollTo.mock.calls).toEqual([[0, -500]])
+    })
+
+    it.each([
+      ['動きを付ける', () => {}],
+      ['視差効果を減らす', stubReducedMotion],
+    ])(
+      '%s設定で、一覧の先頭を過ぎていなければ、スワイプしても位置を変えないこと',
+      async (_, stubMotion) => {
+        stubMotion()
+        const link = await renderArticle()
+        const scrollTo = stubListTop(100)
+
+        swipe(link, [-100, 0])
+
+        expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
+        expect(scrollTo).not.toHaveBeenCalled()
+      },
+    )
+
     it('視差効果を減らす設定なら、一覧もタブの列も動きを付けずに切り替えること', async () => {
       const scrollTo = vi.spyOn(Element.prototype, 'scrollTo')
-      const { matchMedia } = window
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        ...matchMedia(query),
-        matches: query === '(prefers-reduced-motion: reduce)',
-      }))
+      stubReducedMotion()
       const link = await renderArticle()
 
       fireEvent.pointerDown(link, START)
