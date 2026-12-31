@@ -77,6 +77,8 @@
 
   flex: none;
   min-height: 36px;
+  /* 上に固定したタブが html の scroll-padding-top に隠れているとみなされ、矢印キーで移ると画面が縦に動くのを防ぐ。 */
+  scroll-margin-top: calc(-1 * var(--scroll-padding-top));
   border: 0;
   background: color-mix(in srgb, var(--tab-color) var(--selected), var(--pale-color));
   /* 背景と同じ割合で混ぜると、途中で文字が背景に溶けるので、半分のあたりで入れ替える。 */

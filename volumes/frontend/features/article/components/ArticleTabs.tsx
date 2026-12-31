@@ -142,8 +142,9 @@ export function ArticleTabs({
   }, [current, loaded, reducedMotion])
 
   const change = (next: string | null) => {
-    scrollToListTop(barRef.current, panelRef.current)
-    onChange(next === null || next === ALL ? null : Number(next))
+    // 選ばれているタブを押しても、一覧は替わらない。
+    if (next === current) scrollToListTop(barRef.current, panelRef.current)
+    else onChange(next === null || next === ALL ? null : Number(next))
   }
 
   return (

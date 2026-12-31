@@ -3,7 +3,8 @@
 @layer base {
   html {
     /* Next.js は、ページの上端がこの余白より下に見えていると、遷移しても先頭へ動かさない。本文の上の余白より大きくする。j と k で移った記事の上の余白も兼ねる。 */
-    scroll-padding-top: 5rem;
+    --scroll-padding-top: 5rem;
+    scroll-padding-top: var(--scroll-padding-top);
   }
 
   body {
