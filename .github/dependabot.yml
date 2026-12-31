@@ -33,6 +33,7 @@ updates:
     directories:
       - /containers/api-schema
       - /containers/backend
+      - /containers/e2e
       - /containers/frontend
       - /containers/tbls
     schedule:

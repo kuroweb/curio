@@ -164,5 +164,15 @@ typecheck-frontend:
 test-frontend *args:
     docker compose run --rm --no-deps frontend npm test -- "$@"
 
+[positional-arguments]
+test-e2e *args:
+    #!/bin/sh
+    set -eu
+    trap 'docker compose rm -fsv api-e2e proxy-e2e' EXIT
+    status=0
+    docker compose run --rm --build e2e npm run test:e2e -- "$@" || status=$?
+    [ "$status" -eq 0 ] || docker compose logs --no-log-prefix --tail 50 api-e2e
+    exit "$status"
+
 build-production-image app:
     docker build -t curio-{{ app }}:production -f containers/{{ app }}/Dockerfile.production volumes/{{ app }}
