@@ -36,6 +36,11 @@ class Article < ApplicationRecord
     where("'.' || #{HOST} LIKE :pattern", pattern: "%.#{sanitize_sql_like(domain)}")
   }
   scope :in_field, ->(field_id) { where(id: ArticleField.where(field_id:).select(:article_id)) }
+  scope :in_tab, lambda { |article_tab_id|
+    fields = ArticleTabField.where(article_tab_id:).select(:field_id)
+    sources = ArticleTabSource.where(article_tab_id:).select(:source_id)
+    in_field(fields).or(in_source(sources))
+  }
   scope :only_in_source, lambda { |source_id|
     others = Entry.where.not(source_id:).where("entries.article_id = articles.id")
     in_source(source_id).where.not(others.arel.exists)

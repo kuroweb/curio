@@ -12,6 +12,9 @@
 | [public.article_reading_aids](public.article_reading_aids.md) | 10 | 記事を読む助けとして、頼まれてから LLM が書いた日本語訳か詳しい要点 | BASE TABLE |
 | [public.article_search_texts](public.article_search_texts.md) | 5 | 記事を言葉で探すためのテキスト | BASE TABLE |
 | [public.article_social_counts](public.article_social_counts.md) | 9 | 記事に相手のサービスで付いた、いいねやブックマークの数。種類ごとに1行 | BASE TABLE |
+| [public.article_tab_fields](public.article_tab_fields.md) | 4 | タブに選んだタグ | BASE TABLE |
+| [public.article_tab_sources](public.article_tab_sources.md) | 4 | タブに選んだ情報源 | BASE TABLE |
+| [public.article_tabs](public.article_tabs.md) | 5 | 名前を付けた記事の集まり。選んだタグか情報源の、どれかに当たる記事が入る | BASE TABLE |
 | [public.article_thumbnails](public.article_thumbnails.md) | 5 | 記事のサムネイル | BASE TABLE |
 | [public.articles](public.articles.md) | 10 | 同じ URL の掲載を1つに束ねた記事 | BASE TABLE |
 | [public.edition_articles](public.edition_articles.md) | 7 | 紙面の候補にした記事 | BASE TABLE |
@@ -81,6 +84,10 @@ erDiagram
 "public.article_reading_aids" }o--|| "public.articles" : ""
 "public.article_search_texts" }o--|| "public.articles" : ""
 "public.article_social_counts" }o--|| "public.articles" : ""
+"public.article_tab_fields" }o--|| "public.article_tabs" : ""
+"public.article_tab_fields" }o--|| "public.fields" : ""
+"public.article_tab_sources" }o--|| "public.article_tabs" : ""
+"public.article_tab_sources" }o--|| "public.sources" : ""
 "public.article_thumbnails" }o--|| "public.articles" : ""
 "public.edition_articles" }o--|| "public.articles" : ""
 "public.edition_articles" }o--o| "public.edition_topics" : ""
@@ -117,6 +124,17 @@ erDiagram
 }
 "public.article_social_counts" {
   bigint article_id FK
+}
+"public.article_tab_fields" {
+  bigint article_tab_id FK
+  bigint field_id FK
+}
+"public.article_tab_sources" {
+  bigint article_tab_id FK
+  bigint source_id FK
+}
+"public.article_tabs" {
+  bigint id
 }
 "public.article_thumbnails" {
   bigint article_id FK

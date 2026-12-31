@@ -15,7 +15,7 @@ class Article
       def call
         write_name if @field.new_record? || @attributes.key?(:name)
         write_excluded if @attributes.key?(:excluded)
-        @field.save!
+        save
         @field
       end
 
@@ -35,6 +35,13 @@ class Article
 
         @field.excluded = @attributes[:excluded]
         @field.tab_position = nil if @field.excluded
+      end
+
+      def save
+        Field.transaction do
+          @field.save!
+          ArticleTabField.where(field: @field).delete_all if @field.excluded
+        end
       end
     end
   end

@@ -8,7 +8,7 @@
 
 | Name | Type | Default | Nullable | Children | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- |
-| id | bigint | nextval('sources_id_seq'::regclass) | false | [public.entries](public.entries.md) [public.fetch_histories](public.fetch_histories.md) [public.fetch_results](public.fetch_results.md) |  |
+| id | bigint | nextval('sources_id_seq'::regclass) | false | [public.article_tab_sources](public.article_tab_sources.md) [public.entries](public.entries.md) [public.fetch_histories](public.fetch_histories.md) [public.fetch_results](public.fetch_results.md) |  |
 | name | varchar |  | false |  | 利用者が付けた名前 |
 | url | text |  | false |  | 取得する URL。フラグメントは除く。Hacker News では、検索の条件から作る |
 | fetch_method | varchar | 'rss'::character varying | false |  | 取得方法。rss は RSS と Atom の両方、html は記事の一覧の Web ページ、hacker_news は Hacker News の投稿の検索 |
@@ -68,12 +68,17 @@
 ```mermaid
 erDiagram
 
+"public.article_tab_sources" }o--|| "public.sources" : ""
 "public.entries" }o--|| "public.sources" : ""
 "public.fetch_histories" }o--|| "public.sources" : ""
 "public.fetch_results" }o--|| "public.sources" : ""
 
 "public.sources" {
   bigint id
+}
+"public.article_tab_sources" {
+  bigint article_tab_id FK
+  bigint source_id FK
 }
 "public.entries" {
   bigint source_id FK

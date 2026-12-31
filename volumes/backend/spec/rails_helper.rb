@@ -10,6 +10,7 @@ require_relative "support/field_helper"
 require_relative "support/image_helper"
 require_relative "support/json_log_helper"
 require_relative "support/llm_helper"
+require_relative "support/tab_helper"
 
 ActiveRecord::Migration.maintain_test_schema!
 

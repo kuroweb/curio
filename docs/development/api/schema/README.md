@@ -16,6 +16,7 @@
 | ---- | ---------- | ----------- | -------- | ------ | ------- |
 | source_id | query | この情報源に載った記事に絞る | No | long | No |
 | field_id | query | このタグが付いた記事に絞る | No | long | No |
+| tab_id | query | このタブに入る記事に絞る。ないタブなら0件 | No | long | No |
 | unread | query | true は未読に絞る | No | boolean, <br>**Default:** false | No |
 | query | query | 空白で区切った言葉を、題名、冒頭の文章、取得した応答にあった本文、要点と訳した題名のどれかに、すべて含む記事に絞る。言葉ごとに、含む場所は違ってよい。英字の大文字と小文字、英数字とカタカナの全角と半角は区別しない。英数字は、単語の先頭からの一致だけを数える。空白だけなら絞り込まない | No | string | No |
 | cursor | query | 前の応答の next_cursor。省略すると先頭から返す | No | string | No |
@@ -294,7 +295,7 @@
 | 409 | 同じ名前のタグがある。全角と半角、大文字と小文字、空白の違いは同じとみなす。除外したタグも含む | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ### [PATCH] /api/v1/article/managed_fields/{id}
-タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブに出すタグからも外し、戻してもタブには戻さない
+タグの名前を変えるか、除外するか、戻す。付いている記事との対応は変えない。除外したタグは、記事と絞り込みに出さず、LLM が書いても付けない。タブからも外し、戻してもタブには戻さない
 
 #### Parameters
 
@@ -364,6 +365,31 @@
 | ---- | ----------- | ------ |
 | 204 | 外した |  |
 | 404 | 記事がない | **application/json**: [Common.Error](#commonerror-schema)<br> |
+
+### [GET] /api/v1/article/tabs
+利用者が作ったタブを返す
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | すべてのタブ | **application/json**: [Article.TabList](#articletablist-schema)<br> |
+
+### [PUT] /api/v1/article/tabs
+タブの名前、順番、中身を、まとめて変える。渡さなかったタグと情報源はタブから外し、渡さなかったタブは消す
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [Article.UpdateTabsRequest](#articleupdatetabsrequest-schema)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | 変えたあとのすべてのタブ | **application/json**: [Article.TabList](#articletablist-schema)<br> |
+| 400 | tabs がないか、名前がないか、長すぎるか、使えない文字があるか、同じ ID が2つあるか、除外したタグか、ないタブ、タグ、情報源が入っている | **application/json**: [Common.Error](#commonerror-schema)<br> |
 
 ---
 ## Feedback
@@ -980,6 +1006,36 @@ front は一面、main は主な話題、brief はその他の話題
 | articles | [ [Article.Article](#articlearticle-schema) ] | 取っておいた日時の新しい順。50件まで | Yes |
 | next_cursor | string or null | 続きを読むときに cursor に渡す値。null は続きがない | Yes |
 
+#### Article.Tab Schema
+
+名前を付けた記事の集まり。選んだタグか情報源の、どれかに当たる記事が入る
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long | タブの ID。記事の一覧の tab_id に渡せる。名前、順番、中身を変えても変わらない | Yes |
+| name | string | 利用者が付けた名前。ほかのタブと同じこともある | Yes |
+| fields | [ [Article.Field](#articlefield-schema) ] | 選んだタグ。名前の順。除外したタグは入らない | Yes |
+| sources | [ [Article.ArticleSource](#articlearticlesource-schema) ] | 選んだ情報源。登録した順 | Yes |
+
+#### Article.TabInput Schema
+
+保存するタブ
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | long or null | いまあるタブの ID。null なら新しく作る | Yes |
+| name | string | タブの名前。前後の空白を除き、続く空白を1つにして、20文字まで | Yes |
+| field_ids | [ long ] | 選ぶタグの ID。同じ ID は2つ入れられない。空なら、タグでは記事を入れない | Yes |
+| source_ids | [ long ] | 選ぶ情報源の ID。同じ ID は2つ入れられない。空なら、情報源では記事を入れない | Yes |
+
+#### Article.TabList Schema
+
+利用者が作ったタブの一覧
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| tabs | [ [Article.Tab](#articletab-schema) ] | すべてのタブ。利用者が並べた順。先頭に出す「すべて」は含まない | Yes |
+
 #### Article.UpdateEditionFieldSettingRequest Schema
 
 重視するタグの変更
@@ -1004,6 +1060,14 @@ front は一面、main は主な話題、brief はその他の話題
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | field_ids | [ long ] | タブに出すタグの ID を、出す順にすべて並べたもの。同じ ID は2つ入れられない。空の配列なら、指定をやめる | Yes |
+
+#### Article.UpdateTabsRequest Schema
+
+タブの変更
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| tabs | [ [Article.TabInput](#articletabinput-schema) ] | 残すタブと新しいタブを、出す順にすべて並べたもの。同じ ID は2つ入れられない | Yes |
 
 #### Common.Error Schema
 

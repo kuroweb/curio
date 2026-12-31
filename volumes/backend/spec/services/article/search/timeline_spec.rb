@@ -125,4 +125,46 @@ RSpec.describe Article::Search::Timeline do
 
     expect(titles(field_id: field.id.to_s)).to eq(["タグあり"])
   end
+
+  describe "タブでの絞り込み" do
+    let(:other) { create_source(url: "https://example.org") }
+    let(:field) { create_field("料理", *tagged) }
+    let(:tagged) { [create_article(source, title: "両方"), create_article(other, title: "タグだけ")] }
+
+    before do
+      field
+      create_article(source, title: "情報源だけ")
+      create_article(other, title: "どちらでもない")
+    end
+
+    def titles_in(tab, **)
+      titles(tab_id: tab.id.to_s, **)
+    end
+
+    it "選んだタグか情報源の、どれかに当たる記事を、重ねずに返すこと" do
+      expect(titles_in(create_tab(fields: [field]))).to contain_exactly("両方", "タグだけ")
+      expect(titles_in(create_tab(sources: [source]))).to contain_exactly("両方", "情報源だけ")
+      expect(titles_in(create_tab(fields: [field], sources: [source])))
+        .to contain_exactly("両方", "タグだけ", "情報源だけ")
+    end
+
+    it "選んだタグが複数なら、どれかが付いた記事を返すこと" do
+      craft = create_field("手芸", create_article(other, title: "別のタグ"))
+
+      expect(titles_in(create_tab(fields: [field, craft]))).to contain_exactly("両方", "タグだけ", "別のタグ")
+    end
+
+    it "情報源と言葉で、タブの中をさらに絞ること" do
+      tab = create_tab(fields: [field], sources: [source])
+      Article.find_each { |article| Article::SearchText::Writer.call(article) }
+
+      expect(titles_in(tab, source_id: other.id.to_s)).to eq(["タグだけ"])
+      expect(titles_in(tab, query: "だけ")).to contain_exactly("タグだけ", "情報源だけ")
+    end
+
+    it "中身が空のタブと、ないタブでは、何も返さないこと" do
+      expect(titles_in(create_tab)).to eq([])
+      expect(titles(tab_id: "0")).to eq([])
+    end
+  end
 end

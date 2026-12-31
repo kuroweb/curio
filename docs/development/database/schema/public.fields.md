@@ -8,7 +8,7 @@
 
 | Name | Type | Default | Nullable | Children | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- |
-| id | bigint | nextval('fields_id_seq'::regclass) | false | [public.article_fields](public.article_fields.md) |  |
+| id | bigint | nextval('fields_id_seq'::regclass) | false | [public.article_fields](public.article_fields.md) [public.article_tab_fields](public.article_tab_fields.md) |  |
 | name | text |  | false |  | LLM が最初に書いたとおりの名前か、利用者が付けた名前 |
 | normalized_name | text |  | false |  | 全角と半角、大文字と小文字、空白の違いを除いた名前 |
 | created_at | timestamp(6) with time zone |  | false |  |  |
@@ -41,12 +41,17 @@
 erDiagram
 
 "public.article_fields" }o--|| "public.fields" : ""
+"public.article_tab_fields" }o--|| "public.fields" : ""
 
 "public.fields" {
   bigint id
 }
 "public.article_fields" {
   bigint article_id FK
+  bigint field_id FK
+}
+"public.article_tab_fields" {
+  bigint article_tab_id FK
   bigint field_id FK
 }
 ```
