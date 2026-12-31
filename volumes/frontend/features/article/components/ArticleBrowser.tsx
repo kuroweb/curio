@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Checkbox, Group, Stack } from '@mantine/core'
 
 import { fetchSources } from '@/features/source/api/sources'
-import { forgetSnapshots } from '@/lib/returnPosition'
+import { forgetSnapshots, forgetSwitchedLists, switchList } from '@/lib/returnPosition'
 import { usePolledData } from '@/lib/usePolledData'
 
 import { fetchTabs } from '../api/tabs'
@@ -38,7 +38,17 @@ export function ArticleBrowser() {
   const outsideTabs =
     tabs !== null && filter.tab !== null && !tabs.some(({ id }) => id === filter.tab)
 
+  const listName = (tab: number | null) =>
+    `articles-${filter.source}-${tab}-${filter.unread}-${filter.query}`
+
   const changeTab = (tab: number | null) => void setFilter({ tab }, { history: 'replace' })
+  const switchTab = (tab: number | null) => {
+    switchList(listName(tab))
+    changeTab(tab)
+  }
+
+  // 前に見ていたタブを覚えておくのは、同じ絞り込みで、この画面を開いている間だけにする。
+  useEffect(() => forgetSwitchedLists, [filter.source, filter.unread, filter.query])
 
   const showSaved = (saved: Tab[]) => {
     updateTabs(() => saved)
@@ -85,25 +95,26 @@ export function ArticleBrowser() {
         tabs={tabs}
         value={filter.tab}
         outsideTabs={outsideTabs}
-        onChange={changeTab}
+        onChange={switchTab}
         onEdit={() => setEditing(true)}
         filters={filters}
       >
         <TabSwipe
           tabIds={[null, ...(tabs ?? []).map(({ id }) => id)]}
           value={filter.tab}
-          onChange={changeTab}
+          onChange={switchTab}
           onDrag={(ratio) => tabsRef.current?.follow(ratio)}
           onRelease={(switched) => tabsRef.current?.settle(switched)}
-          onSwitched={() => tabsRef.current?.scrollToListTop()}
         >
           <ArticleResults
-            key={`${filter.source}-${filter.tab}-${filter.unread}-${filter.query}-${savedCount}`}
+            key={`${listName(filter.tab)}-${savedCount}`}
+            name={listName(filter.tab)}
             query={filter.query}
             sourceId={filter.source}
             tabId={filter.tab}
             unread={filter.unread}
             layout={layout}
+            scrollToListTop={() => tabsRef.current?.scrollToListTop()}
             onClear={() => void setFilter(null)}
           />
         </TabSwipe>

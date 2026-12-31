@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import { Button } from '@mantine/core'
 
 import { Notice } from '@/components/ui/Notice'
+import { useSwitchedPosition } from '@/lib/returnPosition'
 
 import { fetchArticles } from '../api/articles'
 
@@ -14,11 +15,13 @@ import { NoArticles } from './NoArticles'
 import type { ArticleLayout } from '../hooks/useArticleLayout'
 
 interface Props {
+  name: string
   query: string
   sourceId: number | null
   tabId: number | null
   unread: boolean
   layout: ArticleLayout
+  scrollToListTop: () => void
   onClear: () => void
 }
 
@@ -30,7 +33,17 @@ function emptyTitle({ query, tabId, unread }: Filter): string {
   return unread ? '未読の記事はありません' : 'この情報源の記事はありません'
 }
 
-export function ArticleResults({ query, sourceId, tabId, unread, layout, onClear }: Props) {
+export function ArticleResults({
+  name,
+  query,
+  sourceId,
+  tabId,
+  unread,
+  layout,
+  scrollToListTop,
+  onClear,
+}: Props) {
+  useSwitchedPosition(name, scrollToListTop)
   const fetchPage = useCallback(
     (cursor: string | undefined, signal: AbortSignal) =>
       fetchArticles(
@@ -49,7 +62,7 @@ export function ArticleResults({ query, sourceId, tabId, unread, layout, onClear
 
   return (
     <ArticlePages
-      name={`articles-${sourceId}-${tabId}-${unread}-${query}`}
+      name={name}
       label='記事'
       query={query}
       layout={layout}

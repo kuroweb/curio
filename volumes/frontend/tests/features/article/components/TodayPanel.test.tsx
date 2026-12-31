@@ -222,11 +222,11 @@ describe('TodayPanel', () => {
   })
 
   it('紙面に戻ると、読み込み直す前から、記事を読む画面での変更を出すこと', async () => {
-    stubApi({ topics: [topic(1, [article(1)]), topic(2, [article(2)])] })
+    stubApi({ topics: [topic(1, [article(21)]), topic(2, [article(22)])] })
     const { unmount } = render(<TodayPanel />)
     await screen.findByRole('button', { name: '既読にする: 見出し2' })
     unmount()
-    rememberChange(2, { read: true })
+    rememberChange(22, { read: true })
     window.history.replaceState(
       { curioReturn: { names: ['today'], scrollY: 0, itemIndex: -1 } },
       '',

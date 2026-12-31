@@ -6,6 +6,7 @@ import Link from 'next/link'
 
 import { recordOpenedPath } from '@/lib/returnPosition'
 
+import { rememberChange } from '../lib/change'
 import { articlePath } from '../lib/path'
 import { recordReadingOrder } from '../lib/readingOrder'
 
@@ -33,7 +34,11 @@ export function ArticleLink({
 }: Props) {
   const path = articlePath(article.id)
   // 既読の記録は、開いた先の画面がする。
-  const showAsRead = () => onChange(article.id, { read: true })
+  const showAsRead = () => {
+    const change = { read: true }
+    rememberChange(article.id, change)
+    onChange(article.id, change)
+  }
 
   return (
     <Link

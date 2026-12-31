@@ -89,6 +89,22 @@ function finishSlide(target: Element) {
   if (list) fireEvent.transitionEnd(list)
 }
 
+function stubReducedMotion() {
+  const { matchMedia } = window
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    ...matchMedia(query),
+    matches: query === '(prefers-reduced-motion: reduce)',
+  }))
+}
+
+// jsdom では、タブの列の下端はいつも0になる。
+function stubListTop(top: number) {
+  vi.spyOn(screen.getByRole('tabpanel'), 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, top),
+  )
+  return vi.spyOn(window, 'scrollTo')
+}
+
 describe('ArticleBrowser', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -260,9 +276,7 @@ describe('ArticleBrowser', () => {
   })
 
   it('左右のスワイプで、タブの順に隣のタブへ移り、履歴を増やさないこと。両端では移らないこと', async () => {
-    const urls = stubApi(
-      ...[1, 2, 3, 4].map((id) => ({ articles: [article(id)], next_cursor: null })),
-    )
+    const urls = stubApi(...[1, 2, 3].map((id) => ({ articles: [article(id)], next_cursor: null })))
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
     renderBrowser('', onUrlUpdate)
     const link = await screen.findByRole('link', { name: /記事1/ })
@@ -281,9 +295,149 @@ describe('ArticleBrowser', () => {
 
     swipe(third, [-100, 0])
     swipe(third, [100, 0])
-    await screen.findByRole('link', { name: /記事4/ })
+    expect(await screen.findByRole('link', { name: /記事2/ })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: '料理', selected: true })).toBeInTheDocument()
-    expect(urls).toHaveLength(4)
+    expect(urls).toHaveLength(3)
+  })
+
+  it('選ばれているタブを押すと、一覧を替えずに、一覧の先頭へ戻すこと', async () => {
+    const urls = stubApi({ articles: [article(1)], next_cursor: null })
+    renderBrowser()
+    await screen.findByRole('link', { name: /記事1/ })
+    const scrollTo = stubListTop(-500)
+
+    await userEvent.click(screen.getByRole('tab', { name: 'すべて' }))
+
+    expect(scrollTo.mock.calls).toEqual([[0, -500]])
+    expect(urls).toHaveLength(1)
+  })
+
+  describe('前に見ていたタブへ戻ったとき', () => {
+    const FIRST_PAGE = { articles: [article(11), article(12)], next_cursor: 'a_12' }
+    const MORE_PAGE = { articles: [article(13)], next_cursor: null }
+    const NEXT_TAB_PAGE = { articles: [article(21), article(12)], next_cursor: null }
+    const RELOADED_PAGE = { articles: [article(31)], next_cursor: null }
+
+    const switchBySwipe = (name: string) => {
+      const [link] = within(screen.getByRole('tabpanel')).getAllByRole('link')
+      swipe(link, [name === 'すべて' ? 100 : -100, 0])
+    }
+    const switchByTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
+
+    function scrollAt(y: number) {
+      vi.stubGlobal('scrollY', y)
+    }
+
+    // 「すべて」で続きも読み込み、1500pxまで読んでから、「料理」へ移る。
+    async function leaveAll(switchTo: (name: string) => void) {
+      const urls = stubApi(FIRST_PAGE, MORE_PAGE, NEXT_TAB_PAGE, RELOADED_PAGE)
+      const view = renderBrowser()
+      await screen.findByRole('tab', { name: '料理' })
+      await userEvent.click(await screen.findByRole('button', { name: '続きを読み込む' }))
+      await screen.findByRole('link', { name: /記事13/ })
+      const scrollTo = stubListTop(-500)
+      scrollAt(1500)
+      switchTo('料理')
+      await screen.findByRole('link', { name: /記事21/ })
+      expect(scrollTo.mock.calls).toEqual([[0, 1000]])
+      scrollTo.mockClear()
+      return { urls, scrollTo, ...view }
+    }
+
+    it.each([
+      ['スワイプ', '動きを付ける', switchBySwipe, () => {}],
+      ['スワイプ', '視差効果を減らす', switchBySwipe, stubReducedMotion],
+      ['タブを押す操作', '動きを付ける', switchByTab, () => {}],
+      ['タブを押す操作', '視差効果を減らす', switchByTab, stubReducedMotion],
+    ])(
+      '%s（%s設定）で、一覧を取り直さずに、タブごとに離れたときの位置へ戻すこと',
+      async (_, __, switchTo, stubMotion) => {
+        stubMotion()
+        const { urls, scrollTo } = await leaveAll(switchTo)
+
+        scrollAt(700)
+        switchTo('すべて')
+        expect(screen.getByRole('link', { name: /記事13/ })).toBeInTheDocument()
+        expect(scrollTo.mock.calls).toEqual([[0, 1500]])
+
+        scrollAt(1600)
+        switchTo('料理')
+        expect(screen.getByRole('link', { name: /記事21/ })).toBeInTheDocument()
+        expect(scrollTo).toHaveBeenLastCalledWith(0, 700)
+        expect(urls).toHaveLength(3)
+      },
+    )
+
+    it('スワイプでは、前の一覧が滑って出るまで位置を変えず、戻った一覧を出してから動かすこと', async () => {
+      const { scrollTo } = await leaveAll(switchBySwipe)
+      const link = screen.getByRole('link', { name: /記事21/ })
+      const start = { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 300 }
+      const shown: boolean[] = []
+      scrollTo.mockImplementation(() => {
+        shown.push(screen.queryByRole('link', { name: /記事13/ }) !== null)
+      })
+
+      fireEvent.pointerDown(link, start)
+      fireEvent.pointerMove(link, { ...start, clientX: 300 })
+      fireEvent.pointerUp(link, { ...start, clientX: 300 })
+      expect(scrollTo).not.toHaveBeenCalled()
+
+      finishSlide(link)
+      expect(shown).toEqual([true])
+    })
+
+    it('ほかのタブの一覧から、ブラウザの新しいタブで開いた記事を、既読で出すこと', async () => {
+      await leaveAll(switchByTab)
+      fireEvent.click(screen.getByRole('link', { name: /記事12/ }), { ctrlKey: true })
+
+      switchByTab('すべて')
+
+      expect(screen.getByRole('button', { name: '未読に戻す: 記事12' })).toBeInTheDocument()
+    })
+
+    it.each<[string, () => Promise<void>]>([
+      [
+        '絞り込みを替えて元に戻した',
+        async () => {
+          await userEvent.click(screen.getByRole('checkbox', { name: '未読だけ' }))
+          await screen.findByRole('link', { name: /記事31/ })
+          await userEvent.click(screen.getByRole('checkbox', { name: '未読だけ' }))
+        },
+      ],
+      [
+        '「タブの編集」で保存した',
+        async () => {
+          await userEvent.click(screen.getByRole('button', { name: 'タブを編集' }))
+          await userEvent.click(await screen.findByRole('button', { name: '保存する' }))
+          await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        },
+      ],
+    ])('%sあとでは、一覧を取り直し、一覧の先頭から出すこと', async (_, operate) => {
+      const { urls, scrollTo } = await leaveAll(switchByTab)
+      await operate()
+      const before = urls.length
+      scrollTo.mockClear()
+
+      switchByTab('すべて')
+
+      await waitFor(() => expect(urls).toHaveLength(before + 1))
+      expect(screen.queryByRole('link', { name: /記事13/ })).not.toBeInTheDocument()
+      expect(scrollTo.mock.calls).toEqual([[0, 1000]])
+    })
+
+    it('画面を開き直したあとでは、一覧を取り直し、一覧の先頭から出すこと', async () => {
+      const { urls, unmount } = await leaveAll(switchByTab)
+      unmount()
+      window.history.pushState(null, '')
+      renderBrowser('?tab=5')
+      await screen.findByRole('link', { name: /記事31/ })
+      const scrollTo = stubListTop(-500)
+
+      switchByTab('すべて')
+
+      await waitFor(() => expect(urls).toHaveLength(5))
+      expect(scrollTo.mock.calls).toEqual([[0, 1000]])
+    })
   })
 
   describe('スワイプの動き', () => {
@@ -294,22 +448,6 @@ describe('ArticleBrowser', () => {
       renderBrowser()
       await screen.findByRole('tab', { name: '園芸' })
       return screen.findByRole('link', { name: /記事1/ })
-    }
-
-    function stubReducedMotion() {
-      const { matchMedia } = window
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        ...matchMedia(query),
-        matches: query === '(prefers-reduced-motion: reduce)',
-      }))
-    }
-
-    // jsdom では、タブの列の下端はいつも0になる。
-    function stubListTop(top: number) {
-      vi.spyOn(screen.getByRole('tabpanel'), 'getBoundingClientRect').mockReturnValue(
-        new DOMRect(0, top),
-      )
-      return vi.spyOn(window, 'scrollTo')
     }
 
     // jsdom は大きさと位置を計算しない。幅400pxの画面に、幅1000pxの列があるものとする。

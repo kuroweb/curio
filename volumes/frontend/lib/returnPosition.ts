@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect } from 'react'
 
 const STATE_KEY = 'curioReturn'
 const ITEM = '[data-reading-item]'
@@ -14,20 +14,48 @@ const snapshots = new Map<string, unknown>()
 const shownNames = new Set<string>()
 // 開いた画面のパスと、開いた元の画面のパス。
 const origins = new Map<string, string>()
+// 同じ画面の中で切り替えた一覧の、離れたときの位置と、最後に切り替えた先。
+const leftScrollYs = new Map<string, number>()
+let switchedTo: string | null = null
 
 function readPosition(): Position | null {
   if (typeof window === 'undefined') return null
   return (window.history.state as Record<string, Position> | null)?.[STATE_KEY] ?? null
 }
 
-// ブラウザの履歴で戻ったときだけ値を返す。新しく開いた画面では、古い内容を見せないよう null を返す。
+// ブラウザの履歴で戻ったときと、同じ画面の中で前の一覧へ切り替えたときだけ値を返す。
+// 新しく開いた画面では、古い内容を見せないよう null を返す。
 export function readSnapshot<T>(name: string): T | null {
-  if (!readPosition()?.names.includes(name)) return null
+  const switchedBack = switchedTo === name && leftScrollYs.has(name)
+  if (!switchedBack && !readPosition()?.names.includes(name)) return null
   return (snapshots.get(name) as T | undefined) ?? null
 }
 
 export function forgetSnapshots() {
   snapshots.clear()
+  forgetSwitchedLists()
+}
+
+export function switchList(name: string) {
+  for (const shown of shownNames) leftScrollYs.set(shown, window.scrollY)
+  switchedTo = name
+}
+
+export function forgetSwitchedLists() {
+  leftScrollYs.clear()
+  switchedTo = null
+}
+
+export function useSwitchedPosition(name: string, scrollToListTop: () => void) {
+  const showFromTop = useEffectEvent(scrollToListTop)
+
+  // 描画の前に動かし、入ってくる一覧を、はじめからその位置で見せる。
+  useLayoutEffect(() => {
+    if (switchedTo !== name) return
+    const scrollY = leftScrollYs.get(name)
+    if (scrollY === undefined) showFromTop()
+    else window.scrollTo(0, scrollY)
+  }, [name])
 }
 
 export function useSnapshot(name: string | undefined, value: unknown) {
