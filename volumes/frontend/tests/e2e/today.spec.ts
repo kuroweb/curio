@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { clickAndWaitForSave } from './save'
+
 test('「今日」を開くと、紙面の見出しと要約を読めること', async ({ page }) => {
   await page.goto('/')
 
@@ -17,7 +19,7 @@ test(
 
     await page.goto('/')
     await expect(page.getByRole('button', { name: `既読にする: ${headline}` })).toBeVisible()
-    await page.getByRole('link', { name: headline }).click()
+    await clickAndWaitForSave(page.getByRole('link', { name: headline }))
     await expect(
       page.getByRole('heading', { name: `話題から開く記事（${project.name}）`, level: 1 }),
     ).toBeVisible()

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { clickAndWaitForSave } from './save'
+
 import type { Page } from '@playwright/test'
 
 function findArticles(page: Page) {
@@ -96,14 +98,14 @@ test('記事を開かずに既読にし、未読に戻せること', async ({ pa
   const readArticles = page.getByRole('button', { name: /^未読に戻す/ })
 
   await page.goto('/article')
-  await page.getByRole('button', { name: `既読にする: ${title}` }).click()
+  await clickAndWaitForSave(page.getByRole('button', { name: `既読にする: ${title}` }))
   await unread.check()
   await expect(readArticles).toHaveCount(0)
   await expect(findArticles(page).first()).toBeVisible()
   await expect(article).toHaveCount(0)
 
   await unread.uncheck()
-  await page.getByRole('button', { name: `未読に戻す: ${title}` }).click()
+  await clickAndWaitForSave(page.getByRole('button', { name: `未読に戻す: ${title}` }))
   await unread.check()
   await expect(readArticles).toHaveCount(0)
   await expect(article).toBeVisible()
