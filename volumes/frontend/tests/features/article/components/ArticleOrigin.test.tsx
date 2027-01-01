@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Article } from '@/features/article/api/types'
 import { ArticleOrigin } from '@/features/article/components/ArticleOrigin'
@@ -16,6 +16,10 @@ function renderOrigin(socialCounts: Article['socialCounts']) {
 }
 
 describe('ArticleOrigin', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('相手のサービスで付いた数を、種類ごとに、どのサービスの数かが分かる形で出すこと', () => {
     renderOrigin([
       { kind: 'zenn_like', count: 1234 },
@@ -33,6 +37,7 @@ describe('ArticleOrigin', () => {
   it.each([[[]], [[{ kind: 'zenn_like' as const, count: 0 }]]])(
     '数が %j の記事には、数もサービスの名前も出さないこと',
     (socialCounts) => {
+      vi.useFakeTimers({ now: new Date('2026-06-01T00:00:00Z') })
       renderOrigin(socialCounts)
 
       expect(screen.getByText('1月2日')).toBeInTheDocument()
