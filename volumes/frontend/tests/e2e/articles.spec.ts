@@ -23,18 +23,18 @@ test('言葉で検索すると合う記事だけが並び、検索をやめる�
   const results = page.getByRole('list', { name: '記事', exact: true }).getByRole('listitem')
 
   await page.goto('/article')
-  const title = (await articles.first().getByRole('link').textContent()) ?? ''
-  const count = await articles.count()
+  await expect(articles.first()).toBeVisible()
+  const titles = await articles.getByRole('link').allTextContents()
   // 検索できるのは100文字まで。
-  await search.fill(title.slice(0, 100))
+  await search.fill(titles[0].slice(0, 100))
   await search.press('Enter')
-  await expect(results.first().getByRole('link')).toHaveText(title)
-  await expect(results).not.toHaveCount(count)
+  await expect(results.first().getByRole('link')).toHaveText(titles[0])
+  await expect(results.getByRole('link')).not.toHaveText(titles)
 
   await search.clear()
   await search.press('Enter')
   await expect(results).toHaveCount(0)
-  await expect(articles).toHaveCount(count)
+  await expect(articles.getByRole('link')).toHaveText(titles)
 })
 
 test('情報源と「未読だけ」で絞り込め、画面を開き直しても絞り込みが残ること', async ({ page }) => {
