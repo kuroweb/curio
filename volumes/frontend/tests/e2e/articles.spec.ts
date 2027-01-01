@@ -49,9 +49,10 @@ test('情報源と「未読だけ」で絞り込め、画面を開き直して�
   await expect(articles.first()).toBeVisible()
 
   // 未読の記事がある情報源を選ぶ。
-  const shown = (await articles.first().textContent()) ?? ''
+  const shownTexts = (await articles.first().innerText()).split(/[\n、]/)
   const names = await sources.getByRole('option').allTextContents()
-  const name = names.find((name) => shown.includes(name)) ?? ''
+  const name = names.find((name) => shownTexts.includes(name)) ?? ''
+  expect(name).not.toBe('')
   await sources.selectOption(name)
   const expectNarrowed = async () => {
     await expect(articles.filter({ hasNotText: name })).toHaveCount(0)
