@@ -26,5 +26,9 @@ test(
     await page.getByRole('link', { name: '戻る' }).click()
     await expect(page.getByRole('heading', { name: '今日', level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: `未読に戻す: ${headline}` })).toBeVisible()
+
+    // 画面は保存を待たずに既読にするので、開き直して確かめる。
+    await page.reload()
+    await expect(page.getByRole('button', { name: `未読に戻す: ${headline}` })).toBeVisible()
   },
 )

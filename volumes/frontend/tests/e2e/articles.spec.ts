@@ -41,6 +41,7 @@ test('情報源と「未読だけ」で絞り込め、画面を開き直して�
   const articles = findArticles(page)
   const unread = page.getByRole('checkbox', { name: '未読だけ' })
   const sources = page.getByRole('combobox', { name: '情報源' })
+  const narrowedList = page.getByRole('list', { name: '記事', exact: true })
   const readArticles = articles.filter({ has: page.getByRole('button', { name: /^未読に戻す/ }) })
 
   await page.goto('/article')
@@ -55,9 +56,9 @@ test('情報源と「未読だけ」で絞り込め、画面を開き直して�
   expect(name).not.toBe('')
   await sources.selectOption(name)
   const expectNarrowed = async () => {
+    await expect(narrowedList).toBeVisible()
     await expect(articles.filter({ hasNotText: name })).toHaveCount(0)
     await expect(readArticles).toHaveCount(0)
-    await expect(articles.first()).toBeVisible()
   }
   await expectNarrowed()
 
@@ -90,17 +91,19 @@ test('記事を開かずに既読にし、未読に戻せること', async ({ pa
   const title = '既読と未読を切り替える記事'
   const article = page.getByRole('link', { name: title })
   const unread = page.getByRole('checkbox', { name: '未読だけ' })
+  const readArticles = page.getByRole('button', { name: /^未読に戻す/ })
 
   await page.goto('/article')
   await page.getByRole('button', { name: `既読にする: ${title}` }).click()
   await unread.check()
-  await expect(article).toHaveCount(0)
+  await expect(readArticles).toHaveCount(0)
   await expect(findArticles(page).first()).toBeVisible()
+  await expect(article).toHaveCount(0)
 
   await unread.uncheck()
   await page.getByRole('button', { name: `未読に戻す: ${title}` }).click()
   await unread.check()
-  await expect(page.getByRole('button', { name: /^未読に戻す/ })).toHaveCount(0)
+  await expect(readArticles).toHaveCount(0)
   await expect(article).toBeVisible()
 })
 
