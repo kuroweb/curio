@@ -38,7 +38,7 @@ services:
       - /app/node_modules
       - ./volumes/api-schema/generated:/api-schema/generated:ro
 
-  api:
+  api: &api
     <<: *backend
     depends_on:
       db:
@@ -76,6 +76,42 @@ services:
       retries: 3
       start_period: 60s
       start_interval: 1s
+
+  api-e2e:
+    <<: *api
+    profiles: [e2e]
+    command: sh -c 'bin/rails db:reset && bin/rails runner spec/e2e/seed.rb && exec bundle exec puma'
+    environment:
+      <<: *backend-environment
+      DATABASE_URL: postgresql://curio:development-only@db/curio_e2e
+
+  proxy-e2e:
+    profiles: [e2e]
+    image: nginx:1.30.9-alpine
+    volumes:
+      - ./containers/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    # 同じ nginx の設定のまま、api の名前だけを api-e2e に向ける。
+    links:
+      - api-e2e:api
+    depends_on:
+      api-e2e:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+
+  e2e:
+    profiles: [e2e]
+    build:
+      context: volumes/frontend
+      dockerfile: ../../containers/e2e/Dockerfile
+    # APP_HOST と同じ localhost で開けるよう、ブラウザを proxy-e2e と同じネットワークに置く。
+    network_mode: service:proxy-e2e
+    volumes:
+      - ./volumes/frontend:/app
+      - /app/node_modules
+    depends_on:
+      proxy-e2e:
+        condition: service_started
 
   api-schema:
     profiles: [tools]

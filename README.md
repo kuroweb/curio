@@ -105,6 +105,7 @@ flowchart LR
 | lint、型検査、テスト、テーブル定義の文書の照合をまとめて実行する | `just check` |
 | backend の lint、脆弱性の検査、テスト | `just rubocop-backend`、`just brakeman-backend`、`just rspec-backend` |
 | frontend の lint、型検査、テスト | `just lint-frontend`、`just typecheck-frontend`、`just test-frontend` |
+| 画面から DB までを通した [E2E テスト](docs/development/frontend/e2e.md)を流す。`just check` には入らない | `just test-e2e` |
 | マイグレーションを適用し、`schema.rb` を更新する | `just migrate` |
 | API スキーマを変えたあと、OpenAPI、TypeScript の型、[API の一覧](docs/development/api/schema-generation.md)を作り直す | `just api-schema` |
 | マイグレーションを足したあと、[テーブル定義の文書](docs/development/database/schema-generation.md)を作り直す | `just table-docs` |

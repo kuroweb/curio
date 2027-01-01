@@ -20,7 +20,7 @@ backend と frontend のコードを書く開発者と AI エージェント向�
 
 ## テストの説明文
 
-- RSpec の `describe`・`context`・`it`・`shared_examples` と、Vitest の `describe`・`it`・`test` の説明文は日本語で書く。クラス、モジュール、メソッド、関数、コンポーネント、エンドポイントを指す `describe` は、その名前のまま書く。
+- RSpec の `describe`・`context`・`it`・`shared_examples` と、Vitest と Playwright の `describe`・`it`・`test` の説明文は日本語で書く。クラス、モジュール、メソッド、関数、コンポーネント、エンドポイントを指す `describe` は、その名前のまま書く。
 - `it`・`test` は振る舞いを「〜こと」で終え、RSpec の `context` は「〜とき」「〜場合」で条件を表す。コード上の識別子や HTTP ステータスはそのまま使ってよい。
 
 ## 変更の範囲と可読性

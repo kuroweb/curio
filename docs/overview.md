@@ -24,6 +24,7 @@
 ## frontend
 
 - [frontend のコーディング規約](development/frontend/coding-conventions.md)
+- [E2E テスト](development/frontend/e2e.md)
 
 ## API
 
