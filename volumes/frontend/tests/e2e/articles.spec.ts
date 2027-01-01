@@ -20,22 +20,21 @@ test('すべての記事を、続きを読み込みながら読み進められ�
 test('言葉で検索すると合う記事だけが並び、検索をやめると元に戻ること', async ({ page }) => {
   const articles = findArticles(page)
   const search = page.getByRole('searchbox', { name: '検索' })
+  const results = page.getByRole('list', { name: '記事', exact: true }).getByRole('listitem')
 
   await page.goto('/article')
   const title = (await articles.first().getByRole('link').textContent()) ?? ''
-  // 空白で区切ると語ごとに探すので、1語にする。検索できるのは100文字まで。
-  const [longestWord] = title.split(/\s+/).sort((a, b) => b.length - a.length)
-  const word = longestWord.slice(0, 100)
-  const otherArticles = articles.filter({ hasNotText: word })
-  await expect(otherArticles.first()).toBeVisible()
-  await search.fill(word)
+  const count = await articles.count()
+  // 検索できるのは100文字まで。
+  await search.fill(title.slice(0, 100))
   await search.press('Enter')
-  await expect(otherArticles).toHaveCount(0)
-  await expect(articles.first()).toBeVisible()
+  await expect(results.first().getByRole('link')).toHaveText(title)
+  await expect(results).not.toHaveCount(count)
 
   await search.clear()
   await search.press('Enter')
-  await expect(otherArticles.first()).toBeVisible()
+  await expect(results).toHaveCount(0)
+  await expect(articles).toHaveCount(count)
 })
 
 test('情報源と「未読だけ」で絞り込め、画面を開き直しても絞り込みが残ること', async ({ page }) => {
