@@ -51,6 +51,8 @@ test('情報源と「未読だけ」で絞り込め、画面を開き直して�
 
   // 未読の記事がある情報源を選ぶ。
   const shownTexts = (await articles.first().innerText()).split(/[\n、]/)
+  // 選択肢は記事とは別に届く。
+  await expect(sources.getByRole('option').nth(1)).toBeAttached()
   const names = await sources.getByRole('option').allTextContents()
   const name = names.find((name) => shownTexts.includes(name)) ?? ''
   expect(name).not.toBe('')
